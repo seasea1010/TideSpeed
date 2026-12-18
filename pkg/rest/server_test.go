@@ -395,19 +395,30 @@ func TestPauseAllAndContinueALLTasks(t *testing.T) {
 		}
 		time.Sleep(time.Millisecond * 50)
 
+		// Task state changes are asynchronous and, with the default
+		// MaxRunning of 50, pausing or resuming every task takes longer
+		// than a fixed short sleep on a loaded machine. Poll until the
+		// expected count is reached instead.
+		waitForTaskCount := func(status base.Status, want int) int {
+			deadline := time.Now().Add(30 * time.Second)
+			for {
+				tasks := httpRequestCheckOk[[]*download.Task](http.MethodGet, fmt.Sprintf("/api/v1/tasks?status=%s", status), nil)
+				if len(tasks) == want || time.Now().After(deadline) {
+					return len(tasks)
+				}
+				time.Sleep(time.Millisecond * 100)
+			}
+		}
+
 		// continue all
 		httpRequestCheckOk[any](http.MethodPut, "/api/v1/tasks/continue", nil)
-		time.Sleep(time.Millisecond * 100)
-		tasks := httpRequestCheckOk[[]*download.Task](http.MethodGet, fmt.Sprintf("/api/v1/tasks?status=%s", base.DownloadStatusRunning), nil)
-		if len(tasks) != cfg.MaxRunning {
-			t.Errorf("ContinueAllTasks() got = %v, want %v", len(tasks), cfg.MaxRunning)
+		if got := waitForTaskCount(base.DownloadStatusRunning, cfg.MaxRunning); got != cfg.MaxRunning {
+			t.Errorf("ContinueAllTasks() got = %v, want %v", got, cfg.MaxRunning)
 		}
 		// pause all
 		httpRequestCheckOk[any](http.MethodPut, "/api/v1/tasks/pause", nil)
-		time.Sleep(time.Millisecond * 100)
-		tasks = httpRequestCheckOk[[]*download.Task](http.MethodGet, fmt.Sprintf("/api/v1/tasks?status=%s", base.DownloadStatusPause), nil)
-		if len(tasks) != total {
-			t.Errorf("PauseAllTasks() got = %v, want %v", len(tasks), total)
+		if got := waitForTaskCount(base.DownloadStatusPause, total); got != total {
+			t.Errorf("PauseAllTasks() got = %v, want %v", got, total)
 		}
 	})
 }
