@@ -77,14 +77,24 @@ jobs:
             exit 0
           fi
           tag="v$version"
-          upload_url=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq "[.[] | select(.tag_name == \"$tag\")][0].upload_url // empty")
+          find_upload_url() {
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate \
+              --jq "[.[] | select(.tag_name == \"$tag\")][0].upload_url // empty" | head -n1
+          }
+          upload_url=$(find_upload_url)
           if [ -z "$upload_url" ]; then
-            gh release create "$tag" --draft --title "$tag" \
-              --notes "Tidespeed $tag (draft created by the build workflow)"
-            upload_url=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-              --jq "[.[] | select(.tag_name == \"$tag\")][0].upload_url // empty")
+            # Create the draft through the API and take upload_url straight
+            # from the response; listing right after creation can lag.
+            upload_url=$(gh api "repos/$GITHUB_REPOSITORY/releases" -X POST \
+              -f tag_name="$tag" -f name="$tag" -F draft=true \
+              -f body="Tidespeed $tag (draft created by the build workflow)" \
+              --jq ".upload_url // empty" || true)
           fi
+          for i in 1 2 3 4 5; do
+            [ -n "$upload_url" ] && break
+            sleep 3
+            upload_url=$(find_upload_url)
+          done
           if [ -z "$upload_url" ]; then
             echo "::error::No release found or created for $tag"
             exit 1
