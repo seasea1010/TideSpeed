@@ -231,6 +231,8 @@
   "categoryVideo": "Video",
   "categoryDocument": "Dokument",
   "categoryProgram": "Program",
+  "categoryArchive": "Archive",
+  "categoryImage": "Image",
   "categoryName": "Názov kategórie",
   "categoryPath": "Cesta kategórie",
   "autoCategorizeByExtension": "Automatická kategorizácia podľa typu súboru",

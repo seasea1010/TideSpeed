@@ -224,6 +224,8 @@
   "categoryVideo": "Video",
   "categoryDocument": "Sənəd",
   "categoryProgram": "Proqram",
+  "categoryArchive": "Archive",
+  "categoryImage": "Image",
   "categoryName": "Kateqoriyanın Adı",
   "categoryPath": "Kateqoriyanın Yolu",
   "autoCategorizeByExtension": "Fayl tipinə görə avtomatik kateqoriyalaşdırma",

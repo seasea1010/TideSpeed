@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	defaultMaxRetries  = 5
+	defaultMaxRetries  = 10
 	maxRetryDelaySteps = 5
 )
 

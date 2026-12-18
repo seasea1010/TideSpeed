@@ -10,21 +10,25 @@ class AppTheme {
   const AppTheme._();
 
   // Flutter's automatic CJK fallback can select faces with mismatched weights
-  // on Windows. Keep Geist for supported glyphs, but make the native Windows
-  // UI font the deterministic fallback for Chinese text.
-  static const _windowsFontFamilyFallback = <String>['Microsoft YaHei UI'];
+  // on Windows. Keep Geist for supported glyphs, but make the fallback
+  // deterministic and Japanese-first: Yu Gothic UI / Meiryo render kanji with
+  // Japanese glyph forms, whereas Microsoft YaHei UI (kept last for Chinese
+  // text) would give Japanese text Chinese-style glyphs.
+  static const _windowsFontFamilyFallback = <String>['Yu Gothic UI', 'Meiryo', 'Microsoft YaHei UI'];
 
   // Minimal Linux installs (arm64 Ubuntu images, containers) may not ship any
-  // CJK font, so Flutter's automatic fallback renders Chinese as tofu boxes.
+  // CJK font, so Flutter's automatic fallback renders CJK text as tofu boxes.
   // List the common Noto CJK, Source Han Sans, WenQuanYi, and Droid families
-  // explicitly; the deb package depends on fonts-noto-cjk so the first entry
-  // resolves on stock Ubuntu.
+  // explicitly, Japanese first so kanji use Japanese glyph forms; the deb
+  // package depends on fonts-noto-cjk so the first entry resolves on stock
+  // Ubuntu.
   static const _linuxFontFamilyFallback = <String>[
+    'Noto Sans CJK JP',
     'Noto Sans CJK SC',
     'Noto Sans CJK TC',
     'Noto Sans CJK HK',
-    'Noto Sans CJK JP',
     'Noto Sans CJK KR',
+    'Source Han Sans JP',
     'Source Han Sans SC',
     'Source Han Sans CN',
     'WenQuanYi Zen Hei',

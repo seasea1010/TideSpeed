@@ -217,6 +217,8 @@
   "categoryVideo": "Video",
   "categoryDocument": "Belge",
   "categoryProgram": "Program",
+  "categoryArchive": "Archive",
+  "categoryImage": "Image",
   "categoryName": "Kategori Adı",
   "categoryPath": "Kategori Yolu",
   "autoCategorizeByExtension": "Dosya tipine göre otomatik sınıflandır",

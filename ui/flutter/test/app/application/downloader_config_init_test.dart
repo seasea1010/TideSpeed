@@ -18,7 +18,7 @@ void main() {
         defaultDownloadDir: () async => '/downloads',
       );
       expect(saved, 1);
-      expect(config.categories, hasLength(4));
+      expect(config.categories, hasLength(6));
     });
 
     test('does not persist when the initial load failed', () async {
@@ -31,7 +31,7 @@ void main() {
       expect(saved, 0);
       // The in-memory fallback still gets usable defaults.
       expect(config.downloadDir, '/downloads');
-      expect(config.categories, hasLength(4));
+      expect(config.categories, hasLength(6));
       expect(config.extra.analyticsEnabled, isFalse);
     });
 
@@ -90,7 +90,10 @@ void main() {
         'categoryVideo',
         'categoryDocument',
         'categoryProgram',
+        'categoryArchive',
+        'categoryImage',
       ]);
+      expect(config.autoCategorize, isTrue);
       for (final category in config.categories) {
         expect(category.isBuiltIn, isTrue);
         expect(category.path, path.join('/downloads', category.nameKey!.replaceFirst('category', '')));
@@ -106,6 +109,7 @@ void main() {
       expect(changed, isFalse);
       expect(config.categories, hasLength(1));
       expect(config.categories.single, same(existing));
+      expect(config.autoCategorize, isFalse);
     });
 
     test('reports a change when only the default download dir was filled', () async {

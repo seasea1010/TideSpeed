@@ -74,7 +74,7 @@ func (fm *FetcherManager) AutoRename() bool {
 func (fm *FetcherManager) DefaultConfig() any {
 	return &config{
 		UserAgent:   DefaultUserAgent,
-		Connections: 16,
+		Connections: 32,
 		MaxRetries:  defaultMaxRetries,
 	}
 }

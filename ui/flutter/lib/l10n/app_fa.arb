@@ -217,6 +217,8 @@
   "categoryVideo": "ویدیو",
   "categoryDocument": "سند",
   "categoryProgram": "برنامه",
+  "categoryArchive": "Archive",
+  "categoryImage": "Image",
   "categoryName": "نام دسته‌بندی",
   "categoryPath": "مسیر دسته‌بندی",
   "autoCategorizeByExtension": "دسته‌بندی خودکار بر اساس نوع فایل",

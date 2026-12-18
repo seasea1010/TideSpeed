@@ -70,7 +70,7 @@ class CreateTaskWindowPage extends ConsumerStatefulWidget {
 class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
   final _urlController = TextEditingController();
   final _renameController = TextEditingController();
-  final _connectionsController = TextEditingController(text: '16');
+  final _connectionsController = TextEditingController(text: '32');
   final _directoryController = TextEditingController();
   final _proxyServerController = TextEditingController();
   final _proxyPortController = TextEditingController();
@@ -965,7 +965,7 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
           _asDefaultPath = false;
         }
         final connections = config.protocolConfig.http.connections;
-        if (connections > 0 && (_connectionsController.text.isEmpty || _connectionsController.text == '16')) {
+        if (connections > 0 && (_connectionsController.text.isEmpty || _connectionsController.text == '32')) {
           _connectionsController.text = connections.toString();
         }
         _directDownload = config.extra.defaultDirectDownload;
@@ -1558,6 +1558,8 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
       'categoryVideo' => context.l10n.categoryVideo,
       'categoryDocument' => context.l10n.categoryDocument,
       'categoryProgram' => context.l10n.categoryProgram,
+      'categoryArchive' => context.l10n.categoryArchive,
+      'categoryImage' => context.l10n.categoryImage,
       _ => category.name,
     };
   }

@@ -217,6 +217,8 @@
   "categoryVideo": "Відео",
   "categoryDocument": "Документ",
   "categoryProgram": "Програма",
+  "categoryArchive": "Archive",
+  "categoryImage": "Image",
   "categoryName": "Назва категорії",
   "categoryPath": "Шлях категорії",
   "autoCategorizeByExtension": "Автокатегоризація за типом файлу",

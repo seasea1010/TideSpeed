@@ -218,6 +218,8 @@
   "categoryVideo": "视频",
   "categoryDocument": "文档",
   "categoryProgram": "程序",
+  "categoryArchive": "Archive",
+  "categoryImage": "Image",
   "categoryName": "分类名称",
   "categoryPath": "分类路径",
   "autoCategorizeByExtension": "按文件类型自动分类",

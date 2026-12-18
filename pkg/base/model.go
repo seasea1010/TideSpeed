@@ -272,6 +272,8 @@ func (cfg *DownloaderStoreConfig) Init() *DownloaderStoreConfig {
 			builtinSeedCategory("categoryVideo", "Video", cfg.DownloadDir),
 			builtinSeedCategory("categoryDocument", "Document", cfg.DownloadDir),
 			builtinSeedCategory("categoryProgram", "Program", cfg.DownloadDir),
+			builtinSeedCategory("categoryArchive", "Archive", cfg.DownloadDir),
+			builtinSeedCategory("categoryImage", "Image", cfg.DownloadDir),
 		}
 	}
 	return cfg
@@ -280,10 +282,12 @@ func (cfg *DownloaderStoreConfig) Init() *DownloaderStoreConfig {
 // builtinCategoryExtensions mirrors the flutter side
 // kDefaultCategoryExtensions, keep both maps in sync.
 var builtinCategoryExtensions = map[string][]string{
-	"categoryProgram":  {"exe", "msi", "msix", "apk", "dmg", "deb", "rpm", "pkg", "appimage"},
-	"categoryVideo":    {"mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v", "mpg", "mpeg", "3gp"},
-	"categoryMusic":    {"mp3", "flac", "wav", "aac", "ogg", "m4a", "wma", "ape"},
-	"categoryDocument": {"pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv", "epub", "rtf"},
+	"categoryProgram":  {"exe", "msi", "msix", "apk", "dmg", "deb", "rpm", "pkg", "appimage", "iso", "img", "jar", "appx"},
+	"categoryVideo":    {"mp4", "mkv", "avi", "mov", "wmv", "flv", "webm", "m4v", "mpg", "mpeg", "3gp", "ts", "m2ts", "ogv", "rmvb"},
+	"categoryMusic":    {"mp3", "flac", "wav", "aac", "ogg", "m4a", "wma", "ape", "opus", "mid", "midi", "aif", "aiff"},
+	"categoryDocument": {"pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "md", "csv", "epub", "rtf", "odt", "ods", "odp", "azw3", "mobi", "chm"},
+	"categoryArchive":  {"zip", "7z", "rar", "tar", "gz", "bz2", "xz", "zst", "lz4", "cab"},
+	"categoryImage":    {"jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "ico", "heic", "heif", "avif", "tiff"},
 }
 
 func builtinSeedCategory(nameKey, name, downloadDir string) *DownloadCategory {

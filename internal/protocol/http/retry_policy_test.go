@@ -385,11 +385,11 @@ func TestFetcher_NewRetryPolicyFromConfig(t *testing.T) {
 		wantMax   int
 		wantDelay time.Duration
 	}{
-		{"no config", nil, 5, 5 * time.Second},
-		{"defaults", new(FetcherManager).DefaultConfig().(*config), 5, 5 * time.Second},
+		{"no config", nil, 10, 5 * time.Second},
+		{"defaults", new(FetcherManager).DefaultConfig().(*config), 10, 5 * time.Second},
 		{"custom", &config{MaxRetries: 2}, 2, 5 * time.Second},
 		{"zero", &config{}, 0, 5 * time.Second},
-		{"negative uses default", &config{MaxRetries: -3}, 5, 5 * time.Second},
+		{"negative uses default", &config{MaxRetries: -3}, 10, 5 * time.Second},
 		{"unlimited", &config{MaxRetries: -1}, -1, 5 * time.Second},
 	}
 	for _, tt := range tests {

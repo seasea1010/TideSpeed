@@ -1485,6 +1485,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       'categoryVideo' => context.l10n.categoryVideo,
       'categoryDocument' => context.l10n.categoryDocument,
       'categoryProgram' => context.l10n.categoryProgram,
+      'categoryArchive' => context.l10n.categoryArchive,
+      'categoryImage' => context.l10n.categoryImage,
       _ => context.l10n.downloadCategories,
     };
   }

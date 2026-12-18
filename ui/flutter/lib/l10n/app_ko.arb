@@ -218,6 +218,8 @@
   "categoryVideo": "동영상",
   "categoryDocument": "문서",
   "categoryProgram": "프로그램",
+  "categoryArchive": "Archive",
+  "categoryImage": "Image",
   "categoryName": "카테고리 이름",
   "categoryPath": "카테고리 경로",
   "autoCategorizeByExtension": "파일 형식별 자동 분류",

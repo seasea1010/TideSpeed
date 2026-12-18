@@ -111,7 +111,7 @@ class FtpConfig {
 
 @JsonSerializable()
 class HttpConfig {
-  static const defaultMaxRetries = 5;
+  static const defaultMaxRetries = 10;
   static const unlimitedMaxRetries = -1;
 
   String userAgent;
@@ -351,10 +351,19 @@ List<String> normalizeCategoryExtensions(Iterable<String> raw) {
 /// nameKey. Used to seed the built-in categories on first launch and to offer
 /// the restore-defaults action in the category dialog.
 const kDefaultCategoryExtensions = <String, List<String>>{
-  'categoryProgram': ['exe', 'msi', 'msix', 'apk', 'dmg', 'deb', 'rpm', 'pkg', 'appimage'],
-  'categoryVideo': ['mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v', 'mpg', 'mpeg', '3gp'],
-  'categoryMusic': ['mp3', 'flac', 'wav', 'aac', 'ogg', 'm4a', 'wma', 'ape'],
-  'categoryDocument': ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv', 'epub', 'rtf'],
+  'categoryProgram': [
+    'exe', 'msi', 'msix', 'apk', 'dmg', 'deb', 'rpm', 'pkg', 'appimage', 'iso', 'img', 'jar', 'appx', //
+  ],
+  'categoryVideo': [
+    'mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v', 'mpg', 'mpeg', '3gp', 'ts', 'm2ts', 'ogv', 'rmvb', //
+  ],
+  'categoryMusic': ['mp3', 'flac', 'wav', 'aac', 'ogg', 'm4a', 'wma', 'ape', 'opus', 'mid', 'midi', 'aif', 'aiff'],
+  'categoryDocument': [
+    'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'md', 'csv', 'epub', 'rtf', //
+    'odt', 'ods', 'odp', 'azw3', 'mobi', 'chm',
+  ],
+  'categoryArchive': ['zip', '7z', 'rar', 'tar', 'gz', 'bz2', 'xz', 'zst', 'lz4', 'cab'],
+  'categoryImage': ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'ico', 'heic', 'heif', 'avif', 'tiff'],
 };
 
 /// Default folder names of the built-in categories, keyed by the i18n nameKey.
@@ -365,6 +374,8 @@ const kDefaultCategoryDirNames = <String, String>{
   'categoryVideo': 'Video',
   'categoryDocument': 'Document',
   'categoryProgram': 'Program',
+  'categoryArchive': 'Archive',
+  'categoryImage': 'Image',
 };
 
 /// Rebases built-in category paths that still live under [oldDir] onto

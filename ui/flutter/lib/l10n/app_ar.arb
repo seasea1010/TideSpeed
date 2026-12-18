@@ -217,6 +217,8 @@
   "categoryVideo": "فيديو",
   "categoryDocument": "مستندات",
   "categoryProgram": "برامج",
+  "categoryArchive": "Archive",
+  "categoryImage": "Image",
   "categoryName": "اسم الفئة",
   "categoryPath": "مسار الفئة",
   "autoCategorizeByExtension": "تصنيف تلقائي حسب نوع الملف",

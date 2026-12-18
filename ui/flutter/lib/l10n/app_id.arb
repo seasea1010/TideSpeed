@@ -217,6 +217,8 @@
   "categoryVideo": "Program",
   "categoryDocument": "Dokumen",
   "categoryProgram": "Program",
+  "categoryArchive": "Archive",
+  "categoryImage": "Image",
   "categoryName": "Nama Kategori",
   "categoryPath": "Path Kategori",
   "autoCategorizeByExtension": "Kategorikan otomatis berdasarkan jenis file",

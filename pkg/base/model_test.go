@@ -203,8 +203,8 @@ func TestDownloaderStoreConfig_InitSeedsBuiltInCategories(t *testing.T) {
 		cfg := &DownloaderStoreConfig{DownloadDir: dir}
 		cfg.Init()
 
-		wantKeys := []string{"categoryMusic", "categoryVideo", "categoryDocument", "categoryProgram"}
-		wantNames := []string{"Music", "Video", "Document", "Program"}
+		wantKeys := []string{"categoryMusic", "categoryVideo", "categoryDocument", "categoryProgram", "categoryArchive", "categoryImage"}
+		wantNames := []string{"Music", "Video", "Document", "Program", "Archive", "Image"}
 		if len(cfg.Categories) != len(wantKeys) {
 			t.Fatalf("categories = %d, want %d", len(cfg.Categories), len(wantKeys))
 		}
@@ -235,8 +235,8 @@ func TestDownloaderStoreConfig_InitSeedsBuiltInCategories(t *testing.T) {
 			},
 		}
 		cfg.Init()
-		if len(cfg.Categories) != 4 {
-			t.Fatalf("categories = %d, want the 4 built-ins seeded anyway", len(cfg.Categories))
+		if len(cfg.Categories) != 6 {
+			t.Fatalf("categories = %d, want the 6 built-ins seeded anyway", len(cfg.Categories))
 		}
 	})
 

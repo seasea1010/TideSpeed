@@ -69,7 +69,12 @@ Future<bool> initDownloaderConfig(
       _builtinCategory('categoryVideo', path.join(config.downloadDir, 'Video')),
       _builtinCategory('categoryDocument', path.join(config.downloadDir, 'Document')),
       _builtinCategory('categoryProgram', path.join(config.downloadDir, 'Program')),
+      _builtinCategory('categoryArchive', path.join(config.downloadDir, 'Archive')),
+      _builtinCategory('categoryImage', path.join(config.downloadDir, 'Image')),
     ];
+    // First launch only: route downloads into the seeded category folders
+    // by extension. Existing configs keep their saved choice.
+    config.autoCategorize = true;
     changed = true;
   }
   if (config.githubMirror.mirrors.isEmpty) {
