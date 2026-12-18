@@ -979,6 +979,23 @@ func TestFetcher_ResolveRetries(t *testing.T) {
 		var requests atomic.Int32
 		server := httptest.NewServer(gohttp.HandlerFunc(func(w gohttp.ResponseWriter, r *gohttp.Request) {
 			requests.Add(1)
+			w.WriteHeader(gohttp.StatusInternalServerError)
+		}))
+		defer server.Close()
+		f := newRetryFetcher(t, fastRetryUnit, 2)
+		defer f.Close()
+		err := f.Resolve(&base.Request{URL: server.URL + "/missing.txt"})
+		if re := extractRequestError(err); re == nil || re.Code != gohttp.StatusInternalServerError {
+			t.Fatalf("Resolve() = %v, want 500", err)
+		}
+		if got := requests.Load(); got != 3 {
+			t.Fatalf("server got %d requests, want 3 (first try and 2 retries)", got)
+		}
+	})
+	t.Run("not found is not retried", func(t *testing.T) {
+		var requests atomic.Int32
+		server := httptest.NewServer(gohttp.HandlerFunc(func(w gohttp.ResponseWriter, r *gohttp.Request) {
+			requests.Add(1)
 			w.WriteHeader(gohttp.StatusNotFound)
 		}))
 		defer server.Close()
@@ -988,8 +1005,8 @@ func TestFetcher_ResolveRetries(t *testing.T) {
 		if re := extractRequestError(err); re == nil || re.Code != gohttp.StatusNotFound {
 			t.Fatalf("Resolve() = %v, want 404", err)
 		}
-		if got := requests.Load(); got != 3 {
-			t.Fatalf("server got %d requests, want 3 (first try and 2 retries)", got)
+		if got := requests.Load(); got != 1 {
+			t.Fatalf("server got %d requests, want 1 (404 is terminal)", got)
 		}
 	})
 	t.Run("invalid request is not retried", func(t *testing.T) {

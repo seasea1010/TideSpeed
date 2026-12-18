@@ -83,11 +83,20 @@ func asTerminal(err error) error {
 	return &terminalError{err: err}
 }
 
-// isTerminalError reports whether err must not be retried. Everything else,
-// whatever the HTTP status, is left to the task's retry policy.
+// isTerminalError reports whether err must not be retried. A 404 or 410
+// answer says the resource is not there, so asking again only delays the
+// failure (and any extension onError handling) by the whole retry budget;
+// those end at once. Everything else, including 403 from hosts that limit
+// concurrent connections, is left to the task's retry policy.
 func isTerminalError(err error) bool {
 	var te *terminalError
-	return errors.As(err, &te) || isTerminalRangeError(err)
+	if errors.As(err, &te) || isTerminalRangeError(err) {
+		return true
+	}
+	if re := extractRequestError(err); re != nil {
+		return re.Code == 404 || re.Code == 410
+	}
+	return false
 }
 
 // ============================================================================
@@ -2762,6 +2771,15 @@ func (f *Fetcher) onDownloadComplete() {
 		}
 	}
 	f.connMu.Unlock()
+
+	// The attempt is over, so the Resolve response is no longer needed.
+	// Connections that gave up quickly can leave the background prefetch
+	// still reading a slow response; stop it instead of leaking the
+	// goroutine and its connection past the end of the task.
+	f.stopPrefetch()
+	f.resolveRespLock.Lock()
+	f.closeResolveRespLocked()
+	f.resolveRespLock.Unlock()
 
 	// Close the file before signaling completion
 	// This ensures the file handle is released before Wait() returns

@@ -2254,7 +2254,13 @@ func TestFetcher_Download500Recovery(t *testing.T) {
 	defer listener.Close()
 
 	os.Remove(test.DownloadFile)
-	fetcher := downloadReady(listener, 4, t)
+	// The retry allowance is finite, so the backoff has to span the outage:
+	// with the usual 10ms test unit all retries are spent long before the
+	// server recovers at 15s. A one-second unit (the production default)
+	// retries at growing delays and is still trying when it recovers.
+	f := buildFetcher()
+	f.retryUnit = time.Second
+	fetcher := doDownloadReady(f, listener, 4, t)
 	if err := fetcher.Start(); err != nil {
 		t.Fatal(err)
 	}
