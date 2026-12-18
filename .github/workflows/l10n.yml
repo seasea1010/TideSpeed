@@ -37,7 +37,7 @@ jobs:
       run:
         working-directory: ui/flutter
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4.4.0
         with:
           persist-credentials: false
       - uses: subosito/flutter-action@v2.23.0
