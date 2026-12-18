@@ -1,3 +1,5 @@
+> **Tidespeed** は、GopeedLab の [Gopeed](https://github.com/GopeedLab/gopeed) のフォークです。日本語UIの全面修正、テーマの刷新、ダウンロード既定値の強化を行っています。原作 Gopeed のクレジットと GPL-3.0 ライセンスは以下にそのまま残しています。
+
 # [![](_docs/img/banner.svg)](https://gopeed.com)
 
 [![Test Status](https://github.com/GopeedLab/gopeed/workflows/test/badge.svg)](https://github.com/GopeedLab/gopeed/actions?query=workflow%3Atest)

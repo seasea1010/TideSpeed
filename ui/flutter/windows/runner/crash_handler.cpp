@@ -61,7 +61,7 @@ LONG RecordNativeCrash(EXCEPTION_POINTERS* exception) {
   char line[2048] = {};
   StringCchPrintfA(
       line, ARRAYSIZE(line),
-      "\r\n%04u-%02u-%02uT%02u:%02u:%02uZ Gopeed %s pid=%lu tid=%lu "
+      "\r\n%04u-%02u-%02uT%02u:%02u:%02uZ Tidespeed %s pid=%lu tid=%lu "
       "exception=0x%08lX address=%p module=%ls offset=0x%llX\r\n",
       time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute,
       time.wSecond, FLUTTER_VERSION, GetCurrentProcessId(), GetCurrentThreadId(),

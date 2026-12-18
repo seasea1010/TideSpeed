@@ -1,5 +1,5 @@
 name: gopeed
-description: "The Gopeed download manager for desktop, mobile, and web."
+description: "Tidespeed, a fork of the Gopeed download manager, for desktop, mobile, and web."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
@@ -227,7 +227,7 @@ flutter:
 flutter_launcher_icons:
   image_path: "assets/icon/icon_1024.png"
   android: true
-  adaptive_icon_background: "#5DC76C"
+  adaptive_icon_background: "#0B2E3F"
   adaptive_icon_foreground: "assets/icon/icon_android_foreground.png"
   adaptive_icon_monochrome: "assets/icon/icon_android_foreground.png"
   # The foreground artwork already fits inside the adaptive icon safe area.

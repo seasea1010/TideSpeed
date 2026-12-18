@@ -1,3 +1,5 @@
+> **Tidespeed** is a fork of [Gopeed](https://github.com/GopeedLab/gopeed) by GopeedLab, with a cleaned-up Japanese UI, a refreshed theme, and stronger download defaults. The original Gopeed credit and GPL-3.0 license remain below.
+
 # [![](_docs/img/banner.svg)](https://gopeed.com)
 
 [![Test Status](https://github.com/GopeedLab/gopeed/workflows/test/badge.svg)](https://github.com/GopeedLab/gopeed/actions?query=workflow%3Atest)
