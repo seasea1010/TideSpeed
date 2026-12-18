@@ -29,19 +29,24 @@ class FileTreeHorizontalViewport extends StatelessWidget {
       builder: (context, constraints) {
         final width = math.max(constraints.maxWidth, contentWidth);
         final canScroll = width > constraints.maxWidth + 0.5;
+        if (!canScroll) {
+          // Everything fits: no scrollbar and no scroll view at all, so the
+          // tree lays out at the viewport width directly.
+          return _FileTreeHorizontalScope(width: constraints.maxWidth, child: child);
+        }
         return _FileTreeHorizontalScope(
           width: constraints.maxWidth,
           child: Scrollbar(
             key: ValueKey('$keyPrefix-horizontal-scrollbar'),
             controller: controller,
-            thumbVisibility: canScroll,
-            trackVisibility: canScroll,
+            thumbVisibility: true,
+            trackVisibility: true,
             interactive: true,
             thickness: 6,
             scrollbarOrientation: ScrollbarOrientation.bottom,
             notificationPredicate: (notification) => notification.metrics.axis == Axis.horizontal,
             child: Padding(
-              padding: EdgeInsets.only(bottom: canScroll ? AppDesignTokens.space12 : 0),
+              padding: const EdgeInsets.only(bottom: AppDesignTokens.space12),
               child: SingleChildScrollView(
                 key: ValueKey('$keyPrefix-horizontal-scroll'),
                 controller: controller,
