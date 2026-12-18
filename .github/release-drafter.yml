@@ -1,51 +1,31 @@
 # Tidespeed (seasea1010/gopeed fork) release draft configuration.
-# Schema follows release-drafter v8.
-name-template: "Tidespeed v$RESOLVED_VERSION 🌊"
-tag-template: "v$RESOLVED_VERSION"
+# Schema follows release-drafter v5 (the version pinned in actions.lock).
+name-template: "Tidespeed $NEXT_PATCH_VERSION 🌊"
+tag-template: "v$NEXT_PATCH_VERSION"
 categories:
   - title: "🆕 Features"
-    semver-increment: minor
-    when:
-      labels:
-        - "feat"
-        - "feature"
-        - "enhancement"
+    labels:
+      - "feat"
+      - "feature"
+      - "enhancement"
   - title: "🐛 Bug Fixes"
-    when:
-      labels:
-        - "fix"
-        - "bugfix"
-        - "bug"
+    labels:
+      - "fix"
+      - "bugfix"
+      - "bug"
   - title: "🔧 Performance Improvements"
-    when:
-      labels:
-        - "perf"
+    label: "perf"
   - title: "🧪 Tests"
-    when:
-      label: "test"
+    label: "test"
   - title: "🧰 Maintenance"
-    when:
-      label: "chore"
+    label: "chore"
   - title: "📖 Document"
-    when:
-      label: "docs"
+    label: "docs"
   - title: "🚀 CI/CD"
-    when:
-      label: "ci"
+    label: "ci"
   - title: "🌎 Internationalization"
-    when:
-      label: "translation"
-  - type: "version-resolver"
-    semver-increment: "major"
-    when:
-      label: "major"
-  - type: "version-resolver"
-    semver-increment: "minor"
-    when:
-      label: "minor"
-  - type: "version-resolver"
-    semver-increment: "patch"
-change-template: "- $CHANGE_TITLE $CHANGE_AUTHORS ($CHANGE_REFERENCE)"
+    label: "translation"
+change-template: "- $TITLE @$AUTHOR (#$NUMBER)"
 template: |
   Tidespeed は Gopeed（GopeedLab/gopeed）のフォークです。
   ダウンロードはこのリリースページの Assets からどうぞ。
