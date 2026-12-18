@@ -21,7 +21,7 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 			&DownloaderStoreConfig{},
 			&DownloaderStoreConfig{
 				GithubMirror:   DefaultGithubMirrorConfig(),
-				MaxRunning:     5,
+				MaxRunning:     50,
 				ProtocolConfig: map[string]any{},
 				Proxy:          &DownloaderProxyConfig{},
 				Webhook:        &WebhookConfig{},
@@ -67,7 +67,7 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 			},
 			&DownloaderStoreConfig{
 				GithubMirror: DefaultGithubMirrorConfig(),
-				MaxRunning:   5,
+				MaxRunning:   50,
 				ProtocolConfig: map[string]any{
 					"key": "value",
 				},
@@ -93,7 +93,7 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 			},
 			&DownloaderStoreConfig{
 				GithubMirror:   DefaultGithubMirrorConfig(),
-				MaxRunning:     5,
+				MaxRunning:     50,
 				ProtocolConfig: map[string]any{},
 				Proxy: &DownloaderProxyConfig{
 					Enable: true,
@@ -120,7 +120,7 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 			},
 			&DownloaderStoreConfig{
 				GithubMirror:   DefaultGithubMirrorConfig(),
-				MaxRunning:     5,
+				MaxRunning:     50,
 				ProtocolConfig: map[string]any{},
 				Proxy:          &DownloaderProxyConfig{},
 				Webhook:        &WebhookConfig{},
@@ -145,7 +145,7 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 			},
 			&DownloaderStoreConfig{
 				GithubMirror:   DefaultGithubMirrorConfig(),
-				MaxRunning:     5,
+				MaxRunning:     50,
 				ProtocolConfig: map[string]any{},
 				Proxy:          &DownloaderProxyConfig{},
 				Webhook:        &WebhookConfig{},
@@ -164,7 +164,7 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 			name:   "Init explicitly disabled mirrors with empty list",
 			fields: &DownloaderStoreConfig{GithubMirror: &GithubMirrorConfig{Enabled: false, Mirrors: []GithubMirror{}}},
 			want: &DownloaderStoreConfig{
-				MaxRunning:     5,
+				MaxRunning:     50,
 				ProtocolConfig: map[string]any{},
 				GithubMirror:   &GithubMirrorConfig{Enabled: false, Mirrors: []GithubMirror{}},
 				Proxy:          &DownloaderProxyConfig{},
