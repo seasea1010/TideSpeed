@@ -389,7 +389,10 @@ void main() {
     expect(find.descendant(of: find.byType(GopeedAppMark), matching: find.byType(Image)), findsNothing);
     // The rail brand is the Tidespeed mark: its semantics label carries the
     // new name and no leftover Gopeed branding is rendered as text.
+    // bySemanticsLabel only sees the semantics tree once it is enabled.
+    final semantics = tester.ensureSemantics();
     expect(find.bySemanticsLabel('Tidespeed'), findsWidgets);
+    semantics.dispose();
     expect(find.text('Gopeed'), findsNothing);
     expect(find.text('M'), findsNothing);
     expect(find.text('V1.0'), findsNothing);
@@ -3907,7 +3910,15 @@ void main() {
     expect(horizontalScroll, findsOneWidget);
     expect(trailing, findsOneWidget);
 
-    final scrollable = find.descendant(of: horizontalScroll, matching: find.byType(Scrollable));
+    // At this width the whole tree scrolls horizontally, so the horizontal
+    // viewport also contains the tree's vertical Scrollable; pick the
+    // horizontal one.
+    final scrollable = find.descendant(
+      of: horizontalScroll,
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Scrollable && widget.axisDirection == AxisDirection.right,
+      ),
+    );
     final position = tester.state<ScrollableState>(scrollable).position;
     expect(position.maxScrollExtent, greaterThan(0));
     final nameLeftBefore = tester.getRect(find.text(longName)).left;
@@ -3984,7 +3995,11 @@ void main() {
     final listView = tester.widget<ListView>(find.byType(ListView));
     expect(listView.childrenDelegate, isA<SliverChildBuilderDelegate>());
 
-    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+    // The tree also has a horizontal Scrollable at this width; jump the
+    // vertical one.
+    final scrollable = tester.state<ScrollableState>(
+      find.byWidgetPredicate((widget) => widget is Scrollable && widget.axisDirection == AxisDirection.down),
+    );
     scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
     await tester.pump();
     expect(find.text('file-1199.bin'), findsOneWidget);
