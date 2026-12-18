@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -11,6 +12,18 @@ import (
 
 	"github.com/GopeedLab/gopeed/pkg/base"
 )
+
+// argsJSON renders args for comparison. DownloadConfig records which keys
+// were present in JSON in unexported fields, so a config loaded from JSON
+// never DeepEquals a hand-written literal with the same values; comparing
+// the JSON form checks the values that were actually loaded.
+func argsJSON(cfg *args) string {
+	data, err := json.Marshal(cfg)
+	if err != nil {
+		return fmt.Sprintf("marshal error: %v", err)
+	}
+	return string(data)
+}
 
 func TestLoadCliArgsLongNames(t *testing.T) {
 	originalCommandLine := flag.CommandLine
@@ -519,8 +532,8 @@ func TestLoadConfigFile(t *testing.T) {
 			cfg := &args{}
 			loadConfigFile(cfg, configPath)
 
-			if !reflect.DeepEqual(cfg, tt.expected) {
-				t.Errorf("loadConfigFile() = %+v, want %+v", cfg, tt.expected)
+			if argsJSON(cfg) != argsJSON(tt.expected) {
+				t.Errorf("loadConfigFile() = %s, want %s", argsJSON(cfg), argsJSON(tt.expected))
 			}
 		})
 	}
@@ -644,8 +657,8 @@ func TestLoadEnvVars(t *testing.T) {
 			cfg := &args{}
 			loadEnvVars(cfg)
 
-			if !reflect.DeepEqual(cfg, tt.expected) {
-				t.Errorf("loadEnvVars() = %+v, want %+v", cfg, tt.expected)
+			if argsJSON(cfg) != argsJSON(tt.expected) {
+				t.Errorf("loadEnvVars() = %s, want %s", argsJSON(cfg), argsJSON(tt.expected))
 			}
 		})
 	}
