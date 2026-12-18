@@ -388,11 +388,14 @@ void main() {
     expect(find.descendant(of: find.byType(GopeedAppMark), matching: find.byType(CustomPaint)), findsOneWidget);
     expect(find.descendant(of: find.byType(GopeedAppMark), matching: find.byType(Image)), findsNothing);
     // The rail brand is the Tidespeed mark: its semantics label carries the
-    // new name and no leftover Gopeed branding is rendered as text.
-    // bySemanticsLabel only sees the semantics tree once it is enabled.
-    final semantics = tester.ensureSemantics();
-    expect(find.bySemanticsLabel('Tidespeed'), findsWidgets);
-    semantics.dispose();
+    // new name and no leftover Gopeed branding is rendered as text. The
+    // rail wraps the mark in ExcludeSemantics (the button itself is
+    // labelled "Tasks"), so read the label off the widget instead of the
+    // semantics tree.
+    final markSemantics = tester.widget<Semantics>(
+      find.descendant(of: find.byType(GopeedAppMark), matching: find.byType(Semantics)),
+    );
+    expect(markSemantics.properties.label, 'Tidespeed');
     expect(find.text('Gopeed'), findsNothing);
     expect(find.text('M'), findsNothing);
     expect(find.text('V1.0'), findsNothing);
@@ -3885,7 +3888,10 @@ void main() {
   });
 
   testWidgets('file name area scrolls horizontally while the trailing column stays fixed', (WidgetTester tester) async {
-    await _setTestSize(tester, const Size(420, 420));
+    // The trailing column is only frozen at or above the mobile
+    // breakpoint (720); below it the whole tree scrolls instead. Use a
+    // width in the frozen-column mode this test is about.
+    await _setTestSize(tester, const Size(800, 420));
     const longName =
         'this-is-a-very-long-file-name-that-needs-horizontal-scrolling-to-be-read-completely.archive.tar.gz';
     await tester.pumpWidget(
@@ -3910,9 +3916,8 @@ void main() {
     expect(horizontalScroll, findsOneWidget);
     expect(trailing, findsOneWidget);
 
-    // At this width the whole tree scrolls horizontally, so the horizontal
-    // viewport also contains the tree's vertical Scrollable; pick the
-    // horizontal one.
+    // The horizontal viewport also contains the tree's vertical
+    // Scrollable; pick the horizontal one.
     final scrollable = find.descendant(
       of: horizontalScroll,
       matching: find.byWidgetPredicate(

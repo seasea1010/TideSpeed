@@ -83,14 +83,21 @@ func asTerminal(err error) error {
 	return &terminalError{err: err}
 }
 
-// isTerminalError reports whether err must not be retried. A 404 or 410
-// answer says the resource is not there, so asking again only delays the
-// failure (and any extension onError handling) by the whole retry budget;
-// those end at once. Everything else, including 403 from hosts that limit
-// concurrent connections, is left to the task's retry policy.
+// isTerminalError reports whether err must not be retried by a download
+// connection. Only local failures and range-integrity errors end at once;
+// every HTTP status, including 403 from hosts that limit concurrent
+// connections and 404/410 from expiring signed URLs, is left to the task's
+// retry policy, which also drives the fallback to the original URL.
 func isTerminalError(err error) bool {
 	var te *terminalError
-	if errors.As(err, &te) || isTerminalRangeError(err) {
+	return errors.As(err, &te) || isTerminalRangeError(err)
+}
+
+// isTerminalResolveError is isTerminalError plus 404/410 for the Resolve
+// request: the resource is not there, so asking again only delays the
+// failure (and any extension onError handling) by the whole retry budget.
+func isTerminalResolveError(err error) bool {
+	if isTerminalError(err) {
 		return true
 	}
 	if re := extractRequestError(err); re != nil {
@@ -538,7 +545,7 @@ func (f *Fetcher) Resolve(req *base.Request) (resultErr error) {
 			// judged by the progress it makes in the download phase.
 			break
 		}
-		if ctx.Err() != nil || isTerminalError(err) {
+		if ctx.Err() != nil || isTerminalResolveError(err) {
 			f.setState(stateError)
 			return err
 		}

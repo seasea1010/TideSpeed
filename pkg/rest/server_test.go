@@ -374,12 +374,20 @@ func TestPatchTaskNotFound(t *testing.T) {
 
 func TestPauseAllAndContinueALLTasks(t *testing.T) {
 	doTest(func() {
-		slowListener := test.StartTestLowSpeedServer(5 * time.Nanosecond)
+		slowListener := test.StartTestLowSpeedServer(100 * time.Nanosecond)
 		defer slowListener.Close()
 		taskReq.URL = "http://" + slowListener.Addr().String() + "/" + test.BuildName
 
 		cfg, err := Downloader.GetConfig()
 		if err != nil {
+			t.Fatal(err)
+		}
+		// Pin MaxRunning to a small value: with the default of 50 this
+		// test would create 52 tasks of 200MB each, and they finish (or
+		// error out) while the counts below are still being polled, so
+		// pause-all can no longer reach the expected paused count.
+		cfg.MaxRunning = 5
+		if err := Downloader.PutConfig(cfg); err != nil {
 			t.Fatal(err)
 		}
 
@@ -395,10 +403,10 @@ func TestPauseAllAndContinueALLTasks(t *testing.T) {
 		}
 		time.Sleep(time.Millisecond * 50)
 
-		// Task state changes are asynchronous and, with the default
-		// MaxRunning of 50, pausing or resuming every task takes longer
-		// than a fixed short sleep on a loaded machine. Poll until the
-		// expected count is reached instead.
+		// Task state changes are asynchronous and pausing or resuming
+		// every task can take longer than a fixed short sleep on a
+		// loaded machine. Poll until the expected count is reached
+		// instead.
 		waitForTaskCount := func(status base.Status, want int) int {
 			deadline := time.Now().Add(30 * time.Second)
 			for {
