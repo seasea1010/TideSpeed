@@ -17,7 +17,7 @@ for os in linux darwin windows; do
   esac
 
   for arch in amd64 arm64; do
-    name="gopeed-cli-v${version}-$platform-$arch"
+    name="tidespeed-cli-v${version}-$platform-$arch"
     path="$stage/$name/$binary"
     GOOS="$os" GOARCH="$arch" go build -trimpath -tags nosqlite \
       -ldflags="-s -w -X github.com/GopeedLab/gopeed/pkg/base.Version=$version" \
@@ -33,7 +33,7 @@ for os in linux darwin windows; do
 done
 
 # Run the packaged Linux executable on the build runner and in a minimal image.
-name="gopeed-cli-v${version}-linux-amd64"
+name="tidespeed-cli-v${version}-linux-amd64"
 unzip -q "$dist/$name.zip" -d "$stage/check"
 cli="$stage/check/$name/gopeed"
 "$cli" ext eval --format json -e 'gopeed.host.env.version' | jq -e --arg version "$version" '. == $version'
