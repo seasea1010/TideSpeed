@@ -2,6 +2,8 @@ package download
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"math"
 	"os"
@@ -70,6 +72,69 @@ type ArchivePartInfo struct {
 
 // ExtractProgressCallback is called to report extraction progress
 type ExtractProgressCallback func(extractedFiles int, totalFiles int, progress int)
+
+// Extraction safety limits (zip-bomb protection). These are variables so
+// tests can shrink them; production code never changes them.
+//
+// The total extracted size is capped at maxExtractRatio times the archive
+// size, with a floor of minExtractAllowanceBytes so small, highly
+// compressible legitimate archives still extract, and an absolute cap of
+// maxExtractTotalBytes regardless of archive size. When the archive size is
+// unknown (multi-volume RAR), only the absolute cap applies.
+var (
+	maxExtractEntries        = 100_000
+	maxExtractRatio          = int64(100)
+	minExtractAllowanceBytes = int64(1 << 30)   // 1 GiB
+	maxExtractTotalBytes     = int64(100 << 30) // 100 GiB
+	errExtractLimitExceeded  = errors.New("extraction limit exceeded")
+)
+
+// extractLimiter tracks entry count and total bytes written during one
+// extraction and enforces the limits above. Handlers are invoked
+// sequentially by the archive extractors, so no locking is needed.
+type extractLimiter struct {
+	maxEntries int
+	maxBytes   int64
+	entries    int
+	bytes      int64
+}
+
+func newExtractLimiter(archiveSize int64) *extractLimiter {
+	maxBytes := maxExtractTotalBytes
+	if archiveSize > 0 {
+		allowance := maxExtractTotalBytes
+		if archiveSize <= maxExtractTotalBytes/maxExtractRatio {
+			allowance = archiveSize * maxExtractRatio
+		}
+		if allowance < minExtractAllowanceBytes {
+			allowance = minExtractAllowanceBytes
+		}
+		if allowance < maxBytes {
+			maxBytes = allowance
+		}
+	}
+	return &extractLimiter{maxEntries: maxExtractEntries, maxBytes: maxBytes}
+}
+
+func (l *extractLimiter) addEntry() error {
+	l.entries++
+	if l.entries > l.maxEntries {
+		return fmt.Errorf("%w: archive has more than %d entries", errExtractLimitExceeded, l.maxEntries)
+	}
+	return nil
+}
+
+// copyTo copies src to dst, counting actual bytes written (archive headers
+// can lie about sizes) and failing once the total limit is exceeded.
+func (l *extractLimiter) copyTo(dst io.Writer, src io.Reader) error {
+	remaining := l.maxBytes - l.bytes
+	n, err := io.Copy(dst, io.LimitReader(src, remaining+1))
+	l.bytes += n
+	if n > remaining {
+		return fmt.Errorf("%w: extracted size exceeds %d bytes", errExtractLimitExceeded, l.maxBytes)
+	}
+	return err
+}
 
 // newZipFormat creates a Zip format with proper character encoding support.
 // It uses GB18030 encoding to handle Chinese characters in filenames that may
@@ -148,10 +213,13 @@ func openArchive(archivePath string, password string) (*archiveInfo, error) {
 }
 
 // createExtractionHandler creates a handler function for extracting files with progress tracking
-func createExtractionHandler(destDir string, totalFiles int, progressCallback ExtractProgressCallback) func(ctx context.Context, fileInfo archives.FileInfo) error {
+func createExtractionHandler(destDir string, totalFiles int, progressCallback ExtractProgressCallback, limiter *extractLimiter) func(ctx context.Context, fileInfo archives.FileInfo) error {
 	var extractedFiles atomic.Int32
 	return func(ctx context.Context, fileInfo archives.FileInfo) error {
-		err := extractFile(ctx, fileInfo, destDir)
+		if err := limiter.addEntry(); err != nil {
+			return err
+		}
+		err := extractFile(ctx, fileInfo, destDir, limiter)
 		if err == nil && !fileInfo.IsDir() {
 			extracted := int(extractedFiles.Add(1))
 			if progressCallback != nil && totalFiles > 0 {
@@ -177,6 +245,8 @@ func extractArchive(archivePath string, destDir string, password string, progres
 		return err
 	}
 
+	limiter := newExtractLimiter(info.stat.Size())
+
 	// Handle extraction based on format type
 	switch f := info.format.(type) {
 	case archives.Extractor:
@@ -187,7 +257,7 @@ func extractArchive(archivePath string, destDir string, password string, progres
 			// If counting fails, proceed without progress reporting
 			totalFiles = 0
 		}
-		return f.Extract(context.Background(), info.input, createExtractionHandler(destDir, totalFiles, progressCallback))
+		return f.Extract(context.Background(), info.input, createExtractionHandler(destDir, totalFiles, progressCallback, limiter))
 	case archives.Decompressor:
 		// For single-file compression formats (gz, bz2, xz, etc.)
 		// Decompress to a file without the compression extension
@@ -201,6 +271,9 @@ func extractArchive(archivePath string, destDir string, password string, progres
 				break
 			}
 		}
+		if baseName == "" || baseName == "." || baseName == ".." {
+			return fmt.Errorf("cannot determine output file name for %q", archivePath)
+		}
 		destPath := filepath.Join(destDir, baseName)
 
 		reader, err := f.OpenReader(info.input)
@@ -209,21 +282,32 @@ func extractArchive(archivePath string, destDir string, password string, progres
 		}
 		defer reader.Close()
 
-		destFile, err := os.Create(destPath)
+		if err := limiter.addEntry(); err != nil {
+			return err
+		}
+		// Never overwrite an existing file; rename on collision instead.
+		destFile, actualPath, err := createFileExclusive(destPath, 0644)
 		if err != nil {
 			return err
 		}
-		defer destFile.Close()
 
 		// Report progress at start and end for decompression
 		if progressCallback != nil {
 			progressCallback(0, 1, 0)
 		}
-		_, err = io.Copy(destFile, reader)
-		if err == nil && progressCallback != nil {
+		err = limiter.copyTo(destFile, reader)
+		if closeErr := destFile.Close(); err == nil {
+			err = closeErr
+		}
+		if err != nil {
+			// Remove the partial file we created (never a pre-existing one).
+			_ = os.Remove(actualPath)
+			return err
+		}
+		if progressCallback != nil {
 			progressCallback(1, 1, 100)
 		}
-		return err
+		return nil
 	case archives.Archiver:
 		// This format is an archiver, try to extract using the extractor interface
 		if ext, ok := info.format.(archives.Extractor); ok {
@@ -236,7 +320,7 @@ func extractArchive(archivePath string, destDir string, password string, progres
 			if err != nil {
 				totalFiles = 0
 			}
-			return ext.Extract(context.Background(), io.NewSectionReader(info.file, 0, info.stat.Size()), createExtractionHandler(destDir, totalFiles, progressCallback))
+			return ext.Extract(context.Background(), io.NewSectionReader(info.file, 0, info.stat.Size()), createExtractionHandler(destDir, totalFiles, progressCallback, limiter))
 		}
 	}
 
@@ -280,46 +364,173 @@ func countArchiveFiles(archivePath string, password string) (int, error) {
 	return count, err
 }
 
+// safeRelPath cleans an archive entry name and reports whether it stays
+// inside the destination directory. Absolute paths, volume names and ".."
+// escapes are rejected; the caller skips such entries.
+func safeRelPath(name string) (string, bool) {
+	clean := filepath.Clean(name)
+	if clean == "." {
+		return clean, true
+	}
+	if filepath.IsAbs(clean) || filepath.VolumeName(clean) != "" {
+		return "", false
+	}
+	if clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return clean, true
+}
+
+// sanitizedFilePerm masks an archive entry mode down to plain permission
+// bits, dropping setuid/setgid/sticky and any file-type bits.
+func sanitizedFilePerm(mode os.FileMode) os.FileMode {
+	if perm := mode.Perm(); perm != 0 {
+		return perm
+	}
+	return 0644
+}
+
+// sanitizedDirPerm is sanitizedFilePerm for directories. Owner rwx is always
+// added so a read-only directory entry cannot block extracting its contents
+// (directory permissions are not deferred to the end of extraction).
+func sanitizedDirPerm(mode os.FileMode) os.FileMode {
+	if perm := mode.Perm(); perm != 0 {
+		return perm | 0700
+	}
+	return 0755
+}
+
+// ensureSafeDir creates relDir (relative to destDir) component by component.
+// Unlike os.MkdirAll it refuses to pass through an existing symlink, so a
+// pre-planted symlink inside destDir cannot redirect extraction outside it.
+// destDir itself may be a symlink (it is the user's chosen download folder);
+// only components below it are checked. A component that exists as a
+// non-directory is an error.
+func ensureSafeDir(destDir, relDir string, finalPerm os.FileMode) error {
+	if relDir == "" || relDir == "." {
+		return nil
+	}
+	parts := strings.Split(relDir, string(filepath.Separator))
+	cur := destDir
+	for i, part := range parts {
+		cur = filepath.Join(cur, part)
+		info, err := os.Lstat(cur)
+		if os.IsNotExist(err) {
+			perm := os.FileMode(0755)
+			if i == len(parts)-1 && finalPerm != 0 {
+				perm = finalPerm
+			}
+			if err := os.Mkdir(cur, perm); err != nil {
+				if !os.IsExist(err) {
+					return err
+				}
+				// Lost a race with another creator; fall through to checks.
+				info, err = os.Lstat(cur)
+				if err != nil {
+					return err
+				}
+			} else {
+				continue
+			}
+		} else if err != nil {
+			return err
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("refusing to extract through symlink %q", cur)
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("cannot extract into %q: not a directory", cur)
+		}
+	}
+	return nil
+}
+
+// createFileExclusive creates destPath with O_CREATE|O_EXCL so an existing
+// file (or symlink, dangling or not) is never overwritten or followed. On
+// collision it renames to "name (1).ext", "name (2).ext", ... so both the
+// pre-existing file and the extracted content survive. It returns the file
+// and the actual path created.
+func createFileExclusive(destPath string, perm os.FileMode) (*os.File, string, error) {
+	dir := filepath.Dir(destPath)
+	base := filepath.Base(destPath)
+	ext := filepath.Ext(base)
+	stem := strings.TrimSuffix(base, ext)
+	if strings.HasPrefix(base, ".") && strings.Count(base, ".") == 1 {
+		// Dotfile such as ".gitignore": the whole name is the stem.
+		ext = ""
+		stem = base
+	}
+	for i := 0; i < 10000; i++ {
+		candidate := destPath
+		if i > 0 {
+			candidate = filepath.Join(dir, fmt.Sprintf("%s (%d)%s", stem, i, ext))
+		}
+		f, err := os.OpenFile(candidate, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
+		if err == nil {
+			return f, candidate, nil
+		}
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
+		// Some platforms report a different error when the candidate is an
+		// existing directory; treat any existing path as a collision.
+		if _, statErr := os.Lstat(candidate); statErr == nil {
+			continue
+		}
+		return nil, "", err
+	}
+	return nil, "", fmt.Errorf("too many existing files colliding with %q", destPath)
+}
+
 // extractFile handles extracting a single file from an archive
-func extractFile(ctx context.Context, fileInfo archives.FileInfo, destDir string) error {
-	cleanPath := filepath.Clean(fileInfo.NameInArchive)
-	if strings.HasPrefix(cleanPath, "..") || filepath.IsAbs(cleanPath) {
+func extractFile(ctx context.Context, fileInfo archives.FileInfo, destDir string, limiter *extractLimiter) error {
+	relPath, ok := safeRelPath(fileInfo.NameInArchive)
+	if !ok || relPath == "." {
 		return nil
 	}
 
+	mode := fileInfo.Mode()
+	// Never create symlinks or hard links from an archive: a later entry
+	// could write through them to outside destDir. Other special files
+	// (devices, fifos, sockets) are skipped for the same reason.
+	if mode&os.ModeSymlink != 0 || fileInfo.LinkTarget != "" {
+		return nil
+	}
 	if fileInfo.IsDir() {
-		return os.MkdirAll(filepath.Join(destDir, cleanPath), fileInfo.Mode())
+		return ensureSafeDir(destDir, relPath, sanitizedDirPerm(mode))
+	}
+	if !mode.IsRegular() {
+		return nil
 	}
 
-	destPath := filepath.Join(destDir, cleanPath)
-
-	// Create parent directories
-	if err := os.MkdirAll(filepath.Dir(destPath), 0755); err != nil {
+	destPath := filepath.Join(destDir, relPath)
+	if err := ensureSafeDir(destDir, filepath.Dir(relPath), 0755); err != nil {
 		return err
 	}
 
-	// Open the file from the archive
 	reader, err := fileInfo.Open()
 	if err != nil {
 		return err
 	}
 	defer reader.Close()
 
-	// Create the destination file
-	destFile, err := os.Create(destPath)
+	perm := sanitizedFilePerm(mode)
+	destFile, actualPath, err := createFileExclusive(destPath, perm)
 	if err != nil {
 		return err
 	}
-	defer destFile.Close()
-
-	// Copy the contents
-	_, err = io.Copy(destFile, reader)
+	err = limiter.copyTo(destFile, reader)
+	if closeErr := destFile.Close(); err == nil {
+		err = closeErr
+	}
 	if err != nil {
+		// Remove the partial file we created (never a pre-existing one).
+		_ = os.Remove(actualPath)
 		return err
 	}
 
-	// Set file permissions
-	return os.Chmod(destPath, fileInfo.Mode())
+	// Apply the masked permissions (creation may have been reduced by umask).
+	return os.Chmod(actualPath, perm)
 }
 
 // isMultiPartArchive checks if a file is part of a multi-part archive

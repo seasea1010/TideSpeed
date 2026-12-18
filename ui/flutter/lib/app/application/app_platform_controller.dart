@@ -135,17 +135,33 @@ class AppPlatformController extends AsyncNotifier<AppPlatformState> with WindowL
   }
 
   Future<void> _start() async {
-    _started = true;
     final extra = ref.read(appRuntimeControllerProvider).value!.downloaderConfig.extra;
     // The window comes first: it must not stay hidden if a later step fails.
     windowManager.addListener(this);
-    await _initMainWindow(extra);
-    await windowManager.setPreventClose(true);
-    await AppWindowCapabilityHost.instance.start(LocalAppCapabilities.instance.registry);
-    await _initTray();
-    await _initHostRpc();
-    unawaited(_initDesktopIntegrations());
-    await _initLaunchAtStartup();
+    var preventCloseSet = false;
+    try {
+      await _initMainWindow(extra);
+      await windowManager.setPreventClose(true);
+      preventCloseSet = true;
+      await AppWindowCapabilityHost.instance.start(LocalAppCapabilities.instance.registry);
+      await _initTray();
+      await _initHostRpc();
+      unawaited(_initDesktopIntegrations());
+      await _initLaunchAtStartup();
+    } catch (_) {
+      // Roll back so a retry can run and the window can still be closed
+      // normally instead of being trapped by prevent-close.
+      if (preventCloseSet) {
+        try {
+          await windowManager.setPreventClose(false);
+        } catch (_) {}
+      }
+      windowManager.removeListener(this);
+      rethrow;
+    }
+    // Only mark started after every step succeeded; otherwise the next
+    // runtime change retries initialization instead of skipping it forever.
+    _started = true;
   }
 
   Future<void> _initMainWindow(ExtraConfig extra) async {
@@ -227,7 +243,7 @@ class AppPlatformController extends AsyncNotifier<AppPlatformState> with WindowL
     );
 
     if (!Util.isLinux()) {
-      await trayManager.setToolTip('Gopeed');
+      await trayManager.setToolTip('Tidespeed');
     }
     await trayManager.setContextMenu(menu);
     trayManager.removeListener(this);

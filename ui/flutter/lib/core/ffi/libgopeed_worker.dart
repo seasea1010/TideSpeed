@@ -41,13 +41,21 @@ class LibgopeedWorker {
 
   Future<void> _stop() async {
     _stopping = true;
-    // The native bridge owns the bounded drain. Sending Stop immediately is
-    // important because an InvokeAsync handler such as Resolve may never return.
-    await _request<Object?>('stop', const [], allowWhileStopping: true);
+    try {
+      // The native bridge owns the bounded drain. Sending Stop immediately is
+      // important because an InvokeAsync handler such as Resolve may never return.
+      await _request<Object?>('stop', const [], allowWhileStopping: true);
+    } catch (_) {
+      // A failed stop must not wedge the worker forever: clear the cached
+      // future so a later stop() can retry.
+      _stopping = false;
+      _stopFuture = null;
+      rethrow;
+    }
     _stopped = true;
     final stoppingError = StateError('libgopeed worker stopped before the request completed');
     for (final completer in _pending.values) {
-      completer.completeError(stoppingError);
+      if (!completer.isCompleted) completer.completeError(stoppingError);
     }
     _pending.clear();
     await _taskEvents.close();
@@ -65,17 +73,40 @@ class LibgopeedWorker {
     await _request<Object?>('subscribeTaskEvents', [mask]);
   }
 
+  /// Per-request-type timeouts. Invoke covers long operations such as
+  /// resolving torrent metadata or installing an extension, so it gets a
+  /// generous bound; the control operations must answer quickly. Without a
+  /// bound, a wedged native call would hang its caller forever.
+  static const _requestTimeouts = <String, Duration>{
+    'start': Duration(seconds: 60),
+    'stop': Duration(seconds: 60),
+    'apiServer': Duration(seconds: 30),
+    'subscribeTaskEvents': Duration(seconds: 10),
+    'invoke': Duration(minutes: 10),
+  };
+
   Future<T> _request<T>(String type, List<Object?> arguments, {bool allowWhileStopping = false}) async {
     if (_stopped || (_stopping && !allowWhileStopping)) {
       throw StateError('libgopeed worker is stopping');
     }
     await _isolateReady;
     final sendPort = await _sendPort.future;
+    // Stopping may have begun while waiting for the isolate to come up;
+    // do not dispatch new work into a worker that is going away.
+    if (_stopped || (_stopping && !allowWhileStopping)) {
+      throw StateError('libgopeed worker is stopping');
+    }
     final requestID = _requestID++;
     final completer = Completer<Object?>();
     _pending[requestID] = completer;
     sendPort.send([type, requestID, ...arguments]);
-    return (await completer.future) as T;
+    final timeout = _requestTimeouts[type] ?? const Duration(seconds: 30);
+    try {
+      return (await completer.future.timeout(timeout)) as T;
+    } on TimeoutException {
+      _pending.remove(requestID);
+      throw TimeoutException('libgopeed worker request "$type" timed out after $timeout');
+    }
   }
 
   void _handleWorkerMessage(dynamic message) {
@@ -102,12 +133,19 @@ class LibgopeedWorker {
   void _handleWorkerError(dynamic message) {
     final parts = message is List<dynamic> ? message : <dynamic>[message];
     final error = StateError(parts.map((part) => part.toString()).join('\n'));
+    // The isolate is gone or wedged: move to the stopped state so later
+    // requests fail fast instead of queueing into a dead worker.
+    _stopping = true;
+    _stopped = true;
     if (!_sendPort.isCompleted) _sendPort.completeError(error);
     for (final completer in _pending.values) {
-      completer.completeError(error);
+      if (!completer.isCompleted) completer.completeError(error);
     }
     _pending.clear();
-    _taskEvents.addError(error);
+    if (!_taskEvents.isClosed) {
+      _taskEvents.addError(error);
+      unawaited(_taskEvents.close());
+    }
   }
 
   static void _workerMain(SendPort mainSendPort) {

@@ -816,3 +816,68 @@ func TestUnsafeEntryNames(t *testing.T) {
 		}
 	}
 }
+
+// A resumed file is checked against its known size: a missing file resets
+// every segment, a shortened file resets only the lost part, and an extra
+// tail is truncated away. Segments fully inside the present length keep
+// their progress.
+func TestOpenFilesReconcilesTargetFileLength(t *testing.T) {
+	const size = 4 * mib
+	for _, tc := range []struct {
+		name       string
+		fileSize   int64 // -1: no file on disk
+		wantSeg    []int64
+		wantLength int64
+	}{
+		{name: "missing file resets every segment", fileSize: -1, wantSeg: []int64{0, 0}, wantLength: size},
+		{name: "shortened file resets only the lost part", fileSize: 2*mib + mib/2, wantSeg: []int64{2 * mib, mib / 2}, wantLength: size},
+		{name: "extra tail is truncated", fileSize: size + mib, wantSeg: []int64{2 * mib, mib}, wantLength: size},
+		{name: "exact length keeps progress", fileSize: size, wantSeg: []int64{2 * mib, mib}, wantLength: size},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			f := buildFetcher(testManager(nil))
+			f.meta.Res = &base.Resource{
+				Size:  size,
+				Files: []*base.FileInfo{{Name: "file.bin", Size: size}},
+			}
+			f.meta.Opts = &base.Options{Path: dir, Name: "file.bin"}
+			// Two segments: the first complete, the second half done.
+			f.segments = []*segment{
+				{File: 0, Begin: 0, End: 2*mib - 1, Downloaded: 2 * mib},
+				{File: 0, Begin: 2 * mib, End: size - 1, Downloaded: mib},
+			}
+			f.lanes = []*lane{{downloaded: 3 * mib}}
+			path := filepath.Join(dir, "file.bin")
+			if tc.fileSize >= 0 {
+				if err := os.WriteFile(path, make([]byte, tc.fileSize), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			files, err := f.openFiles(false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer files[0].Close()
+			for i, want := range tc.wantSeg {
+				if got := f.segments[i].Downloaded; got != want {
+					t.Fatalf("segment %d downloaded = %d, want %d", i, got, want)
+				}
+			}
+			info, err := os.Stat(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if info.Size() != tc.wantLength {
+				t.Fatalf("file length = %d, want %d", info.Size(), tc.wantLength)
+			}
+			var laneTotal int64
+			for _, l := range f.lanes {
+				laneTotal += l.downloaded
+			}
+			if want := tc.wantSeg[0] + tc.wantSeg[1]; laneTotal != want {
+				t.Fatalf("lane downloaded = %d, want %d", laneTotal, want)
+			}
+		})
+	}
+}

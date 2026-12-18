@@ -4823,14 +4823,8 @@ func TestDownloader_TaskGroupExtensionBatchRestore(t *testing.T) {
 	defer func() { d.Close() }()
 	defaultDir := t.TempDir()
 	categoryDir := putCategoryConfig(t, d, defaultDir, true, []string{"txt", "mp4"})
-	cfg, err := d.GetConfig()
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.MaxRunning = 0
-	if err := d.PutConfig(cfg); err != nil {
-		t.Fatal(err)
-	}
+	// Freeze the queue directly: PutConfig clamps maxRunning to at least 1.
+	d.cfg.MaxRunning = 0
 
 	extDir := t.TempDir()
 	manifest := `{"name":"task-group","author":"test","title":"Task group","version":"1.0.0","scripts":[{"event":"onResolve","match":{"urls":["https://example.com/folder"]},"entry":"index.js"}]}`
@@ -4898,14 +4892,9 @@ func TestDownloader_TaskGroupExtensionBatchRestore(t *testing.T) {
 			t.Fatalf("child options or membership lost after restart: %+v", child)
 		}
 	}
-	cfg, err = d.GetConfig()
-	if err != nil {
-		t.Fatal(err)
-	}
-	cfg.MaxRunning = 1
-	if err := d.PutConfig(cfg); err != nil {
-		t.Fatal(err)
-	}
+	// Set directly so PutConfig's queue refill cannot start a child
+	// before the done listener below is registered.
+	d.cfg.MaxRunning = 1
 	done := make(chan *Event, len(ids))
 	d.Listener(func(event *Event) {
 		if event.Key == EventKeyDone || event.Key == EventKeyError {
@@ -4935,7 +4924,7 @@ func TestDownloader_TaskGroupExtensionBatchRestore(t *testing.T) {
 	if _, err := os.Stat(categoryDir); !os.IsNotExist(err) {
 		t.Fatalf("explicit folder download was categorized: %v", err)
 	}
-	cfg, err = d.GetConfig()
+	cfg, err := d.GetConfig()
 	if err != nil || cfg.DownloadDir != defaultDir {
 		t.Fatalf("folder download changed the default directory: %+v, error = %v", cfg, err)
 	}
@@ -5431,5 +5420,194 @@ func TestDownloader_ResolvedBatchPreparationFailureConsumesResourceID(t *testing
 				t.Fatal("download error caused recreation")
 			}
 		})
+	}
+}
+
+// The wait queue must never hold a task twice, a paused task must not be
+// resurrected by a queue refill, and no refill happens while the running
+// count is at or above MaxRunning.
+func TestDownloader_WaitQueueDedupAndPausedNotResumed(t *testing.T) {
+	d := newTaskGroupDownloader(t, nil, 0)
+	create := func(name string) string {
+		t.Helper()
+		id, err := d.CreateDirect(&base.Request{URL: "generation://" + name}, &base.Options{Path: t.TempDir()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	queuedIDs := func() []string {
+		d.lock.Lock()
+		defer d.lock.Unlock()
+		ids := make([]string, 0, len(d.waitTasks))
+		for _, task := range d.waitTasks {
+			ids = append(ids, task.ID)
+		}
+		return ids
+	}
+
+	firstID := create("first")
+	secondID := create("second")
+	if got := queuedIDs(); len(got) != 2 {
+		t.Fatalf("queued = %v, want both tasks", got)
+	}
+
+	// Continuing an already queued task must not register it again.
+	for range 3 {
+		if err := d.Continue(&TaskFilter{IDs: []string{firstID}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := queuedIDs(); len(got) != 2 {
+		t.Fatalf("queued after repeated continue = %v, want 2 entries", got)
+	}
+
+	// Pause the first task, then plant stale duplicate queue entries for
+	// it: a refill must drop them instead of resuming the paused task.
+	if err := d.Pause(&TaskFilter{IDs: []string{firstID}}); err != nil {
+		t.Fatal(err)
+	}
+	paused := d.GetTask(firstID)
+	d.lock.Lock()
+	d.waitTasks = append(d.waitTasks, paused, paused)
+	d.lock.Unlock()
+
+	d.cfg.MaxRunning = 1
+	d.notifyRunning()
+	waitForTaskStatus(t, d, secondID, base.DownloadStatusRunning, 2*time.Second)
+	// Give the refill goroutine a chance to (wrongly) resume the paused
+	// task before asserting.
+	time.Sleep(100 * time.Millisecond)
+	if status := d.taskStatus(paused); status != base.DownloadStatusPause {
+		t.Fatalf("paused task status = %s, want pause", status)
+	}
+	if got := queuedIDs(); len(got) != 0 {
+		t.Fatalf("queued after refill = %v, want empty", got)
+	}
+}
+
+// When MaxRunning is lowered below the running count, creating or
+// refilling must queue instead of starting more tasks.
+func TestDownloader_NoRefillAboveMaxRunning(t *testing.T) {
+	d := newTaskGroupDownloader(t, nil, 1)
+	create := func(name string) string {
+		t.Helper()
+		id, err := d.CreateDirect(&base.Request{URL: "generation://" + name}, &base.Options{Path: t.TempDir()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	runningID := create("running")
+	waitForTaskStatus(t, d, runningID, base.DownloadStatusRunning, 2*time.Second)
+	waitingID := create("waiting")
+	if status := d.taskStatus(d.GetTask(waitingID)); status != base.DownloadStatusWait {
+		t.Fatalf("second task status = %s, want wait", status)
+	}
+
+	// Lower the limit below the running count: remainRunningCount is
+	// negative, a refill must not start the waiting task, and a newly
+	// created task must queue as well.
+	d.cfg.MaxRunning = 0
+	d.notifyRunning()
+	thirdID := create("third")
+	time.Sleep(100 * time.Millisecond)
+	for _, id := range []string{waitingID, thirdID} {
+		if status := d.taskStatus(d.GetTask(id)); status != base.DownloadStatusWait {
+			t.Fatalf("task %s status = %s, want wait", id, status)
+		}
+	}
+
+	// Raising the limit through PutConfig refills the queue.
+	cfg, err := d.GetConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.MaxRunning = 3
+	if err := d.PutConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	waitForTaskStatus(t, d, waitingID, base.DownloadStatusRunning, 2*time.Second)
+	waitForTaskStatus(t, d, thirdID, base.DownloadStatusRunning, 2*time.Second)
+}
+
+// White list matching judges the resolved directory: "." and ".."
+// segments, trailing separators and symbolic links must not shift a path
+// into or out of the allowed set, and a sibling sharing a name prefix is
+// not inside an allowed directory.
+func TestDownloader_WhiteListPathValidation(t *testing.T) {
+	root := t.TempDir()
+	allowed := filepath.Join(root, "downloads")
+	sibling := filepath.Join(root, "downloads-evil")
+	outside := filepath.Join(root, "outside")
+	for _, dir := range []string{allowed, sibling, outside, filepath.Join(allowed, "nested")} {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	linkToOutside := filepath.Join(allowed, "link")
+	linkToAllowed := filepath.Join(root, "alias")
+	symlinks := os.Symlink(outside, linkToOutside) == nil && os.Symlink(allowed, linkToAllowed) == nil
+
+	newDownloader := func(entries ...string) *Downloader {
+		return &Downloader{cfg: &DownloaderConfig{WhiteDownloadDirs: entries}}
+	}
+
+	for _, test := range []struct {
+		name    string
+		entries []string
+		path    string
+		want    bool
+	}{
+		{"exact", []string{allowed}, allowed, true},
+		{"trailing separator", []string{allowed}, allowed + string(filepath.Separator), true},
+		{"dot segment", []string{allowed}, allowed + string(filepath.Separator) + ".", true},
+		{"dotdot back inside", []string{allowed}, sibling + string(filepath.Separator) + ".." + string(filepath.Separator) + "downloads", true},
+		{"sibling prefix", []string{allowed}, sibling, false},
+		{"subdir of exact entry", []string{allowed}, filepath.Join(allowed, "nested"), false},
+		{"glob child", []string{filepath.Join(root, "*")}, allowed, true},
+		{"glob does not cross separator", []string{filepath.Join(root, "*")}, filepath.Join(allowed, "nested"), false},
+		{"glob dotdot escape", []string{filepath.Join(allowed, "*", "*")}, allowed + string(filepath.Separator) + ".." + string(filepath.Separator) + "outside", false},
+		{"entry with dotdot", []string{sibling + string(filepath.Separator) + ".." + string(filepath.Separator) + "downloads"}, allowed, true},
+		{"not yet created exact", []string{filepath.Join(root, "newdir")}, filepath.Join(root, "newdir"), true},
+		{"empty path", []string{allowed}, "", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := newDownloader(test.entries...).isDownloadPathAllowed(test.path); got != test.want {
+				t.Fatalf("isDownloadPathAllowed(%q) with %v = %v, want %v", test.path, test.entries, got, test.want)
+			}
+		})
+	}
+
+	if !symlinks {
+		t.Skip("symbolic links not available")
+	}
+	for _, test := range []struct {
+		name    string
+		entries []string
+		path    string
+		want    bool
+	}{
+		{"symlink out of glob", []string{filepath.Join(allowed, "*")}, linkToOutside, false},
+		{"new dir below symlink out", []string{filepath.Join(allowed, "*")}, filepath.Join(linkToOutside, "newdir"), false},
+		{"alias of allowed", []string{allowed}, linkToAllowed, true},
+		{"allowed entry is alias", []string{linkToAllowed}, allowed, true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := newDownloader(test.entries...).isDownloadPathAllowed(test.path); got != test.want {
+				t.Fatalf("isDownloadPathAllowed(%q) with %v = %v, want %v", test.path, test.entries, got, test.want)
+			}
+		})
+	}
+
+	// Group containment uses the same resolved boundary check.
+	if isPathWithinDir(allowed, sibling) {
+		t.Fatal("sibling counted as inside the group directory")
+	}
+	if !isPathWithinDir(allowed, filepath.Join(allowed, "nested")) {
+		t.Fatal("nested directory not counted as inside")
+	}
+	if isPathWithinDir(allowed, linkToOutside) {
+		t.Fatal("symlink to outside counted as inside the group directory")
 	}
 }

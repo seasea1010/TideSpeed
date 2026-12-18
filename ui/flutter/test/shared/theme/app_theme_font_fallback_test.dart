@@ -3,11 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gopeed/shared/theme/app_theme.dart';
 
 const _expectedLinuxCjkFallback = <String>[
+  'Noto Sans CJK JP',
   'Noto Sans CJK SC',
   'Noto Sans CJK TC',
   'Noto Sans CJK HK',
-  'Noto Sans CJK JP',
   'Noto Sans CJK KR',
+  'Source Han Sans JP',
   'Source Han Sans SC',
   'Source Han Sans CN',
   'WenQuanYi Zen Hei',
@@ -33,17 +34,17 @@ void main() {
     }
   });
 
-  test('Windows themes keep the Microsoft YaHei UI fallback without regression', () {
+  test('Windows themes use the Japanese-first Yu Gothic UI fallback', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     try {
       final shadTheme = AppTheme.light();
       final materialTheme = AppTheme.materialLight();
 
       expect(shadTheme.typography.sans.fontFamily, 'packages/shadcn_flutter/GeistSans');
-      expect(shadTheme.typography.sans.fontFamilyFallback, const ['Microsoft YaHei UI']);
+      expect(shadTheme.typography.sans.fontFamilyFallback, const ['Yu Gothic UI', 'Meiryo', 'Microsoft YaHei UI']);
       expect(shadTheme.typography.sans.fontFamilyFallback!.any((family) => family.startsWith('packages/')), isFalse);
-      expect(materialTheme.textTheme.bodyMedium?.fontFamilyFallback, const ['Microsoft YaHei UI']);
-      expect(materialTheme.primaryTextTheme.bodyMedium?.fontFamilyFallback, const ['Microsoft YaHei UI']);
+      expect(materialTheme.textTheme.bodyMedium?.fontFamilyFallback, const ['Yu Gothic UI', 'Meiryo', 'Microsoft YaHei UI']);
+      expect(materialTheme.primaryTextTheme.bodyMedium?.fontFamilyFallback, const ['Yu Gothic UI', 'Meiryo', 'Microsoft YaHei UI']);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

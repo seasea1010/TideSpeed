@@ -38,8 +38,15 @@ class SettingsController extends AsyncNotifier<SettingsState> {
 
   Future<void> reload({bool showLoading = true}) async {
     if (showLoading) state = const AsyncValue.loading();
-    final config = await ref.read(gopeedServiceProvider).getConfig();
-    state = AsyncValue.data(SettingsState(config: config));
+    try {
+      final config = await ref.read(gopeedServiceProvider).getConfig();
+      if (!ref.mounted) return;
+      state = AsyncValue.data(SettingsState(config: config));
+    } catch (error, stackTrace) {
+      // Surface the failure instead of leaving the page on a spinner forever.
+      if (ref.mounted) state = AsyncValue.error(error, stackTrace);
+      rethrow;
+    }
   }
 
   Future<SettingsSaveResult> save(DownloaderConfig config) {

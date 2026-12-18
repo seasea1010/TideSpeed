@@ -98,15 +98,12 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
         final anchorContext = _installAnchorKey.currentContext;
         if (anchorContext == null) return;
         _installController.text = pendingInstall.url;
-        _installDevMode = pendingInstall.devMode;
+        // Deep links never install on their own and never enable dev mode:
+        // the prefilled popover is the confirmation step, and installation
+        // only starts when the user presses the install button.
+        _installDevMode = false;
+        ref.read(pendingExtensionInstallProvider.notifier).clear();
         _showInstallPopover(anchorContext);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted || !identical(ref.read(pendingExtensionInstallProvider), pendingInstall)) return;
-          final popover = _installPopoverKey.currentState;
-          if (popover == null || popover._installing) return;
-          ref.read(pendingExtensionInstallProvider.notifier).clear();
-          unawaited(popover._install());
-        });
         WidgetsBinding.instance.ensureVisualUpdate();
       });
     }

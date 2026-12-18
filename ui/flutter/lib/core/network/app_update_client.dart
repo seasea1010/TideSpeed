@@ -1,8 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:pub_semver/pub_semver.dart';
 
-import '../../api/gopeed_site_api.dart';
-
 class VersionInfo {
   const VersionInfo({
     required this.version,
@@ -18,18 +16,18 @@ class VersionInfo {
   final Map<String, String> assetSha256;
 }
 
-/// Query the official GitHub API directly, then the independent website API
-/// only if the GitHub request or its response validation fails.
+/// Query the Tidespeed fork's GitHub releases directly. There is no website
+/// fallback: the upstream Gopeed site would offer upstream Gopeed builds,
+/// which must never replace a Tidespeed install. A fork with no releases yet
+/// simply reports that no update is available.
 class AppUpdateClient {
-  AppUpdateClient({Dio? client, GopeedSiteApi? site})
+  AppUpdateClient({Dio? client})
     : _client =
           client ??
-          Dio(BaseOptions(connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 30))),
-      _site = site ?? GopeedSiteApi.instance;
+          Dio(BaseOptions(connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 30)));
 
-  static const releasesUrl = 'https://api.github.com/repos/GopeedLab/gopeed/releases?per_page=10';
+  static const releasesUrl = 'https://api.github.com/repos/seasea1010/gopeed/releases?per_page=10';
   final Dio _client;
-  final GopeedSiteApi _site;
 
   Future<List<_Release>> _fetchGithubReleases() async {
     final cancel = CancelToken();
@@ -46,12 +44,7 @@ class AppUpdateClient {
   Future<VersionInfo?> check(String currentVersion) async {
     final current = _parseVersion(currentVersion);
     if (current == null) throw FormatException('Invalid current application version', currentVersion);
-    List<_Release> releases;
-    try {
-      releases = await _fetchGithubReleases();
-    } catch (_) {
-      releases = _decodeReleases(await _site.getReleases());
-    }
+    final releases = await _fetchGithubReleases();
     _Release? selected;
     for (final release in releases) {
       final version = release.version;
@@ -71,7 +64,7 @@ class AppUpdateClient {
       changeLog: selected.body,
       assetSha256: Map.unmodifiable(selected.assetSha256),
       releaseUrl: selected.url.isEmpty
-          ? 'https://github.com/GopeedLab/gopeed/releases/tag/${selected.tag}'
+          ? 'https://github.com/seasea1010/gopeed/releases/tag/${selected.tag}'
           : selected.url,
     );
   }

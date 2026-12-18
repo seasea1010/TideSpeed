@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -2489,5 +2490,325 @@ func TestExtractArchive_ChineseFilenames(t *testing.T) {
 	}
 	if string(content) != "这是测试内容" {
 		t.Errorf("unexpected content: %q", string(content))
+	}
+}
+
+// --- Extraction safety: no overwrite, size/entry limits, symlinks, modes ---
+
+// shrinkExtractLimitsForTest temporarily replaces the extraction limits.
+func shrinkExtractLimitsForTest(t *testing.T, entries int, ratio, floor, capBytes int64) {
+	t.Helper()
+	oldEntries, oldRatio := maxExtractEntries, maxExtractRatio
+	oldFloor, oldCap := minExtractAllowanceBytes, maxExtractTotalBytes
+	maxExtractEntries, maxExtractRatio = entries, ratio
+	minExtractAllowanceBytes, maxExtractTotalBytes = floor, capBytes
+	t.Cleanup(func() {
+		maxExtractEntries, maxExtractRatio = oldEntries, oldRatio
+		minExtractAllowanceBytes, maxExtractTotalBytes = oldFloor, oldCap
+	})
+}
+
+func TestExtractArchive_ExistingFileRenamedNotOverwritten(t *testing.T) {
+	tempDir := t.TempDir()
+	zipPath := filepath.Join(tempDir, "test.zip")
+	destDir := filepath.Join(tempDir, "extracted")
+	if err := createTestZip(zipPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(destDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	existing := filepath.Join(destDir, "test.txt")
+	if err := os.WriteFile(existing, []byte("original"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := extractArchive(zipPath, destDir, "", nil); err != nil {
+		t.Fatalf("extractArchive failed: %v", err)
+	}
+
+	content, err := os.ReadFile(existing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(content) != "original" {
+		t.Errorf("existing file was overwritten: %q", string(content))
+	}
+	renamed, err := os.ReadFile(filepath.Join(destDir, "test (1).txt"))
+	if err != nil {
+		t.Fatalf("renamed extracted file not found: %v", err)
+	}
+	if string(renamed) != "Hello, World!" {
+		t.Errorf("unexpected renamed content: %q", string(renamed))
+	}
+}
+
+func TestExtractArchive_DuplicateEntriesRenamed(t *testing.T) {
+	tempDir := t.TempDir()
+	zipPath := filepath.Join(tempDir, "dup.zip")
+	destDir := filepath.Join(tempDir, "extracted")
+
+	zipFile, err := os.Create(zipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := zip.NewWriter(zipFile)
+	for _, content := range []string{"first", "second"} {
+		f, err := w.Create("test.txt")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.Write([]byte(content)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := zipFile.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := extractArchive(zipPath, destDir, "", nil); err != nil {
+		t.Fatalf("extractArchive failed: %v", err)
+	}
+	first, err := os.ReadFile(filepath.Join(destDir, "test.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := os.ReadFile(filepath.Join(destDir, "test (1).txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(first) != "first" || string(second) != "second" {
+		t.Errorf("duplicate entries not both preserved: %q, %q", string(first), string(second))
+	}
+}
+
+func TestExtractArchive_GzipExistingFileRenamed(t *testing.T) {
+	tempDir := t.TempDir()
+	gzPath := filepath.Join(tempDir, "test.txt.gz")
+	destDir := filepath.Join(tempDir, "extracted")
+	if err := createTestGzip(gzPath, "from gzip"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(destDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	existing := filepath.Join(destDir, "test.txt")
+	if err := os.WriteFile(existing, []byte("original"), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := extractArchive(gzPath, destDir, "", nil); err != nil {
+		t.Fatalf("extractArchive failed: %v", err)
+	}
+	content, err := os.ReadFile(existing)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(content) != "original" {
+		t.Errorf("existing file was overwritten: %q", string(content))
+	}
+	renamed, err := os.ReadFile(filepath.Join(destDir, "test (1).txt"))
+	if err != nil {
+		t.Fatalf("renamed decompressed file not found: %v", err)
+	}
+	if string(renamed) != "from gzip" {
+		t.Errorf("unexpected renamed content: %q", string(renamed))
+	}
+}
+
+func TestExtractArchive_TotalSizeLimit(t *testing.T) {
+	// Allowance = max(archiveSize*1, 1024) bytes; the payload is far larger.
+	shrinkExtractLimitsForTest(t, 100000, 1, 1024, 1<<40)
+
+	tempDir := t.TempDir()
+	zipPath := filepath.Join(tempDir, "bomb.zip")
+	destDir := filepath.Join(tempDir, "extracted")
+
+	zipFile, err := os.Create(zipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := zip.NewWriter(zipFile)
+	f, err := w.Create("big.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Write(make([]byte, 100000)); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := zipFile.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	err = extractArchive(zipPath, destDir, "", nil)
+	if err == nil {
+		t.Fatal("expected error when extracted size exceeds the limit")
+	}
+	if !strings.Contains(err.Error(), "extraction limit exceeded") {
+		t.Errorf("unexpected error: %v", err)
+	}
+	// The partial file must be removed.
+	if _, err := os.Stat(filepath.Join(destDir, "big.bin")); !os.IsNotExist(err) {
+		t.Errorf("partial file should have been removed, stat err = %v", err)
+	}
+}
+
+func TestExtractArchive_EntryCountLimit(t *testing.T) {
+	shrinkExtractLimitsForTest(t, 2, 100, 1<<30, 100<<30)
+
+	tempDir := t.TempDir()
+	zipPath := filepath.Join(tempDir, "many.zip")
+	destDir := filepath.Join(tempDir, "extracted")
+	if err := createTestZipWithMultipleFiles(zipPath, 4); err != nil {
+		t.Fatal(err)
+	}
+
+	err := extractArchive(zipPath, destDir, "", nil)
+	if err == nil {
+		t.Fatal("expected error when entry count exceeds the limit")
+	}
+	if !strings.Contains(err.Error(), "extraction limit exceeded") {
+		t.Errorf("unexpected error: %v", err)
+	}
+}
+
+func TestExtractArchive_SymlinkEntrySkipped(t *testing.T) {
+	tempDir := t.TempDir()
+	tarPath := filepath.Join(tempDir, "link.tar")
+	destDir := filepath.Join(tempDir, "extracted")
+
+	tarFile, err := os.Create(tarPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tarWriter := tar.NewWriter(tarFile)
+	if err := tarWriter.WriteHeader(&tar.Header{
+		Name:     "link",
+		Mode:     0777,
+		Typeflag: tar.TypeSymlink,
+		Linkname: "/etc",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	content := []byte("safe content")
+	if err := tarWriter.WriteHeader(&tar.Header{
+		Name: "safe.txt",
+		Mode: 0644,
+		Size: int64(len(content)),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tarWriter.Write(content); err != nil {
+		t.Fatal(err)
+	}
+	if err := tarWriter.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := tarFile.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := extractArchive(tarPath, destDir, "", nil); err != nil {
+		t.Fatalf("extractArchive failed: %v", err)
+	}
+	if _, err := os.Lstat(filepath.Join(destDir, "link")); !os.IsNotExist(err) {
+		t.Errorf("symlink entry should not be created, lstat err = %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(destDir, "safe.txt")); err != nil {
+		t.Errorf("regular file should still be extracted: %v", err)
+	}
+}
+
+func TestExtractArchive_ExistingSymlinkDirNotFollowed(t *testing.T) {
+	tempDir := t.TempDir()
+	zipPath := filepath.Join(tempDir, "test.zip")
+	destDir := filepath.Join(tempDir, "extracted")
+	outsideDir := filepath.Join(tempDir, "outside")
+	if err := os.MkdirAll(destDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(outsideDir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outsideDir, filepath.Join(destDir, "link")); err != nil {
+		t.Skipf("cannot create symlink on this system: %v", err)
+	}
+
+	zipFile, err := os.Create(zipPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := zip.NewWriter(zipFile)
+	f, err := w.Create("link/evil.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Write([]byte("evil")); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := zipFile.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := extractArchive(zipPath, destDir, "", nil); err == nil {
+		t.Error("expected error when extracting through an existing symlink")
+	}
+	if _, err := os.Stat(filepath.Join(outsideDir, "evil.txt")); !os.IsNotExist(err) {
+		t.Errorf("file must not be written through the symlink, stat err = %v", err)
+	}
+}
+
+func TestExtractArchive_SetuidModeStripped(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("unix permission bits are not meaningful on Windows")
+	}
+	tempDir := t.TempDir()
+	tarPath := filepath.Join(tempDir, "setuid.tar")
+	destDir := filepath.Join(tempDir, "extracted")
+
+	tarFile, err := os.Create(tarPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tarWriter := tar.NewWriter(tarFile)
+	content := []byte("payload")
+	if err := tarWriter.WriteHeader(&tar.Header{
+		Name: "tool",
+		Mode: 04755, // setuid + rwxr-xr-x
+		Size: int64(len(content)),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tarWriter.Write(content); err != nil {
+		t.Fatal(err)
+	}
+	if err := tarWriter.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := tarFile.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := extractArchive(tarPath, destDir, "", nil); err != nil {
+		t.Fatalf("extractArchive failed: %v", err)
+	}
+	info, err := os.Stat(filepath.Join(destDir, "tool"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode()&os.ModeSetuid != 0 {
+		t.Errorf("setuid bit must be stripped, mode = %v", info.Mode())
+	}
+	if info.Mode().Perm() != 0755 {
+		t.Errorf("expected perm 0755, got %o", info.Mode().Perm())
 	}
 }

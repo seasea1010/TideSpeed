@@ -185,7 +185,7 @@ type connection struct {
 
 	failed bool // gave up: the error is final for this attempt
 	exited bool
-	// retryTimes counts the failed requests since the last valid response.
+	// retryTimes counts the failed requests since the last real progress.
 	retryTimes int
 	lastErr    error
 
@@ -396,6 +396,16 @@ type Fetcher struct {
 	sizeKnown *bool
 	// An interrupted chunked sequential response must restart from byte zero.
 	sequentialSizeUnknown bool
+	// sequentialProgress is the furthest offset a sequential (non-Range)
+	// response has written. A restart rewrites the prefix from byte zero, so
+	// only bytes past this mark are net new progress for the retry policy.
+	// Guarded by connMu.
+	sequentialProgress int64
+	// resolveProgressThreshold is how many bytes the Resolve response must
+	// deliver in the background before it counts as a healthy download for
+	// the retry policy: progressResetThreshold, or the whole resource when
+	// that is smaller. Set by doStart; zero means the full threshold.
+	resolveProgressThreshold atomic.Int64
 
 	// Lifecycle control
 	ctx    context.Context
@@ -514,7 +524,9 @@ func (f *Fetcher) Resolve(req *base.Request) (resultErr error) {
 	for {
 		httpReq, resp, reqCancel, err = f.resolveOnce(ctx, req)
 		if err == nil {
-			retry.success(self)
+			// Valid headers end the Resolve retries. They do not reset the
+			// allowance: nothing has been downloaded yet, and the body is
+			// judged by the progress it makes in the download phase.
 			break
 		}
 		if ctx.Err() != nil || isTerminalError(err) {
@@ -698,6 +710,10 @@ func (f *Fetcher) resolveOnce(ctx context.Context, req *base.Request) (*http.Req
 func (f *Fetcher) asyncPrefetch() {
 	defer func() {
 		f.prefetchDone.Store(true)
+		// The Resolve response no longer counts as streaming, or is complete
+		// and can finish the task: let a connection waiting on the retry
+		// policy re-check instead of waiting for a member event.
+		f.wakeRetryPolicy()
 		if f.prefetchExitCh != nil {
 			close(f.prefetchExitCh)
 		}
@@ -767,7 +783,13 @@ func (f *Fetcher) asyncPrefetch() {
 				f.prefetchErr = writeErr
 				return
 			}
-			f.prefetchSize.Add(int64(n))
+			size := f.prefetchSize.Add(int64(n))
+			if threshold := f.resolveThreshold(); size >= threshold && size-int64(n) < threshold {
+				// The Resolve response now counts as a healthy download:
+				// wake a connection that used up its allowance while it was
+				// still short of real progress.
+				f.wakeRetryPolicy()
+			}
 		}
 		if err != nil {
 			if err == io.EOF {
@@ -905,6 +927,9 @@ func (f *Fetcher) cleanupPrefetchFile() {
 // after a checksum mismatch so the subsequent Start takes the fresh-start path.
 func (f *Fetcher) prepareFullRedownload() {
 	f.connMu.Lock()
+	// The bytes on disk are corrupt, so no sequential prefix counts as
+	// progress for the re-download.
+	f.sequentialProgress = 0
 	if f.meta.Res.Range {
 		f.connections = nil
 		f.resolveConn = nil
@@ -1030,9 +1055,11 @@ func (f *Fetcher) doStart() error {
 	name := f.meta.SingleFilepath()
 	var err error
 	var file *os.File
+	existed := true
 	_, err = os.Stat(name)
 	if err != nil {
 		if os.IsNotExist(err) {
+			existed = false
 			file, err = f.ctl.Touch(name, f.knownSize())
 		} else {
 			return err
@@ -1078,6 +1105,17 @@ func (f *Fetcher) doStart() error {
 		}
 	}
 
+	// The file on disk may not match the progress being resumed: it can be
+	// missing, shortened or lengthened outside the download. Reconcile its
+	// length with the known size and the claimed progress before any worker
+	// trusts either, so lost bytes are fetched again instead of leaving
+	// holes that the counters call complete. prefetchedBytes is the prefix
+	// the Resolve response has already delivered, copied above or still held
+	// for the takeover, and counts as present even in a recreated file.
+	if err = f.reconcileTargetFile(file, existed, prefetchedBytes); err != nil {
+		return err
+	}
+
 	// Avoid request extra modified by extension
 	if err = base.ParseReqExtra[fhttp.ReqExtra](f.meta.Req); err != nil {
 		return err
@@ -1092,8 +1130,14 @@ func (f *Fetcher) doStart() error {
 
 	// Every Start cycle gets fresh retry allowances. Until the first Range
 	// response takes over, the Resolve response still being read counts as a
-	// healthy download.
+	// healthy download, but only once it has delivered real progress: the
+	// whole resource when that is smaller than the usual threshold.
 	f.connMu.Lock()
+	threshold := int64(progressResetThreshold)
+	if known := f.knownSize(); known > 0 && known < threshold {
+		threshold = known
+	}
+	f.resolveProgressThreshold.Store(threshold)
 	f.retry = f.newRetryPolicy(f.resolveStreaming)
 	f.connMu.Unlock()
 	f.activeWorkers.Store(0)
@@ -1107,6 +1151,117 @@ func (f *Fetcher) doStart() error {
 	f.setState(stateSlowStart)
 	go f.downloadLoop(downloadLoopDone)
 
+	return nil
+}
+
+// reconcileTargetFile checks the target file against the known resource
+// size and the progress the connections claim, before a Start cycle resumes
+// from either. The file is normally preallocated to the known size, so its
+// length alone says nothing about which bytes arrived; the chunk counters
+// say that. What the length does reveal is outside interference:
+//
+//   - Longer than the known size: the extra tail is truncated away.
+//   - Shorter, or missing and recreated empty: every claimed byte at or past
+//     the length actually present is lost. Chunk progress is clamped to the
+//     present length, so the lost part is fetched again, while bytes before
+//     it and chunks fully inside it keep their progress. A chunk that was
+//     complete only on paper becomes unfinished again. The file is then
+//     extended back to the known size for the workers' random-access writes.
+//   - A lost prefix before the first chunk (the prefetched part the primary
+//     connection accounts for but no chunk covers) extends that chunk back
+//     to the present length, so the gap is fetched too.
+//
+// present counts the prefetched prefix as present: copied into the file
+// above, or still held by the Resolve response for the takeover. Without a
+// known size there is nothing to check against: a size hint is only a
+// display estimate, and an unknown-size sequential download restarts and
+// truncates through its own path. No worker runs yet, so the connection
+// state is adjusted under connMu alone.
+func (f *Fetcher) reconcileTargetFile(file *os.File, existed bool, prefetchedBytes int64) error {
+	f.connMu.Lock()
+	defer f.connMu.Unlock()
+	if !f.hasKnownSize() || f.meta == nil || f.meta.Res == nil {
+		return nil
+	}
+	known := f.meta.Res.Size
+	if known < 0 {
+		return nil
+	}
+	info, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	actual := info.Size()
+	present := actual
+	if !existed {
+		// Touch recreated the file at the known size; only the prefetched
+		// prefix is really there.
+		present = prefetchedBytes
+	} else if f.resolveFallback.Load() {
+		// The prefetched prefix is still in the Resolve response and will be
+		// copied over the file at the takeover.
+		present = max(present, prefetchedBytes)
+	}
+	if present > known {
+		present = known
+	}
+	if present < 0 {
+		present = 0
+	}
+
+	if present < known || actual != known {
+		// Clamp every chunk to the bytes actually present.
+		var first *connection
+		for _, conn := range f.connections {
+			if conn.Chunk == nil {
+				continue
+			}
+			if first == nil || conn.Chunk.Begin < first.Chunk.Begin {
+				first = conn
+			}
+			kept := conn.Chunk.Downloaded
+			if room := present - conn.Chunk.Begin; kept > room {
+				kept = max(room, 0)
+			}
+			if kept < conn.Chunk.Downloaded {
+				conn.Downloaded -= conn.Chunk.Downloaded - kept
+				if conn.Downloaded < 0 {
+					conn.Downloaded = 0
+				}
+				conn.Chunk.Downloaded = kept
+				conn.Completed = false
+				conn.State = connNotStarted
+				conn.failed = false
+				conn.lastErr = nil
+			}
+		}
+		// No chunk covers the prefetched prefix before the first chunk. If
+		// part of it is lost, extend that chunk back over the gap; the
+		// primary connection's Downloaded counted the prefix, so it now
+		// counts only what is present plus its kept chunk bytes.
+		if first != nil && first.Chunk.Begin > present {
+			first.Chunk.Begin = present
+			first.Chunk.Downloaded = 0
+			if first.ID == 0 {
+				first.Downloaded = present
+			}
+			first.Completed = false
+			first.State = connNotStarted
+			first.failed = false
+			first.lastErr = nil
+		}
+		if f.sequentialProgress > present {
+			f.sequentialProgress = present
+		}
+		if f.resolveDataPos.Load() > present {
+			f.resolveDataPos.Store(present)
+		}
+	}
+	if actual != known {
+		if err := file.Truncate(known); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -1389,10 +1544,34 @@ func (f *Fetcher) retryPolicy() *retryPolicy {
 	return f.retry
 }
 
+// resolveThreshold is how many prefetched bytes count as real progress of
+// the Resolve response. See resolveProgressThreshold.
+func (f *Fetcher) resolveThreshold() int64 {
+	if threshold := f.resolveProgressThreshold.Load(); threshold > 0 {
+		return threshold
+	}
+	return progressResetThreshold
+}
+
 // resolveStreaming reports whether the Resolve response is still being read
-// in the background, in place of the first Range request.
+// in the background, in place of the first Range request, and has delivered
+// real progress. Headers and a trickle below the threshold do not make it
+// a healthy download that renews the first connection's retries for free.
 func (f *Fetcher) resolveStreaming() bool {
-	return f.resolveFallback.Load() && !f.prefetchDone.Load()
+	return f.resolveFallback.Load() && !f.prefetchDone.Load() &&
+		f.prefetchSize.Load() >= f.resolveThreshold()
+}
+
+// wakeRetryPolicy lets connections waiting on the current retry policy
+// re-check it after the Resolve response made progress or finished. There
+// may be no policy yet, before the first Start.
+func (f *Fetcher) wakeRetryPolicy() {
+	f.connMu.Lock()
+	retry := f.retry
+	f.connMu.Unlock()
+	if retry != nil {
+		retry.wake()
+	}
 }
 
 // resolveFinished reports whether the Resolve response has been read to its
@@ -1400,6 +1579,28 @@ func (f *Fetcher) resolveStreaming() bool {
 // request.
 func (f *Fetcher) resolveFinished() bool {
 	return f.resolveFallback.Load() && f.prefetchDone.Load()
+}
+
+// noteRetryProgress reports net new body bytes written by conn to the retry
+// policy. When they reset the allowances, the connection's own retry count
+// starts over too: it counts failures since the last real progress, not
+// since the last response headers.
+func (f *Fetcher) noteRetryProgress(conn *connection, retry *retryPolicy, credit int64) {
+	if credit > 0 && retry.progress(conn, credit) {
+		f.connMu.Lock()
+		conn.retryTimes = 0
+		f.connMu.Unlock()
+	}
+}
+
+// noteRetryCompleted reports a finished chunk to the retry policy, which
+// resets the allowances however small the chunk was.
+func (f *Fetcher) noteRetryCompleted(conn *connection, retry *retryPolicy) {
+	if retry.completed(conn) {
+		f.connMu.Lock()
+		conn.retryTimes = 0
+		f.connMu.Unlock()
+	}
 }
 
 // awaitRetry records the failed request of conn and waits until the retry
@@ -1785,11 +1986,11 @@ func (f *Fetcher) downloadChunkOnce(conn *connection, client *http.Client, buf [
 	f.connMu.Lock()
 	conn.State = connDownloading
 	conn.failed = false
-	conn.retryTimes = 0
 	f.connMu.Unlock()
-	// A valid response, past the Range and length checks above: the task is
-	// downloading again, so every unfinished connection gets its allowance back.
-	retry.success(conn)
+	// A valid response, past the Range and length checks above, is not yet
+	// progress: the retry allowances are reset by the body bytes written
+	// below, not by these headers. An origin that answers and then drops
+	// the body must run the allowance down, not renew it.
 
 	if conn.Role == rolePrimary || conn.ID == 0 {
 		f.primaryReadyOnce.Do(func() {
@@ -1834,6 +2035,7 @@ func (f *Fetcher) downloadChunkOnce(conn *connection, client *http.Client, buf [
 					if remain <= 0 {
 						// Chunk has been fully downloaded (possibly split and reduced)
 						f.connMu.Unlock()
+						f.noteRetryCompleted(conn, retry)
 						return nil
 					}
 					if remain < int64(len(data)) {
@@ -1865,6 +2067,18 @@ func (f *Fetcher) downloadChunkOnce(conn *connection, client *http.Client, buf [
 				conn.Chunk.pending -= int64(len(data))
 				conn.Chunk.Downloaded += int64(len(data))
 				conn.Downloaded += int64(len(data))
+				// Net new bytes for the retry policy. A Range chunk only ever
+				// writes bytes the task did not have. A sequential restart
+				// rewrites its prefix from byte zero, so only the part past
+				// the furthest offset reached before counts; a body that
+				// keeps dropping at the same point earns no reset.
+				var credit int64
+				if f.meta.Res.Range {
+					credit = int64(len(data))
+				} else if end := writeOffset + int64(len(data)); end > f.sequentialProgress {
+					credit = end - f.sequentialProgress
+					f.sequentialProgress = end
+				}
 				// Update connection speed periodically
 				now := time.Now().UnixNano()
 				if conn.lastSpeedCheck == 0 {
@@ -1879,8 +2093,10 @@ func (f *Fetcher) downloadChunkOnce(conn *connection, client *http.Client, buf [
 					conn.lastSpeedDownload = conn.Downloaded
 				}
 				f.connMu.Unlock()
+				f.noteRetryProgress(conn, retry, credit)
 
 				if finished {
+					f.noteRetryCompleted(conn, retry)
 					return nil
 				}
 			}
@@ -1899,6 +2115,8 @@ func (f *Fetcher) downloadChunkOnce(conn *connection, client *http.Client, buf [
 					}
 					return fmt.Errorf("%w: response body length %d, expected %d", errInvalidRangeResponse, responseBytesRead, expectedResponseLength)
 				}
+				// The whole body arrived: a completed chunk, however small.
+				f.noteRetryCompleted(conn, retry)
 				return nil
 			}
 			return err
@@ -2181,10 +2399,11 @@ func (f *Fetcher) runConnectionWithResolveResp(conn *connection) {
 		return
 	}
 
-	// The Resolve response is a valid response of this download attempt.
+	// The Resolve response is a request of this download attempt. Its headers
+	// alone reset nothing: readResolveResp reports the progress its body
+	// actually makes, and a body that drops at the start is charged.
 	retry := f.retryPolicy()
 	retry.join(conn)
-	retry.success(conn)
 	err := f.readResolveResp(conn, resp, cancel)
 	if err == nil || conn.ctx.Err() != nil {
 		retry.leave(conn)
@@ -2220,6 +2439,7 @@ func (f *Fetcher) readResolveResp(conn *connection, resp *http.Response, cancel 
 		f.slowStart.onConnectSuccess()
 	}
 
+	retry := f.retryPolicy()
 	buf := make([]byte, connReadBufferSize)
 	reader := f.responseReader(resp, cancel)
 	for {
@@ -2253,7 +2473,15 @@ func (f *Fetcher) readResolveResp(conn *connection, resp *http.Response, cancel 
 			conn.Chunk.pending -= int64(n)
 			conn.Chunk.Downloaded += int64(n)
 			conn.Downloaded += int64(n)
+			// Sequential bytes past the furthest offset reached before are
+			// net new progress; a restart rewriting this prefix is not.
+			var credit int64
+			if end := writeOffset + int64(n); end > f.sequentialProgress {
+				credit = end - f.sequentialProgress
+				f.sequentialProgress = end
+			}
 			f.connMu.Unlock()
+			f.noteRetryProgress(conn, retry, credit)
 		}
 		if err != nil {
 			if err == io.EOF {
@@ -2265,6 +2493,7 @@ func (f *Fetcher) readResolveResp(conn *connection, resp *http.Response, cancel 
 				conn.Completed = true
 				conn.State = connCompleted
 				f.connMu.Unlock()
+				f.noteRetryCompleted(conn, retry)
 				return nil
 			}
 			// Keep the read error so an unknown-length stream is not mistaken

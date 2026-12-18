@@ -8,11 +8,13 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/GopeedLab/gopeed/internal/controller"
 	"github.com/GopeedLab/gopeed/internal/fetcher"
 	"github.com/GopeedLab/gopeed/pkg/base"
 	ped2k "github.com/GopeedLab/gopeed/pkg/protocol/ed2k"
+	"github.com/GopeedLab/gopeed/pkg/util"
 	"github.com/monkeyWie/goed2k"
 	gprotocol "github.com/monkeyWie/goed2k/protocol"
 )
@@ -68,11 +70,16 @@ func (f *Fetcher) Setup(ctl *controller.Controller) {
 }
 
 func (f *Fetcher) Resolve(req *base.Request) error {
+	if req == nil {
+		return errors.New("ed2k link is empty")
+	}
 	link, err := parseLink(req.URL)
 	if err != nil {
 		return err
 	}
-
+	if f.meta == nil {
+		f.meta = &fetcher.FetcherMeta{}
+	}
 	f.meta.Req = req
 
 	f.meta.Res = buildResource(link)
@@ -81,12 +88,21 @@ func (f *Fetcher) Resolve(req *base.Request) error {
 
 func (f *Fetcher) Start() (err error) {
 	defer func() { err = fetcher.WithCommonErrorCode(err) }()
+	if f.meta == nil || f.meta.Req == nil {
+		return errors.New("ed2k link is empty")
+	}
 	link, err := parseLink(f.meta.Req.URL)
 	if err != nil {
 		return err
 	}
-	if f.meta.Res == nil {
+	if f.meta.Res == nil || len(f.meta.Res.Files) == 0 || f.meta.Res.Files[0] == nil {
 		f.meta.Res = buildResource(link)
+	}
+	// A resource restored from storage may predate filename sanitizing (or
+	// have been tampered with); re-sanitize before it reaches the disk.
+	f.meta.Res.Files[0].Name = sanitizeFileName(f.meta.Res.Files[0].Name)
+	if f.meta.Opts == nil || f.meta.Opts.Path == "" {
+		return errors.New("ed2k download path is not set")
 	}
 
 	client, err := f.getClient()
@@ -95,6 +111,9 @@ func (f *Fetcher) Start() (err error) {
 	}
 
 	targetPath := f.meta.SingleFilepath()
+	if err := checkTargetWithinDir(f.meta.Opts.Path, targetPath); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(targetPath), 0o755); err != nil {
 		return err
 	}
@@ -139,6 +158,15 @@ func (f *Fetcher) Patch(req *base.Request, opts *base.Options) error {
 		return errors.New("cannot change ed2k link after transfer started")
 	}
 
+	if f.meta == nil {
+		f.meta = &fetcher.FetcherMeta{}
+	}
+	if f.meta.Req == nil {
+		f.meta.Req = &base.Request{}
+	}
+	if f.meta.Opts == nil {
+		f.meta.Opts = &base.Options{}
+	}
 	if req != nil {
 		if req.URL != "" {
 			link, err := parseLink(req.URL)
@@ -479,7 +507,7 @@ func (fm *FetcherManager) ParseName(u string) string {
 	if err != nil {
 		return ""
 	}
-	return link.StringValue
+	return sanitizeFileName(link.StringValue)
 }
 
 func (fm *FetcherManager) AutoRename() bool {
@@ -538,11 +566,60 @@ func buildResource(link goed2k.EMuleLink) *base.Resource {
 		Hash:  link.Hash.String(),
 		Files: []*base.FileInfo{
 			{
-				Name: link.StringValue,
+				Name: sanitizeFileName(link.StringValue),
 				Size: link.NumberValue,
 			},
 		},
 	}
+}
+
+// sanitizeFileName reduces an untrusted ed2k file name to a single safe path
+// component. The name comes from the link itself, so it may contain directory
+// separators (either kind, on any platform), "..", control characters,
+// Windows-invalid characters or a Windows reserved device name. Anything that
+// does not survive sanitizing falls back to a fixed name.
+func sanitizeFileName(name string) string {
+	// filepath.Base only splits on the host separator, so normalize the
+	// Windows separator first; a backslash path must not survive on Linux
+	// and later escape when the file is moved to Windows.
+	name = filepath.Base(strings.ReplaceAll(strings.TrimSpace(name), `\`, "/"))
+	name = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f || r == utf8.RuneError || strings.ContainsRune(`<>:"/\|?*`, r) {
+			return '_'
+		}
+		return r
+	}, name)
+	// Windows strips trailing dots and spaces, which would turn ".. " into
+	// ".." and "file.txt." into "file.txt"; strip them here so the name on
+	// disk is the name that was checked.
+	name = strings.TrimRight(name, " .")
+	if name == "" || name == "." || name == ".." {
+		return "ed2k-download"
+	}
+	if util.IsWindowsReservedFilename(name) {
+		name = "_" + name
+	}
+	return name
+}
+
+// checkTargetWithinDir rejects a resolved download target that escapes the
+// chosen download directory, e.g. through a restored Opts.Name or file path
+// containing "..". The comparison is lexical (Clean/Abs/Rel); symlinks inside
+// the download directory are the user's own layout and are not second-guessed.
+func checkTargetWithinDir(dir, target string) error {
+	absDir, err := filepath.Abs(dir)
+	if err != nil {
+		return err
+	}
+	absTarget, err := filepath.Abs(target)
+	if err != nil {
+		return err
+	}
+	rel, err := filepath.Rel(absDir, absTarget)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return errors.New("ed2k target path is outside the download directory")
+	}
+	return nil
 }
 
 func splitCommaList(value string) []string {

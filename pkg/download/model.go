@@ -153,22 +153,28 @@ func NewTask() *Task {
 		ID:        id,
 		lifetime:  &taskLifetime{},
 		Status:    base.DownloadStatusReady,
+		Progress:  &Progress{},
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
 }
 
-// Name returns the display name of the task.
+// Name returns the display name of the task. A task restored from storage may
+// have a missing Meta, Opts, Req or an empty file list; every step is guarded
+// so naming such a task degrades to "unknown" instead of panicking.
 func (t *Task) Name() string {
+	const fallbackName = "unknown"
+	if t == nil || t.Meta == nil {
+		return fallbackName
+	}
 	// Custom name first
-	if t.Meta.Opts.Name != "" {
+	if t.Meta.Opts != nil && t.Meta.Opts.Name != "" {
 		return t.Meta.Opts.Name
 	}
 
 	// Task is not resolved, parse the name from the URL
 	if t.Meta.Res == nil {
-		fallbackName := "unknown"
-		if t.fetcherManager == nil {
+		if t.fetcherManager == nil || t.Meta.Req == nil {
 			return fallbackName
 		}
 		parseName := t.fetcherManager.ParseName(t.Meta.Req.URL)
@@ -184,12 +190,34 @@ func (t *Task) Name() string {
 	}
 
 	// Get the name of the first file
-	return t.Meta.Res.Files[0].Name
+	if len(t.Meta.Res.Files) > 0 && t.Meta.Res.Files[0] != nil && t.Meta.Res.Files[0].Name != "" {
+		return t.Meta.Res.Files[0].Name
+	}
+	return fallbackName
 }
 
 type taskJSON Task
 
+// UnmarshalJSON restores a task from storage. Records written by older
+// versions (or damaged by hand) may carry a null or missing progress object;
+// normalize it here so initTask and every other Progress dereference can rely
+// on it being non-nil after a load.
+func (t *Task) UnmarshalJSON(data []byte) error {
+	var restored taskJSON
+	if err := json.Unmarshal(data, &restored); err != nil {
+		return err
+	}
+	*t = Task(restored)
+	if t.Progress == nil {
+		t.Progress = &Progress{}
+	}
+	return nil
+}
+
 func (t *Task) MarshalJSON() ([]byte, error) {
+	if t == nil {
+		return []byte("null"), nil
+	}
 	if t.statusLock != nil {
 		t.statusLock.Lock()
 		defer t.statusLock.Unlock()

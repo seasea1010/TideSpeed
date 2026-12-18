@@ -326,14 +326,22 @@ class ExtensionsController extends AsyncNotifier<ExtensionsState> {
   Future<ExtensionsState> _loadInstalled({required bool refreshUpdates, required ExtensionsState current}) async {
     final revision = ++_installedRevision;
     state = AsyncValue.data(current.copyWith(loadingInstalled: true));
-    final installed = await ref.read(gopeedServiceProvider).getExtensions();
-    if (!ref.mounted) return current;
-    if (revision != _installedRevision) return _current;
-    state = AsyncValue.data(_current.copyWith(installedExtensions: installed, loadingInstalled: false));
-    if (refreshUpdates) {
-      unawaited(checkUpdate());
+    try {
+      final installed = await ref.read(gopeedServiceProvider).getExtensions();
+      if (!ref.mounted) return current;
+      if (revision != _installedRevision) return _current;
+      state = AsyncValue.data(_current.copyWith(installedExtensions: installed, loadingInstalled: false));
+      if (refreshUpdates) {
+        unawaited(checkUpdate());
+      }
+      return _current;
+    } catch (_) {
+      // Never leave the installed list stuck in its loading state.
+      if (ref.mounted && revision == _installedRevision) {
+        state = AsyncValue.data(_current.copyWith(loadingInstalled: false));
+      }
+      rethrow;
     }
-    return _current;
   }
 
   Future<void> _refreshStore({required ExtensionsState current, bool forceRefresh = false}) async {

@@ -41,6 +41,7 @@ func extractRarMultiPart(firstPartPath string, destDir string, password string, 
 		totalFiles = 0
 	}
 
-	// Reset and extract with progress tracking
-	return rar.Extract(context.Background(), nil, createExtractionHandler(destDir, totalFiles, progressCallback))
+	// Reset and extract with progress tracking. The combined size of all
+	// volumes is unknown here, so the limiter applies only its absolute cap.
+	return rar.Extract(context.Background(), nil, createExtractionHandler(destDir, totalFiles, progressCallback, newExtractLimiter(0)))
 }

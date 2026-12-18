@@ -170,3 +170,79 @@ func TestFetcherCloseWithoutTransferDoesNotStartClient(t *testing.T) {
 }
 
 const testFileName = "cn_windows_10_multi-edition_vl_version_1709_updated_sept_2017_x64_dvd_100090774.iso"
+
+func TestSanitizeFileName(t *testing.T) {
+	cases := map[string]string{
+		"normal file.iso":       "normal file.iso",
+		"../../evil.bin":        "evil.bin",
+		`..\..\evil.bin`:        "evil.bin",
+		"/etc/passwd":           "passwd",
+		`C:\Windows\evil.exe`:   "evil.exe",
+		"..":                    "ed2k-download",
+		".":                     "ed2k-download",
+		"":                      "ed2k-download",
+		"   ":                   "ed2k-download",
+		".. ":                   "ed2k-download",
+		"file.txt.":             "file.txt",
+		"file.txt ":             "file.txt",
+		"CON":                   "_CON",
+		"con.txt":               "_con.txt",
+		"nul.tar.gz":            "_nul.tar.gz",
+		"COM1.log":              "_COM1.log",
+		"console.txt":           "console.txt",
+		"a<b>c:d\"e|f?g*h.txt": "a_b_c_d_e_f_g_h.txt",
+		"a\x00b\x1fc\x7fd.txt":  "a_b_c_d.txt",
+		"a\nb.txt":              "a_b.txt",
+		"..hidden":              "..hidden",
+		"dir/sub/file.bin":      "file.bin",
+	}
+	for raw, want := range cases {
+		if got := sanitizeFileName(raw); got != want {
+			t.Errorf("sanitizeFileName(%q) = %q, want %q", raw, got, want)
+		}
+	}
+}
+
+func TestCheckTargetWithinDir(t *testing.T) {
+	dir := t.TempDir()
+	if err := checkTargetWithinDir(dir, filepath.Join(dir, "file.bin")); err != nil {
+		t.Fatalf("inside target error = %v", err)
+	}
+	for _, target := range []string{
+		filepath.Join(dir, "..", "evil.bin"),
+		dir,
+		filepath.Dir(dir),
+	} {
+		if err := checkTargetWithinDir(dir, target); err == nil {
+			t.Errorf("checkTargetWithinDir(%q) error = nil, want rejection", target)
+		}
+	}
+}
+
+func TestFetcherStartGuards(t *testing.T) {
+	dir := t.TempDir()
+	f, _ := localFetcher(t, dir)
+	if err := f.Resolve(&base.Request{URL: testLink}); err != nil {
+		t.Fatal(err)
+	}
+	f.Meta().Opts = nil
+	if err := f.Start(); err == nil {
+		t.Fatal("Start() with nil Opts error = nil")
+	}
+
+	// A restored resource name must be re-sanitized before it hits the disk.
+	f.Meta().Opts = &base.Options{Path: dir}
+	f.Meta().Res.Files[0].Name = "../../evil.bin"
+	if err := f.Start(); err != nil {
+		t.Fatalf("Start() error = %v", err)
+	}
+	if got := f.Meta().Res.Files[0].Name; got != "evil.bin" {
+		t.Fatalf("restored file name = %q, want evil.bin", got)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(dir), "evil.bin")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("file escaped the download directory: %v", err)
+	}
+}

@@ -289,8 +289,12 @@ func (d *Downloader) fetchExtensionByGit(rawURL string, handler func(string, boo
 	if err != nil || parsed.Host == "" {
 		return nil, fmt.Errorf("invalid extension repository URL")
 	}
-	subPath := filepath.FromSlash(parsed.Fragment)
-	if filepath.IsAbs(subPath) || subPath == ".." || strings.HasPrefix(filepath.Clean(subPath), ".."+string(filepath.Separator)) {
+	// The fragment selects a directory inside the cloned repository. It is
+	// attacker-controlled (it comes from the install URL or a manifest's
+	// repository.directory), so reject absolute paths, drive/UNC forms and
+	// any ".." that climbs above the repository root, on every platform.
+	subPath, ok := cleanExtensionSubPath(parsed.Fragment)
+	if !ok {
 		return nil, fmt.Errorf("invalid extension directory")
 	}
 	parsed.Fragment = ""
@@ -341,7 +345,14 @@ func (d *Downloader) fetchExtensionByGit(rawURL string, handler func(string, boo
 	if err = repo.SetConfig(repoConfig); err != nil {
 		return nil, err
 	}
-	return handler(filepath.Join(repoDir, subPath), false)
+	// Lexical checks cannot see symlinks committed in the repository, so
+	// verify the resolved target still lives inside the clone before the
+	// handler reads or copies from it.
+	targetDir, err := resolveWithinDir(repoDir, subPath)
+	if err != nil {
+		return nil, fmt.Errorf("invalid extension directory")
+	}
+	return handler(targetDir, false)
 }
 
 func (d *Downloader) parseExtensionByPath(path string) (*Extension, error) {
@@ -446,6 +457,9 @@ func doTrigger[T any](d *Downloader, event ActivationEvent, req *base.Request, c
 			continue
 		}
 		for _, script := range ext.Scripts {
+			if script == nil {
+				continue
+			}
 			if script.match(event, req) {
 				gopeed.Info = NewExtensionInfo(ext)
 				gopeed.Logger = newInstanceLogger(ext, d.ExtensionLogger)
@@ -454,7 +468,15 @@ func doTrigger[T any](d *Downloader, event ActivationEvent, req *base.Request, c
 					storage:  d.storage,
 					identity: ext.buildIdentity(),
 				}
-				scriptFilePath := filepath.Join(d.ExtensionPath(ext), script.Entry)
+				// Extensions restored from storage were not re-validated,
+				// so re-check the entry here: it must stay inside the
+				// extension directory.
+				cleanedEntry, entryOK := cleanExtensionSubPath(script.Entry)
+				scriptFilePath, joinOK := joinWithinDir(d.ExtensionPath(ext), cleanedEntry)
+				if !entryOK || cleanedEntry == "." || !joinOK {
+					gopeed.Logger.logger.Error().Msgf("[%s] invalid script entry %q", ext.buildIdentity(), script.Entry)
+					continue
+				}
 				if _, err = os.Stat(scriptFilePath); os.IsNotExist(err) {
 					gopeed.Logger.logger.Error().Err(err).Msgf("[%s] script file not exist", ext.buildIdentity())
 					continue
@@ -525,10 +547,139 @@ func doTrigger[T any](d *Downloader, event ActivationEvent, req *base.Request, c
 }
 
 func (d *Downloader) ExtensionPath(ext *Extension) string {
-	if ext.DevMode {
+	if ext != nil && ext.DevMode {
 		return ext.DevPath
 	}
-	return filepath.Join(d.cfg.StorageDir, extensionsDir, ext.Identity)
+	base := filepath.Join(d.cfg.StorageDir, extensionsDir)
+	// The identity becomes a directory name and DeleteExtension removes
+	// this path recursively. An extension restored from storage was not
+	// re-validated, so a tampered identity (traversal, or simply another
+	// extension's identity) must never resolve outside the extensions
+	// directory or onto a sibling: park it in a quarantine directory that
+	// holds nothing instead.
+	if ext == nil || ext.Identity != ext.buildIdentity() || !validExtensionIdentity(ext.Identity) {
+		return filepath.Join(base, ".invalid-extension")
+	}
+	joined, ok := joinWithinDir(base, ext.Identity)
+	if !ok {
+		return filepath.Join(base, ".invalid-extension")
+	}
+	return joined
+}
+
+// validExtensionIdentity reports whether identity is safe to use as a single
+// directory name on every platform, including Windows: no separators, no
+// "." or "..", no trailing dot/space (Windows strips them, turning ".. "
+// into ".."), no control or Windows-invalid characters and no reserved
+// device name.
+func validExtensionIdentity(identity string) bool {
+	if identity == "" || identity == "." || identity == ".." {
+		return false
+	}
+	if strings.TrimSpace(identity) != identity || strings.TrimRight(identity, " .") != identity {
+		return false
+	}
+	if strings.ContainsAny(identity, `/\<>:"|?*`) {
+		return false
+	}
+	for _, r := range identity {
+		if r < 0x20 || r == 0x7f {
+			return false
+		}
+	}
+	if util.IsWindowsReservedFilename(identity) {
+		return false
+	}
+	return filepath.IsLocal(identity)
+}
+
+// cleanExtensionSubPath validates a slash-separated relative path that must
+// stay inside some base directory (a git install fragment or a script
+// entry) and returns its cleaned form, "." for the base itself. Backslashes
+// are treated as separators on every platform so a Windows-style traversal
+// cannot slip through a Linux check and escape later on Windows. Absolute
+// paths, drive/UNC forms, colons (drive-relative paths and NTFS alternate
+// data streams), control characters, reserved device names and any ".."
+// that climbs above the base are rejected.
+func cleanExtensionSubPath(raw string) (string, bool) {
+	if strings.Contains(raw, ":") {
+		return "", false
+	}
+	for _, r := range raw {
+		if r < 0x20 || r == 0x7f {
+			return "", false
+		}
+	}
+	normalized := strings.ReplaceAll(raw, `\`, "/")
+	if strings.HasPrefix(normalized, "/") {
+		return "", false
+	}
+	segments := make([]string, 0)
+	for _, segment := range strings.Split(normalized, "/") {
+		switch segment {
+		case "", ".":
+			continue
+		case "..":
+			if len(segments) == 0 {
+				return "", false
+			}
+			segments = segments[:len(segments)-1]
+		default:
+			if strings.TrimRight(segment, " .") != segment || util.IsWindowsReservedFilename(segment) {
+				return "", false
+			}
+			segments = append(segments, segment)
+		}
+	}
+	if len(segments) == 0 {
+		return ".", true
+	}
+	return strings.Join(segments, "/"), true
+}
+
+// joinWithinDir joins a cleaned slash-separated relative path onto base and
+// verifies with Clean/Abs/Rel that the result is base itself or inside it.
+func joinWithinDir(base, cleaned string) (string, bool) {
+	absBase, err := filepath.Abs(base)
+	if err != nil {
+		return "", false
+	}
+	joined := filepath.Join(absBase, filepath.FromSlash(cleaned))
+	rel, err := filepath.Rel(absBase, joined)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return joined, true
+}
+
+// resolveWithinDir is joinWithinDir plus a symlink check: when the target
+// exists, its fully resolved location must also stay inside the resolved
+// base. A missing target is returned as joined so the caller keeps its
+// usual not-found error.
+func resolveWithinDir(base, cleaned string) (string, error) {
+	joined, ok := joinWithinDir(base, cleaned)
+	if !ok {
+		return "", fmt.Errorf("path %q escapes %q", cleaned, base)
+	}
+	if _, err := os.Lstat(joined); err != nil {
+		if os.IsNotExist(err) {
+			return joined, nil
+		}
+		return "", err
+	}
+	resolvedBase, err := filepath.EvalSymlinks(base)
+	if err != nil {
+		return "", err
+	}
+	resolvedTarget, err := filepath.EvalSymlinks(joined)
+	if err != nil {
+		return "", err
+	}
+	rel, err := filepath.Rel(resolvedBase, resolvedTarget)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("path %q escapes %q", cleaned, base)
+	}
+	return joined, nil
 }
 
 type Extension struct {
@@ -580,7 +731,7 @@ func (e *Extension) validate() error {
 		return fmt.Errorf("extension name is required")
 	}
 	identity := e.buildIdentity()
-	if !filepath.IsLocal(identity) || identity == "." || strings.ContainsAny(identity, `/\`) {
+	if !validExtensionIdentity(identity) {
 		return fmt.Errorf("invalid extension identity")
 	}
 	for _, setting := range e.Settings {
@@ -589,7 +740,10 @@ func (e *Extension) validate() error {
 		}
 	}
 	for _, script := range e.Scripts {
-		if script == nil || !filepath.IsLocal(script.Entry) {
+		if script == nil {
+			return fmt.Errorf("invalid extension script entry")
+		}
+		if cleaned, ok := cleanExtensionSubPath(script.Entry); !ok || cleaned == "." {
 			return fmt.Errorf("invalid extension script entry")
 		}
 	}

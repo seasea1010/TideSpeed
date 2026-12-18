@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"sort"
 	"strings"
@@ -734,19 +735,111 @@ func (d *Downloader) closeResolvedResources() {
 	}
 }
 
+// enqueueWaitTaskLocked queues a task for a free running slot. Any stale
+// entry for the same task is removed first, so the queue never holds a
+// task twice. The caller holds d.lock.
+func (d *Downloader) enqueueWaitTaskLocked(task *Task) {
+	d.removeWaitTaskLocked(task)
+	d.waitTasks = append(d.waitTasks, task)
+}
+
+// removeWaitTaskLocked drops every queued entry for the task. The caller
+// holds d.lock.
+func (d *Downloader) removeWaitTaskLocked(task *Task) {
+	if task == nil {
+		return
+	}
+	queued := d.waitTasks[:0]
+	for _, wt := range d.waitTasks {
+		if wt == nil || wt.ID != task.ID {
+			queued = append(queued, wt)
+		}
+	}
+	// Clear the tail so removed tasks are not retained by the backing array.
+	for i := len(queued); i < len(d.waitTasks); i++ {
+		d.waitTasks[i] = nil
+	}
+	d.waitTasks = queued
+}
+
+// removeWaitTasks drops the tasks from the wait queue, e.g. when they are
+// started directly instead of through notifyRunning.
+func (d *Downloader) removeWaitTasks(tasks []*Task) {
+	if len(tasks) == 0 {
+		return
+	}
+	d.lock.Lock()
+	defer d.lock.Unlock()
+	for _, task := range tasks {
+		d.removeWaitTaskLocked(task)
+	}
+}
+
 func (d *Downloader) notifyRunning() {
 	go func() {
 		d.lock.Lock()
 		defer d.lock.Unlock()
 
+		// Sweep stale entries first: duplicates, and tasks that are no
+		// longer waiting (paused, finished, failed, deleted or unlisted)
+		// must not be resurrected by a later refill.
+		listed := make(map[string]bool, len(d.tasks))
+		for _, task := range d.tasks {
+			listed[task.ID] = true
+		}
+		seen := make(map[string]bool, len(d.waitTasks))
+		queued := d.waitTasks[:0]
+		for _, wt := range d.waitTasks {
+			if wt == nil || seen[wt.ID] || !listed[wt.ID] {
+				continue
+			}
+			if wt.lifetime == nil || wt.lifetime.deleted.Load() {
+				continue
+			}
+			if d.taskStatus(wt) != base.DownloadStatusWait {
+				continue
+			}
+			seen[wt.ID] = true
+			queued = append(queued, wt)
+		}
+		for i := len(queued); i < len(d.waitTasks); i++ {
+			d.waitTasks[i] = nil
+		}
+		d.waitTasks = queued
+
+		// MaxRunning may have been lowered below the number of running
+		// tasks, or set to 0 directly; never refill while no slot is free.
 		remainRunningCount := d.remainRunningCount()
-		if remainRunningCount == 0 {
+		if remainRunningCount <= 0 {
 			return
 		}
-		if len(d.waitTasks) > 0 {
+		started := 0
+		for len(d.waitTasks) > 0 && started < remainRunningCount {
 			wt := d.waitTasks[0]
 			d.waitTasks = d.waitTasks[1:]
+			// Drop duplicate entries for the same task as well.
+			d.removeWaitTaskLocked(wt)
+			// Only a task still waiting may be started from the queue. A
+			// stale entry for a paused, finished, failed or deleted task
+			// must not resurrect it.
+			if wt == nil || wt.lifetime == nil || wt.lifetime.deleted.Load() {
+				continue
+			}
+			if d.taskStatus(wt) != base.DownloadStatusWait {
+				continue
+			}
+			listed := false
+			for _, task := range d.tasks {
+				if task.ID == wt.ID {
+					listed = true
+					break
+				}
+			}
+			if !listed {
+				continue
+			}
 			d.doStart(wt)
+			started++
 		}
 	}()
 }
@@ -1192,7 +1285,15 @@ func (d *Downloader) Continue(filter *TaskFilter) (err error) {
 		continueCount := len(continueTasks)
 		remainRunningCount := d.remainRunningCount()
 		needRunningCount := int(math.Min(float64(d.cfg.MaxRunning), float64(continueCount)))
+		if needRunningCount < 0 {
+			needRunningCount = 0
+		}
 		needPauseCount := needRunningCount - remainRunningCount
+		if needRunningCount == 0 {
+			// No task may start, so do not pause running tasks to make
+			// room for a start that will not happen; just queue.
+			needPauseCount = 0
+		}
 		if needPauseCount > 0 {
 			pausedCount := 0
 			for _, task := range d.tasks {
@@ -1203,7 +1304,7 @@ func (d *Downloader) Continue(filter *TaskFilter) (err error) {
 						return
 					}
 					if queued {
-						d.waitTasks = append(d.waitTasks, task)
+						d.enqueueWaitTaskLocked(task)
 						pausedTasks = append(pausedTasks, task)
 						pausedCount++
 					}
@@ -1231,6 +1332,9 @@ func (d *Downloader) Continue(filter *TaskFilter) (err error) {
 		d.emit(EventKeyPause, task)
 	}
 
+	// Tasks started directly must not linger in the wait queue, where a
+	// later refill could start them again after a pause.
+	d.removeWaitTasks(realContinueTasks)
 	for _, task := range realContinueTasks {
 		if err = d.doStart(task); err != nil {
 			return
@@ -1246,7 +1350,7 @@ func (d *Downloader) queueTaskForContinue(task *Task) {
 	defer task.statusLock.Unlock()
 	if task.Status != base.DownloadStatusRunning && task.Status != base.DownloadStatusDone {
 		task.Status = base.DownloadStatusWait
-		d.waitTasks = append(d.waitTasks, task)
+		d.enqueueWaitTaskLocked(task)
 	}
 }
 
@@ -1270,6 +1374,7 @@ func (d *Downloader) continueAll() (err error) {
 		}
 	}()
 
+	d.removeWaitTasks(continuedTasks)
 	for _, task := range continuedTasks {
 		if err = d.doStart(task); err != nil {
 			return
@@ -1291,6 +1396,7 @@ func (d *Downloader) ContinueBatch(filter *TaskFilter) (err error) {
 		}
 	}
 	continueTasks := d.GetTasksByFilter(filter)
+	d.removeWaitTasks(continueTasks)
 	for _, task := range continueTasks {
 		if err = d.doStart(task); err != nil {
 			return
@@ -1382,7 +1488,7 @@ func (d *Downloader) Delete(filter *TaskFilter, force bool) error {
 			d.lock.Lock()
 			d.tasks = append(d.tasks, task)
 			if wasQueued[task.ID] {
-				d.waitTasks = append(d.waitTasks, task)
+				d.enqueueWaitTaskLocked(task)
 			}
 			d.lock.Unlock()
 			if firstErr == nil {
@@ -1891,17 +1997,26 @@ func (d *Downloader) IsFirstLoad() bool {
 	return d.cfg.FirstLoad
 }
 
+// PutConfig stores a config update. The update may be partial: fields it
+// does not specify are merged in from the stored config instead of being
+// wiped with zero values. Explicit zero values sent over the api (for
+// example autoStartTasks=false) are kept, see DownloaderStoreConfig.Merge.
+// MaxRunning is clamped to 1..256.
 func (d *Downloader) PutConfig(v *base.DownloaderStoreConfig) error {
 	if v == nil {
 		return errors.New("config is nil")
 	}
-	next := util.DeepClone(v)
+	// Clone preserves which scalar fields were explicitly sent; a plain
+	// json round trip would mark every field as sent.
+	next := v.Clone()
 	changedProtocols := []string{}
 	d.configLock.Lock()
 	if d.closed.Load() {
 		d.configLock.Unlock()
 		return errors.New("downloader is closed")
 	}
+	next.Merge(util.DeepClone(d.cfg.DownloaderStoreConfig))
+	next.MaxRunning = base.ClampMaxRunning(next.MaxRunning)
 	if next.GithubMirror == nil {
 		next.GithubMirror = util.DeepClone(d.cfg.GithubMirror)
 	}
@@ -1950,6 +2065,8 @@ func (d *Downloader) PutConfig(v *base.DownloaderStoreConfig) error {
 			d.protocolJobs.changed(name)
 		}
 	}
+	// A raised MaxRunning frees slots for queued tasks right away.
+	d.notifyRunning()
 	return nil
 }
 
@@ -2419,9 +2536,9 @@ func (d *Downloader) doCreate(f fetcher.Fetcher, opts *base.Options, groupID str
 		d.tasks = append(d.tasks, task)
 
 		remainRunningCount := d.remainRunningCount()
-		if remainRunningCount == 0 {
+		if remainRunningCount <= 0 {
 			task.Status = base.DownloadStatusWait
-			d.waitTasks = append(d.waitTasks, task)
+			d.enqueueWaitTaskLocked(task)
 			return
 		}
 
@@ -2494,6 +2611,15 @@ func (d *Downloader) initDownloadPath(path string) (string, error) {
 	if !d.isDownloadPathAllowed(path) {
 		return "", errors.New("download directory is not in white list")
 	}
+	// Keep the caller's spelling, but drop a trailing "/." or separator so
+	// equivalent spellings of one directory compare equal downstream.
+	for len(path) > 1 && (strings.HasSuffix(path, "/.") || strings.HasSuffix(path, `\.`)) {
+		path = path[:len(path)-2]
+	}
+	if len(path) > len(filepath.VolumeName(path))+1 {
+		path = strings.TrimSuffix(path, "/")
+		path = strings.TrimSuffix(path, `\`)
+	}
 	return path, nil
 }
 
@@ -2502,9 +2628,11 @@ func (d *Downloader) initDownloadPathForTask(path string, group *TaskGroup) (str
 		return d.initDownloadPath(path)
 	}
 	// Group paths are finalized at creation; validate the reserved root and
-	// containment without expanding placeholders again.
-	relative, err := filepath.Rel(filepath.Clean(group.Path), filepath.Clean(path))
-	if err != nil || !filepath.IsLocal(relative) {
+	// containment without expanding placeholders again. Containment is
+	// checked on the resolved paths, so a symbolic link inside the group
+	// directory cannot smuggle the task outside it, and a sibling whose
+	// name merely shares a prefix does not count as inside.
+	if !isPathWithinDir(group.Path, path) {
 		return "", errors.New("task path is outside the group directory")
 	}
 	if !d.isDownloadPathAllowed(group.Path) {
@@ -2513,14 +2641,156 @@ func (d *Downloader) initDownloadPathForTask(path string, group *TaskGroup) (str
 	return path, nil
 }
 
-// isDownloadPathAllowed reports whether the white list accepts this exact
-// path. With no white list configured every path is allowed.
+// resolveDownloadPath normalizes a path for white list comparison: it is
+// made absolute and cleaned (collapsing "." and ".." segments), and
+// symbolic links are resolved for the longest existing prefix. The tail
+// that does not exist yet is appended unchanged, so a download directory
+// that still has to be created below a symlinked parent is judged by
+// where it will really land. A broken symbolic link is an error.
+func resolveDownloadPath(path string) (string, error) {
+	if strings.TrimSpace(path) == "" {
+		return "", errors.New("download directory is empty")
+	}
+	abs, err := filepath.Abs(filepath.Clean(path))
+	if err != nil {
+		return "", err
+	}
+	resolved := abs
+	suffix := ""
+	for {
+		if _, err := os.Lstat(resolved); err != nil {
+			if !errors.Is(err, os.ErrNotExist) {
+				return "", err
+			}
+			parent := filepath.Dir(resolved)
+			if parent == resolved {
+				break
+			}
+			if suffix == "" {
+				suffix = filepath.Base(resolved)
+			} else {
+				suffix = filepath.Join(filepath.Base(resolved), suffix)
+			}
+			resolved = parent
+			continue
+		}
+		evaluated, err := filepath.EvalSymlinks(resolved)
+		if err != nil {
+			return "", err
+		}
+		resolved = evaluated
+		break
+	}
+	if suffix != "" {
+		resolved = filepath.Join(resolved, suffix)
+	}
+	return filepath.Clean(resolved), nil
+}
+
+// foldPathForCompare lowercases a path on case-insensitive file systems so
+// comparisons do not depend on the spelling the caller used.
+func foldPathForCompare(path string) string {
+	if runtime.GOOS == "windows" {
+		return strings.ToLower(path)
+	}
+	return path
+}
+
+// isPathWithinDir reports whether path is dir itself or nested below it,
+// comparing resolved paths segment by segment through filepath.Rel rather
+// than by string prefix.
+func isPathWithinDir(dir, path string) bool {
+	resolvedDir, err := resolveDownloadPath(dir)
+	if err != nil {
+		return false
+	}
+	resolvedPath, err := resolveDownloadPath(path)
+	if err != nil {
+		return false
+	}
+	relative, err := filepath.Rel(foldPathForCompare(resolvedDir), foldPathForCompare(resolvedPath))
+	return err == nil && filepath.IsLocal(relative)
+}
+
+// matchWhiteListEntry reports whether one white list entry accepts the
+// already resolved candidate path. An entry without glob meta characters
+// names one exact directory: a subdirectory is not implicitly allowed,
+// list it or use a glob such as "/data/*" for that. A glob entry is
+// matched segment by segment; its literal head is resolved like the
+// candidate, so ".." segments or symbolic links in the candidate cannot
+// shift it into a directory the pattern does not describe.
+func matchWhiteListEntry(entry, candidate string) bool {
+	entry = strings.TrimSpace(entry)
+	if entry == "" {
+		return false
+	}
+	if filepath.Separator == '\\' {
+		entry = strings.ReplaceAll(entry, "/", `\`)
+	}
+	if !strings.ContainsAny(entry, "*?[") {
+		resolved, err := resolveDownloadPath(entry)
+		if err != nil {
+			return false
+		}
+		return foldPathForCompare(resolved) == foldPathForCompare(candidate)
+	}
+	segments := strings.Split(entry, string(filepath.Separator))
+	headEnd := 0
+	for headEnd < len(segments) && !strings.ContainsAny(segments[headEnd], "*?[") {
+		headEnd++
+	}
+	head := strings.Join(segments[:headEnd], string(filepath.Separator))
+	if head == "" {
+		// The pattern starts with a glob segment; anchor it at the
+		// current directory like a relative path.
+		if filepath.IsAbs(entry) {
+			head = string(filepath.Separator)
+		} else {
+			head = "."
+		}
+	}
+	resolvedHead, err := resolveDownloadPath(head)
+	if err != nil {
+		return false
+	}
+	tail := make([]string, 0, len(segments)-headEnd)
+	for _, segment := range segments[headEnd:] {
+		if segment == "." {
+			continue
+		}
+		// A ".." in the glob tail is kept as-is: the cleaned candidate
+		// never contains one, so such a pattern simply never matches
+		// instead of escaping the literal head.
+		tail = append(tail, segment)
+	}
+	pattern := resolvedHead
+	if len(tail) > 0 {
+		if !strings.HasSuffix(pattern, string(filepath.Separator)) {
+			pattern += string(filepath.Separator)
+		}
+		pattern += strings.Join(tail, string(filepath.Separator))
+	}
+	match, err := filepath.Match(foldPathForCompare(pattern), foldPathForCompare(candidate))
+	return err == nil && match
+}
+
+// isDownloadPathAllowed reports whether the white list accepts this path.
+// With no white list configured every path is allowed. The candidate is
+// cleaned, made absolute and symlink-resolved before matching, so
+// spellings like "/data/./downloads", "/data/other/../downloads" or a
+// symlinked alias of an allowed directory are judged by the directory
+// they really name. Note this is a check at start time; swapping a
+// directory for a symbolic link afterwards is not detected.
 func (d *Downloader) isDownloadPathAllowed(path string) bool {
 	if len(d.cfg.WhiteDownloadDirs) == 0 {
 		return true
 	}
+	candidate, err := resolveDownloadPath(path)
+	if err != nil {
+		return false
+	}
 	for _, dir := range d.cfg.WhiteDownloadDirs {
-		if match, err := filepath.Match(dir, path); match && err == nil {
+		if matchWhiteListEntry(dir, candidate) {
 			return true
 		}
 	}
@@ -3395,6 +3665,12 @@ func (d *Downloader) updateMultiPartTasksStatus(sourceTask *Task, extractErr err
 }
 
 func initTask(task *Task) {
+	if task == nil {
+		return
+	}
+	if task.Progress == nil {
+		task.Progress = &Progress{}
+	}
 	if task.lifetime == nil {
 		task.lifetime = &taskLifetime{}
 	}

@@ -113,7 +113,7 @@ class AppNotificationController extends AsyncNotifier<AppNotificationState> {
     );
     final linux = LinuxInitializationSettings(
       defaultActionName: locale.open,
-      defaultIcon: AssetsLinuxIcon('assets/icon/icon.png'),
+      defaultIcon: AssetsLinuxIcon('assets/icon/icon_512.png'),
     );
 
     String? windowsIconPath;
@@ -142,7 +142,7 @@ class AppNotificationController extends AsyncNotifier<AppNotificationState> {
     }
 
     final windows = WindowsInitializationSettings(
-      appName: 'Gopeed',
+      appName: 'Tidespeed',
       appUserModelId: 'com.gopeed.gopeed',
       guid: '3c1bf3f4-3d91-4eaa-a33f-8705e71cf1ce',
       iconPath: windowsIconPath,

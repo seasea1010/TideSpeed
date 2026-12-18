@@ -495,3 +495,22 @@ func TestTruncateFilename(t *testing.T) {
 		})
 	}
 }
+
+func TestIsWindowsReservedFilename(t *testing.T) {
+	for _, name := range []string{
+		"CON", "con", "PRN.txt", "AUX", "NUL.tar.gz", "COM1", "com9.log",
+		"LPT1", "lpt9", "CONIN$", "CONOUT$", "CON ", "con.txt.", "COM0",
+	} {
+		if !IsWindowsReservedFilename(name) {
+			t.Errorf("IsWindowsReservedFilename(%q) = false, want true", name)
+		}
+	}
+	for _, name := range []string{
+		"", "console", "CONSOLE.txt", "COM10", "COM", "LPT", "auxiliary",
+		"file.txt", ".con", "my-con",
+	} {
+		if IsWindowsReservedFilename(name) {
+			t.Errorf("IsWindowsReservedFilename(%q) = true, want false", name)
+		}
+	}
+}

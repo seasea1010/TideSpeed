@@ -253,7 +253,7 @@ func TestCreateDirectTaskBatchWithGroup(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		cfg.MaxRunning = 0
+		cfg.MaxRunning = 1 // PutConfig clamps maxRunning to at least 1.
 		if err := Downloader.PutConfig(cfg); err != nil {
 			t.Fatal(err)
 		}

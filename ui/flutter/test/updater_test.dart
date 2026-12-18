@@ -15,7 +15,7 @@ void main() {
 
   setUpAll(() {
     app_package.packageInfo = PackageInfo(
-      appName: 'Gopeed',
+      appName: 'Tidespeed',
       packageName: 'com.gopeed.Gopeed',
       version: '1.7.0',
       buildNumber: '1',
@@ -23,17 +23,17 @@ void main() {
   });
 
   test('package names use the client channel and architecture', () {
-    expect(appUpdateAssetName('2.0.0', UpdateChannel.windowsInstaller, 'ia32'), 'Gopeed-v2.0.0-windows-386.zip');
+    expect(appUpdateAssetName('2.0.0', UpdateChannel.windowsInstaller, 'ia32'), 'Tidespeed-v2.0.0-windows-386.zip');
     expect(
       appUpdateAssetName('2.0.0-beta.3', UpdateChannel.windowsPortable, 'x64'),
-      'Gopeed-v2.0.0-beta.3-windows-amd64-portable.zip',
+      'Tidespeed-v2.0.0-beta.3-windows-amd64-portable.zip',
     );
-    expect(appUpdateAssetName('2.0.0', UpdateChannel.macosDmg, 'arm64'), 'Gopeed-v2.0.0-macos-arm64.dmg');
-    expect(appUpdateAssetName('2.0.0', UpdateChannel.linuxDeb, 'x64'), 'Gopeed-v2.0.0-linux-amd64.deb');
-    expect(appUpdateAssetName('2.0.0', UpdateChannel.androidApk, 'arm'), 'Gopeed-v2.0.0-android-armeabi-v7a.apk');
-    expect(appUpdateAssetName('2.0.0', UpdateChannel.androidApk, 'arm64'), 'Gopeed-v2.0.0-android-arm64-v8a.apk');
-    expect(appUpdateAssetName('2.0.0', UpdateChannel.androidApk, 'x64'), 'Gopeed-v2.0.0-android-x86_64.apk');
-    expect(appUpdateAssetName('2.0.0', UpdateChannel.androidApk, 'riscv64'), 'Gopeed-v2.0.0-android.apk');
+    expect(appUpdateAssetName('2.0.0', UpdateChannel.macosDmg, 'arm64'), 'Tidespeed-v2.0.0-macos-arm64.dmg');
+    expect(appUpdateAssetName('2.0.0', UpdateChannel.linuxDeb, 'x64'), 'Tidespeed-v2.0.0-linux-amd64.deb');
+    expect(appUpdateAssetName('2.0.0', UpdateChannel.androidApk, 'arm'), 'Tidespeed-v2.0.0-android-armeabi-v7a.apk');
+    expect(appUpdateAssetName('2.0.0', UpdateChannel.androidApk, 'arm64'), 'Tidespeed-v2.0.0-android-arm64-v8a.apk');
+    expect(appUpdateAssetName('2.0.0', UpdateChannel.androidApk, 'x64'), 'Tidespeed-v2.0.0-android-x86_64.apk');
+    expect(appUpdateAssetName('2.0.0', UpdateChannel.androidApk, 'riscv64'), 'Tidespeed-v2.0.0-android.apk');
     for (final channel in [
       null,
       UpdateChannel.linuxFlathub,
@@ -62,14 +62,14 @@ void main() {
     });
 
     app_package.packageInfo = PackageInfo(
-      appName: 'Gopeed',
+      appName: 'Tidespeed',
       packageName: 'com.gopeed.Gopeed',
       version: '2.0.0.1',
       buildNumber: '1',
     );
     addTearDown(() {
       app_package.packageInfo = PackageInfo(
-        appName: 'Gopeed',
+        appName: 'Tidespeed',
         packageName: 'com.gopeed.Gopeed',
         version: '1.7.0',
         buildNumber: '1',
@@ -136,7 +136,7 @@ void main() {
                 versionInfo: const VersionInfo(
                   version: '2.0.0',
                   changeLog: '',
-                  releaseUrl: 'https://github.com/GopeedLab/gopeed/releases/tag/v2.0.0',
+                  releaseUrl: 'https://github.com/seasea1010/gopeed/releases/tag/v2.0.0',
                 ),
                 onUpdate: (_, progress) async {
                   attempts++;

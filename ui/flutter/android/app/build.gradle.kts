@@ -48,11 +48,17 @@ android {
 
     buildTypes {
         release {
+            // Never silently fall back to debug signing: a release build
+            // without the keystore passwords fails (see the task-graph check
+            // below), unless ALLOW_DEBUG_RELEASE_SIGNING=1 is set explicitly
+            // for build-check workflows that have no release keystore.
             signingConfig =
                 if (!apkKeyPassword.isNullOrEmpty() && !apkStorePassword.isNullOrEmpty()) {
                     signingConfigs.getByName("release")
-                } else {
+                } else if (System.getenv("ALLOW_DEBUG_RELEASE_SIGNING") == "1") {
                     signingConfigs.getByName("debug")
+                } else {
+                    signingConfigs.getByName("release")
                 }
         }
     }
@@ -140,4 +146,18 @@ val pruneReleaseFlutterAssets =
 
 tasks.matching { it.name == "copyFlutterAssetsRelease" }.configureEach {
     dependsOn(pruneReleaseFlutterAssets)
+}
+
+// Fail release builds early with a clear message when the signing passwords
+// are missing, instead of producing a debug-signed "release" APK.
+gradle.taskGraph.whenReady {
+    val buildsRelease = allTasks.any { it.name.contains("Release") }
+    val hasPasswords = !apkKeyPassword.isNullOrEmpty() && !apkStorePassword.isNullOrEmpty()
+    if (buildsRelease && !hasPasswords && System.getenv("ALLOW_DEBUG_RELEASE_SIGNING") != "1") {
+        throw GradleException(
+            "APK_KEY_PASSWORD/APK_STORE_PASSWORD are not set; refusing to build a " +
+                "release APK without release signing. Set ALLOW_DEBUG_RELEASE_SIGNING=1 " +
+                "only for local/build-check builds.",
+        )
+    }
 }

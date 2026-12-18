@@ -22,7 +22,7 @@ void main() {
     final initialUrl = 'https://github.com/author/扩展';
     Uri link(String url) => Uri.parse('gopeed:///extension').replace(
       queryParameters: {
-        'params': base64Encode(utf8.encode(jsonEncode({'url': url}))),
+        'params': base64Encode(utf8.encode(jsonEncode({'url': url, 'devMode': true}))),
       },
     );
     final platform = _FakeAppLinksPlatform(initialLink: link(initialUrl));
@@ -38,7 +38,13 @@ void main() {
       await container.read(appDeepLinkControllerProvider.future);
       await Future<void>.delayed(Duration.zero);
       expect(container.read(pendingExtensionInstallProvider)?.url, initialUrl);
+      // Deep links must never enable developer mode.
+      expect(container.read(pendingExtensionInstallProvider)?.devMode, isFalse);
       container.read(pendingExtensionInstallProvider.notifier).clear();
+      // Malformed params are ignored instead of throwing uncaught.
+      platform.emit(Uri.parse('gopeed:///extension?params=not-base64!!'));
+      await Future<void>.delayed(Duration.zero);
+      expect(container.read(pendingExtensionInstallProvider), isNull);
       platform.emit(link('https://github.com/author/second'));
       await Future<void>.delayed(Duration.zero);
       expect(container.read(pendingExtensionInstallProvider)?.url, 'https://github.com/author/second');

@@ -7,8 +7,11 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"net"
 	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 
 	"github.com/GopeedLab/gopeed/cmd"
 	"github.com/GopeedLab/gopeed/pkg/rest/model"
@@ -24,6 +27,10 @@ func main() {
 	}
 
 	args := parse()
+	if err := validateBindSecurity(args); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	var webAuth *model.WebAuth
 	if isNotBlank(args.Username) && isNotBlank(args.Password) {
 		webAuth = &model.WebAuth{
@@ -47,9 +54,12 @@ func main() {
 	if args.TempDir != nil {
 		tempDir = *args.TempDir
 	}
+	// JoinHostPort keeps IPv6 bind addresses such as ::1 usable; accept the
+	// bracketed spelling too by stripping brackets before joining.
+	bindAddress := strings.TrimSuffix(strings.TrimPrefix(*args.Address, "["), "]")
 	cfg := &model.StartConfig{
 		Network:           "tcp",
-		Address:           fmt.Sprintf("%s:%d", *args.Address, *args.Port),
+		Address:           net.JoinHostPort(bindAddress, strconv.Itoa(*args.Port)),
 		Storage:           model.StorageBolt,
 		StorageDir:        storageDir,
 		TempDir:           tempDir,

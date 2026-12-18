@@ -9,7 +9,7 @@ RUN CGO_ENABLED=0 go build -tags nosqlite,web \
       -o dist/gopeed github.com/GopeedLab/gopeed/cmd/web
 
 FROM alpine:3.23
-LABEL maintainer="monkeyWie"
+LABEL maintainer="seasea1010"
 WORKDIR /app
 COPY --from=go /app/dist/gopeed ./
 COPY entrypoint.sh ./entrypoint.sh
@@ -21,3 +21,7 @@ VOLUME ["/app/storage"]
 ENV PUID=0 PGID=0 UMASK=022
 EXPOSE 9999
 ENTRYPOINT ["./entrypoint.sh"]
+# Bind all interfaces inside the container; web authentication is required
+# for non-loopback binds, so set GOPEED_PASSWORD (and optionally
+# GOPEED_USERNAME) in the environment.
+CMD ["-A", "0.0.0.0"]

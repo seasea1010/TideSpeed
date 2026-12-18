@@ -140,6 +140,11 @@ func waitTaskStatus(t *testing.T, d *Downloader, task *Task, statuses ...base.St
 // setMaxRunning limits the number of tasks that run at the same time.
 func setMaxRunning(t *testing.T, d *Downloader, max int) {
 	t.Helper()
+	if max < 1 {
+		// PutConfig clamps maxRunning to at least 1; freeze directly.
+		d.cfg.MaxRunning = max
+		return
+	}
 	cfg, err := d.GetConfig()
 	if err != nil {
 		t.Fatal(err)

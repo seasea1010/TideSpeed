@@ -1,7 +1,6 @@
 package hls
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -67,6 +66,19 @@ type Stats struct {
 
 // tempDirPrefix separates HLS staging folders from regular task files.
 const tempDirPrefix = ".gopeed-hls-"
+
+// maxSegmentSize caps a single segment (ciphertext length when encrypted).
+// Segments are streamed to disk, so this is not a memory guard: it bounds
+// the damage from a broken or hostile server streaming forever (or a
+// playlist pointing a "segment" at a whole movie file) instead of filling
+// the disk. Real segments are a few MB, tens of MB for long 4K segments, so
+// 512 MiB leaves generous headroom while still being finite. It is a var so
+// tests can lower it; production code never changes it.
+var maxSegmentSize int64 = 512 << 20
+
+// errSegmentTooLarge marks a segment that exceeds maxSegmentSize. Retrying
+// cannot shrink it, so it is never retried.
+var errSegmentTooLarge = errors.New("segment exceeds maximum segment size")
 
 // hlsRun holds every piece of state that belongs to one Start..Pause/complete
 // cycle. Runs never share mutable state: a Pause that is immediately followed
@@ -569,13 +581,15 @@ func (f *Fetcher) supervise(run *hlsRun) {
 		err = fmt.Errorf("%d segment(s) failed to download", failed)
 	} else {
 		err = f.merge(run)
+		if run.ctx.Err() != nil {
+			// Paused while the merge was in flight (it aborts between
+			// segments and removes its partial output) or just after it
+			// finished: keep the staged segments and exit silently; the
+			// next run re-merges.
+			f.clearActiveRun(run)
+			return
+		}
 		if err == nil {
-			if run.ctx.Err() != nil {
-				// Paused while the merge was in flight: keep the staged
-				// segments and exit silently; the next run re-merges.
-				f.clearActiveRun(run)
-				return
-			}
 			os.RemoveAll(run.tempDir)
 		}
 	}
@@ -599,6 +613,10 @@ func (f *Fetcher) prepareRun(run *hlsRun) error {
 		return err
 	}
 	for i := range run.segs {
+		// A .part file is never trusted (only renamed segments recorded in
+		// the journal are), so leftovers from a crash mid-download are
+		// removed instead of accumulating in the staging folder.
+		os.Remove(segmentPath(run.tempDir, int64(i)) + ".part")
 		if size, ok := run.journal[int64(i)]; ok {
 			if info, err := os.Stat(segmentPath(run.tempDir, int64(i))); err == nil && info.Size() == size {
 				run.baseBytes += size
@@ -658,89 +676,147 @@ func (f *Fetcher) launchWorkers(run *hlsRun) {
 	}
 }
 
+// downloadSegment streams one segment into its staging file. The segment is
+// never held in memory: the response body is copied (and decrypted, when a
+// key applies) straight into a .part file, which is renamed into place and
+// journaled only once complete. Every failure path removes the .part file.
 func (f *Fetcher) downloadSegment(run *hlsRun, idx int64) error {
 	seg := run.segs[idx]
-	data, err := f.fetchSegmentData(run, seg)
-	if err != nil {
-		return err
+	if seg.Byterange != nil && seg.Byterange.Length > maxSegmentSize {
+		return fmt.Errorf("segment %s: %w (%d bytes, limit %d)", seg.URI, errSegmentTooLarge, seg.Byterange.Length, maxSegmentSize)
 	}
+	// Fetch the key before the segment so decryption can happen while
+	// streaming instead of buffering the ciphertext first.
+	var key, iv []byte
 	if seg.Key != nil {
-		key, err := f.fetchKey(run, seg.Key)
+		var err error
+		key, err = f.fetchKey(run, seg.Key)
 		if err != nil {
 			return err
 		}
-		iv := seg.Key.IV
+		iv = seg.Key.IV
 		if iv == nil {
 			iv = sequenceIV(seg.Sequence)
 		}
-		data, err = decryptAES128(data, key, iv)
-		if err != nil {
-			return err
-		}
 	}
-	if err := storeSegment(run, idx, data); err != nil {
+	partPath := segmentPath(run.tempDir, idx) + ".part"
+	size, err := f.fetchSegmentToFile(run, seg, key, iv, partPath)
+	if err != nil {
+		// Each attempt already removed its partial file.
+		return err
+	}
+	if err := finalizeSegment(run, idx, partPath, size); err != nil {
+		// If the rename itself failed the .part file is still there; if
+		// only the journal write failed it is already gone and this is a
+		// no-op (the unjournaled segment is re-downloaded next run).
+		os.Remove(partPath)
 		return err
 	}
 	run.doneCount.Add(1)
-	run.downloaded.Add(int64(len(data)))
+	run.downloaded.Add(size)
 	return nil
 }
 
-// fetchSegmentData downloads one segment with retries, returning its (still
-// encrypted) content.
-func (f *Fetcher) fetchSegmentData(run *hlsRun, seg *Segment) ([]byte, error) {
+// fetchSegmentToFile downloads one segment with retries into partPath,
+// decrypting on the fly when key is non-nil. It returns the stored
+// (plaintext) size. Only network-side failures are retried; an oversized
+// segment, a decrypt failure or a local write failure would fail the same
+// way again. Failed attempts remove the partial file.
+func (f *Fetcher) fetchSegmentToFile(run *hlsRun, seg *Segment, key, iv []byte, partPath string) (int64, error) {
 	var lastErr error
 	for attempt := 0; attempt <= f.config.MaxRetries; attempt++ {
 		if err := run.ctx.Err(); err != nil {
-			return nil, err
+			return 0, err
 		}
 		if attempt > 0 {
 			select {
 			case <-run.ctx.Done():
-				return nil, run.ctx.Err()
+				return 0, run.ctx.Err()
 			case <-time.After(time.Duration(attempt) * time.Second):
 			}
 		}
-		data, err := f.tryGetSegment(run, seg)
+		size, retryable, err := f.tryGetSegmentToFile(run, seg, key, iv, partPath)
 		if err == nil {
-			return data, nil
+			return size, nil
 		}
-		if errors.Is(err, context.Canceled) {
-			return nil, err
+		if errors.Is(err, context.Canceled) || !retryable {
+			return 0, err
 		}
 		lastErr = err
 	}
-	return nil, lastErr
+	return 0, lastErr
 }
 
-func (f *Fetcher) tryGetSegment(run *hlsRun, seg *Segment) ([]byte, error) {
+// trackingReader counts the bytes read through it and remembers the first
+// non-EOF read error, so a streaming copy can tell a network read failure
+// (retryable) apart from a local write or decrypt failure (not retryable).
+type trackingReader struct {
+	r   io.Reader
+	n   int64
+	err error
+}
+
+func (t *trackingReader) Read(p []byte) (int, error) {
+	n, err := t.r.Read(p)
+	t.n += int64(n)
+	if err != nil && !errors.Is(err, io.EOF) && t.err == nil {
+		t.err = err
+	}
+	return n, err
+}
+
+// tryGetSegmentToFile performs one download attempt, streaming the response
+// body into partPath (decrypting on the fly when key is non-nil) and
+// enforcing maxSegmentSize on the transferred bytes. On failure the partial
+// file is removed and retryable reports whether another attempt could help.
+func (f *Fetcher) tryGetSegmentToFile(run *hlsRun, seg *Segment, key, iv []byte, partPath string) (size int64, retryable bool, err error) {
 	resp, err := f.do(run.ctx, run.client, run.extra, http.MethodGet, seg.URI, seg.Byterange)
 	if err != nil {
-		return nil, err
+		return 0, true, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("segment %s: %w", seg.URI, &httpclient.StatusError{Code: resp.StatusCode})
+		return 0, true, fmt.Errorf("segment %s: %w", seg.URI, &httpclient.StatusError{Code: resp.StatusCode})
 	}
-	reader := &stallReader{rc: resp.Body, timeout: f.timeout()}
-	var buf bytes.Buffer
-	chunk := make([]byte, 64<<10)
-	for {
-		n, err := reader.Read(chunk)
-		if n > 0 {
-			buf.Write(chunk[:n])
-		}
-		if err != nil {
-			if errors.Is(err, io.EOF) {
-				break
-			}
-			return nil, err
-		}
+	if resp.ContentLength > maxSegmentSize {
+		return 0, false, fmt.Errorf("segment %s: %w (%d bytes, limit %d)", seg.URI, errSegmentTooLarge, resp.ContentLength, maxSegmentSize)
 	}
-	if seg.Byterange != nil && int64(buf.Len()) != seg.Byterange.Length {
-		return nil, fmt.Errorf("segment %s: size mismatch, got %d want %d", seg.URI, buf.Len(), seg.Byterange.Length)
+	out, err := os.Create(partPath)
+	if err != nil {
+		return 0, false, err
 	}
-	return buf.Bytes(), nil
+	fail := func(retryable bool, err error) (int64, bool, error) {
+		out.Close()
+		os.Remove(partPath)
+		return 0, retryable, err
+	}
+	// Read at most one byte past the limit so an oversized body is detected
+	// without streaming it all to disk first. ContentLength is only a hint;
+	// this is the actual enforcement (chunked or lying servers included).
+	src := &trackingReader{r: io.LimitReader(&stallReader{rc: resp.Body, timeout: f.timeout()}, maxSegmentSize+1)}
+	var written int64
+	var copyErr error
+	if key != nil {
+		written, copyErr = decryptAES128Stream(out, src, key, iv)
+	} else {
+		written, copyErr = io.Copy(out, src)
+	}
+	if src.n > maxSegmentSize {
+		return fail(false, fmt.Errorf("segment %s: %w (limit %d bytes)", seg.URI, errSegmentTooLarge, maxSegmentSize))
+	}
+	if copyErr != nil {
+		// A recorded read error means the network side failed; anything
+		// else is a local write or decrypt failure.
+		return fail(src.err != nil, copyErr)
+	}
+	if seg.Byterange != nil && src.n != seg.Byterange.Length {
+		return fail(true, fmt.Errorf("segment %s: size mismatch, got %d want %d", seg.URI, src.n, seg.Byterange.Length))
+	}
+	if err := out.Close(); err != nil {
+		os.Remove(partPath)
+		return 0, false, err
+	}
+	return written, false, nil
 }
 
 func (f *Fetcher) fetchKey(run *hlsRun, key *Key) ([]byte, error) {
@@ -813,18 +889,33 @@ func (f *Fetcher) merge(run *hlsRun) error {
 	}
 	var total int64
 	for i := range run.segs {
-		data, err := os.ReadFile(segmentPath(run.tempDir, int64(i)))
+		// Pause waits for the supervisor, so aborting between segments
+		// keeps Pause responsive during a long merge. The partial output
+		// is removed and the staged segments stay for the next run.
+		if err := run.ctx.Err(); err != nil {
+			out.Close()
+			os.Remove(partPath)
+			return err
+		}
+		in, err := os.Open(segmentPath(run.tempDir, int64(i)))
 		if err != nil {
 			out.Close()
 			os.Remove(partPath)
 			return fmt.Errorf("read segment %d failed: %w", i, err)
 		}
-		if _, err := out.Write(data); err != nil {
+		n, copyErr := io.Copy(out, in)
+		closeErr := in.Close()
+		if copyErr != nil {
 			out.Close()
 			os.Remove(partPath)
-			return err
+			return fmt.Errorf("merge segment %d failed: %w", i, copyErr)
 		}
-		total += int64(len(data))
+		if closeErr != nil {
+			out.Close()
+			os.Remove(partPath)
+			return fmt.Errorf("read segment %d failed: %w", i, closeErr)
+		}
+		total += n
 	}
 	if err := out.Close(); err != nil {
 		os.Remove(partPath)
@@ -845,17 +936,15 @@ func (f *Fetcher) merge(run *hlsRun) error {
 	return nil
 }
 
-func storeSegment(run *hlsRun, idx int64, data []byte) error {
-	partPath := segmentPath(run.tempDir, idx) + ".part"
-	if err := os.WriteFile(partPath, data, 0666); err != nil {
-		return err
-	}
+// finalizeSegment promotes a completely downloaded .part file to the staged
+// segment file and records its size in the journal.
+func finalizeSegment(run *hlsRun, idx int64, partPath string, size int64) error {
 	if err := os.Rename(partPath, segmentPath(run.tempDir, idx)); err != nil {
 		return err
 	}
 	run.journalMu.Lock()
 	defer run.journalMu.Unlock()
-	run.journal[idx] = int64(len(data))
+	run.journal[idx] = size
 	return saveJournal(run)
 }
 

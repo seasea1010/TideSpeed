@@ -89,11 +89,11 @@ void _installLinuxDesktopEntry({required Set<String> mimeTypes}) {
   desktopFile.parent.createSync(recursive: true);
   desktopFile.writeAsStringSync('''
 [Desktop Entry]
-Name=Gopeed
+Name=Tidespeed
 GenericName=Download Manager
 Comment=A modern download manager for all platforms
 Terminal=false
-Exec=${Platform.resolvedExecutable} %U
+Exec="${_quoteDesktopExecPath(Platform.resolvedExecutable)}" %U
 Icon=com.gopeed.Gopeed
 Type=Application
 NoDisplay=true
@@ -126,4 +126,15 @@ Set<String> _readLinuxDesktopMimeTypes(File desktopFile) {
 
 void _setLinuxDefaultMime(String mimeType) {
   Process.runSync('xdg-mime', ['default', _linuxDesktopFileName, mimeType]);
+}
+
+/// Escapes a path for use inside a quoted Desktop Entry `Exec` argument.
+/// Spaces or special characters in the install path would otherwise split
+/// the command or be interpreted by the desktop environment.
+String _quoteDesktopExecPath(String value) {
+  return value
+      .replaceAll(r'\', r'\\')
+      .replaceAll('"', r'\"')
+      .replaceAll(r'$', r'\$')
+      .replaceAll('`', r'\`');
 }

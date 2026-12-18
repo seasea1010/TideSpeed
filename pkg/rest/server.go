@@ -22,7 +22,6 @@ import (
 	"github.com/GopeedLab/gopeed/pkg/mcpserver"
 	"github.com/GopeedLab/gopeed/pkg/rest/model"
 	"github.com/GopeedLab/gopeed/pkg/util"
-	"github.com/gorilla/handlers"
 	"github.com/gorilla/mux"
 	"github.com/pkg/errors"
 )
@@ -326,14 +325,101 @@ func buildServer(startCfg *model.StartConfig, continueOnStartup bool) (*http.Ser
 		})
 	})
 
-	server := &http.Server{Handler: handlers.CORS(
-		handlers.AllowedHeaders([]string{"Accept", "Content-Type", "Authorization", "X-Api-Token", "Mcp-Method", "Mcp-Name", "Mcp-Protocol-Version", "Mcp-Session-Id", "Last-Event-ID"}),
-		handlers.AllowedMethods([]string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}),
-		handlers.AllowedOrigins([]string{"*"}),
-		handlers.ExposedHeaders([]string{"Mcp-Session-Id"}),
-		handlers.AllowCredentials(),
-	)(r)}
+	// No CORS headers are emitted: the web UI is served from this same
+	// origin, and non-browser API/MCP clients do not need CORS. Cross-origin
+	// browser access is rejected instead of being allowed for every origin.
+	server := &http.Server{Handler: protectHandler(startCfg.Network, startCfg.Address, r)}
 	return server, listener, nil
+}
+
+// protectHandler guards the whole server (REST API, MCP, web UI and file
+// routes) against cross-site browser requests and DNS rebinding:
+//
+//   - Host validation runs first. A rebinding site is same-origin from the
+//     browser's point of view, so only an allowlist of Host values (loopback
+//     names/addresses and the configured bind host) stops it.
+//   - http.NewCrossOriginProtection then rejects non-safe cross-origin
+//     requests (the same protection the MCP handler already applies to
+//     itself). Requests without an Origin header, such as curl or other
+//     non-browser API clients, are unaffected.
+func protectHandler(network, address string, next http.Handler) http.Handler {
+	return hostValidationHandler(network, address,
+		http.NewCrossOriginProtection().Handler(next))
+}
+
+func hostValidationHandler(network, address string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !isAllowedHost(network, address, r.Host) {
+			WriteStatusJson(w, http.StatusForbidden,
+				model.NewErrorResult("forbidden host", model.CodeError))
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// isAllowedHost reports whether a request Host header may reach a server
+// bound to network/address. Loopback hosts are always allowed, as is the
+// configured bind host itself. When the bind host is unspecified
+// (0.0.0.0, :: or an empty host) the server is reachable through any
+// interface, so IP-literal hosts are allowed as well; DNS names other than
+// localhost are still rejected because a rebinding attack necessarily
+// arrives under an attacker-controlled name, never under an IP literal.
+// Unix sockets are exempt: browsers cannot connect to them, and filesystem
+// permissions are the access boundary there.
+func isAllowedHost(network, address, hostHeader string) bool {
+	if network == "unix" {
+		return true
+	}
+	host := normalizeHostname(hostHeader)
+	if host == "" {
+		return false
+	}
+	if isLoopbackHostname(host) {
+		return true
+	}
+	bindHost := normalizeHostname(address)
+	if bindHost == "" || isUnspecifiedHostname(bindHost) {
+		return net.ParseIP(host) != nil
+	}
+	if host == bindHost {
+		return true
+	}
+	// Compare IP literals semantically so equivalent spellings of the bind
+	// address (e.g. IPv6 compression or IPv4-mapped forms) still match.
+	hostIP, bindIP := net.ParseIP(host), net.ParseIP(bindHost)
+	return hostIP != nil && bindIP != nil && hostIP.Equal(bindIP)
+}
+
+func isLoopbackHostname(host string) bool {
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+func isUnspecifiedHostname(host string) bool {
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsUnspecified()
+}
+
+// normalizeHostname extracts the hostname from a Host header value or a
+// listen address: it strips any port, IPv6 brackets and zone, lowercases
+// the result and removes a trailing dot. A value without a port is treated
+// as a bare hostname.
+func normalizeHostname(value string) string {
+	value = strings.TrimSpace(value)
+	if host, _, err := net.SplitHostPort(value); err == nil {
+		value = host
+	} else {
+		value = strings.TrimPrefix(value, "[")
+		value = strings.TrimSuffix(value, "]")
+	}
+	if zone := strings.Index(value, "%"); zone >= 0 {
+		value = value[:zone]
+	}
+	return strings.TrimSuffix(strings.ToLower(value), ".")
 }
 
 func startConfigForAPIServer(config *base.APIServerConfig) *model.StartConfig {

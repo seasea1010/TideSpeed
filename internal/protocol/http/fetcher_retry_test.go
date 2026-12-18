@@ -253,14 +253,14 @@ func TestFetcher_MixedFailuresWhilePeerHealthy(t *testing.T) {
 		w.Header().Set(base.HttpHeaderContentRange, fmt.Sprintf("bytes 0-%d/%d", half-1, len(payload)))
 		w.Header().Set(base.HttpHeaderContentLength, fmt.Sprint(half))
 		w.WriteHeader(gohttp.StatusPartialContent)
-		_, _ = w.Write(payload[:1024])
+		_, _ = w.Write(payload[:128*1024])
 		w.(gohttp.Flusher).Flush()
 		select {
 		case <-release:
 		case <-r.Context().Done():
 			return
 		}
-		_, _ = w.Write(payload[1024:half])
+		_, _ = w.Write(payload[128*1024:half])
 	}))
 	defer server.Close()
 
@@ -448,12 +448,17 @@ func TestFetcher_OutageRetryDelaysGrow(t *testing.T) {
 	}))
 	defer server.Close()
 
-	// One chunk: restore two, finish the first.
-	f, _ := restoredTwoChunks(t, server.URL+"/slot.bin", 512*1024, unit, 4)
+	// One chunk: restore two, finish the first. Its bytes are on disk, as a
+	// real resumed task would have them; a missing file would rightly send
+	// the finished chunk back for another download.
+	f, file := restoredTwoChunks(t, server.URL+"/slot.bin", 512*1024, unit, 4)
 	f.connections[0].Completed = true
 	f.connections[0].State = connCompleted
 	f.connections[0].Chunk.Downloaded = 256 * 1024
 	f.connections[0].Downloaded = 256 * 1024
+	if err := os.WriteFile(file, make([]byte, 512*1024), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	defer f.Close()
 	if err := f.Start(); err != nil {
 		t.Fatal(err)
@@ -1178,14 +1183,14 @@ func TestFetcher_HeaderTimeoutRetriedWhilePeerHealthy(t *testing.T) {
 		w.Header().Set(base.HttpHeaderContentRange, fmt.Sprintf("bytes 0-%d/%d", half-1, len(payload)))
 		w.Header().Set(base.HttpHeaderContentLength, fmt.Sprint(half))
 		w.WriteHeader(gohttp.StatusPartialContent)
-		_, _ = w.Write(payload[:1024])
+		_, _ = w.Write(payload[:128*1024])
 		w.(gohttp.Flusher).Flush()
 		select {
 		case <-release:
 		case <-r.Context().Done():
 			return
 		}
-		_, _ = w.Write(payload[1024:half])
+		_, _ = w.Write(payload[128*1024:half])
 	}))
 	defer server.Close()
 
@@ -1457,5 +1462,158 @@ func TestFetcher_OneTimeURLFailsAfterRetries(t *testing.T) {
 	// stops trying it for this URL.
 	if got := requests.Load(); got != 4 {
 		t.Fatalf("server got %d requests, want 4", got)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Headers without progress, and the target file's length on resume
+// ---------------------------------------------------------------------------
+
+// An origin that answers every Range request with valid headers and then
+// drops the body after a kilobyte must run the retry allowance down: the
+// headers alone do not renew it, and the kilobyte is below the progress
+// threshold. Two retries are allowed, so the chunk is requested three times.
+func TestFetcher_HeadersThenBodyDropRunsOut(t *testing.T) {
+	payload := testPayload(512 * 1024)
+	half := int64(len(payload) / 2)
+	var requests atomic.Int32
+	server := httptest.NewServer(gohttp.HandlerFunc(func(w gohttp.ResponseWriter, r *gohttp.Request) {
+		requests.Add(1)
+		var start, end int64
+		if _, err := fmt.Sscanf(r.Header.Get(base.HttpHeaderRange), "bytes=%d-%d", &start, &end); err != nil {
+			w.WriteHeader(gohttp.StatusBadRequest)
+			return
+		}
+		w.Header().Set(base.HttpHeaderContentRange, fmt.Sprintf("bytes %d-%d/%d", start, end, len(payload)))
+		w.Header().Set(base.HttpHeaderContentLength, fmt.Sprint(end-start+1))
+		w.WriteHeader(gohttp.StatusPartialContent)
+		_, _ = w.Write(payload[start : start+1024])
+		w.(gohttp.Flusher).Flush()
+		if conn, _, err := w.(gohttp.Hijacker).Hijack(); err == nil {
+			conn.Close()
+		}
+	}))
+	defer server.Close()
+
+	f, file := restoredTwoChunks(t, server.URL+"/slot.bin", int64(len(payload)), fastRetryUnit, 2)
+	// Only the second chunk is left, and its file is on disk at full length.
+	f.connections[0].Completed = true
+	f.connections[0].State = connCompleted
+	f.connections[0].Chunk.Downloaded = half
+	f.connections[0].Downloaded = half
+	if err := os.WriteFile(file, append(payload[:half], make([]byte, half)...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := f.Start(); err != nil {
+		t.Fatal(err)
+	}
+	if err := waitResult(t, f, 30*time.Second); err == nil {
+		t.Fatal("Wait() succeeded although every body dropped after a kilobyte")
+	}
+	if got := requests.Load(); got != 3 {
+		t.Fatalf("server got %d requests, want 3 (first try and 2 retries)", got)
+	}
+}
+
+// A sequential body that keeps dropping at the same point makes no net
+// progress after the first attempt: rewriting the same prefix earns no
+// allowance reset, so the retries run out. The Resolve response and two
+// re-requests are all the server sees with two retries allowed.
+func TestFetcher_SequentialBodyCutAtSamePointRunsOut(t *testing.T) {
+	payload := testPayload(256 * 1024)
+	var requests atomic.Int32
+	server := httptest.NewServer(gohttp.HandlerFunc(func(w gohttp.ResponseWriter, r *gohttp.Request) {
+		requests.Add(1)
+		header := fmt.Sprintf("Accept-Ranges: none\r\nContent-Length: %d\r\n", len(payload))
+		cutResponse(t, w, header, payload[:100*1024])
+	}))
+	defer server.Close()
+
+	dir := t.TempDir()
+	f := newRetryFetcher(t, fastRetryUnit, 2)
+	f.Meta().Opts = &base.Options{Path: dir, Name: "cut.data", Extra: &fhttp.OptsExtra{Connections: 4}}
+	if err := f.Resolve(&base.Request{URL: server.URL + "/cut.data"}); err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := f.Start(); err != nil {
+		t.Fatal(err)
+	}
+	if err := waitResult(t, f, 30*time.Second); err == nil {
+		t.Fatal("Wait() succeeded although every body dropped at the same point")
+	}
+	if got := requests.Load(); got != 3 {
+		t.Fatalf("server got %d requests, want 3 (Resolve and 2 retries)", got)
+	}
+}
+
+// A resumed task checks the target file against its claimed progress: a
+// missing file sends every chunk back, a shortened file sends back only the
+// lost part, and an extra tail is truncated away.
+func TestFetcher_ResumeReconcilesTargetFileLength(t *testing.T) {
+	payload := testPayload(512 * 1024)
+	half := int64(len(payload) / 2)
+	for _, tc := range []struct {
+		name       string
+		file       []byte // nil: no file on disk
+		complete   bool   // both chunks complete, not only the first
+		wantStarts []int64
+	}{
+		{name: "missing file refetches every chunk", wantStarts: []int64{0, half}},
+		{name: "shortened file refetches only the lost part", file: payload[:half+50*1024], wantStarts: []int64{half + 50*1024}},
+		{name: "extra tail is truncated", file: append(append([]byte{}, payload...), make([]byte, 100*1024)...), complete: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var mu sync.Mutex
+			var starts []int64
+			server := httptest.NewServer(gohttp.HandlerFunc(func(w gohttp.ResponseWriter, r *gohttp.Request) {
+				mu.Lock()
+				starts = append(starts, rangeStart(r))
+				mu.Unlock()
+				serveRangeContent(w, r, payload)
+			}))
+			defer server.Close()
+
+			f, file := restoredTwoChunks(t, server.URL+"/slot.bin", int64(len(payload)), fastRetryUnit, 2)
+			f.connections[0].Completed = true
+			f.connections[0].State = connCompleted
+			f.connections[0].Chunk.Downloaded = half
+			f.connections[0].Downloaded = half
+			f.connections[1].Chunk.Downloaded = 100 * 1024
+			f.connections[1].Downloaded = 100 * 1024
+			if tc.complete {
+				f.connections[1].Completed = true
+				f.connections[1].State = connCompleted
+				f.connections[1].Chunk.Downloaded = half
+				f.connections[1].Downloaded = half
+			}
+			if tc.file != nil {
+				if err := os.WriteFile(file, tc.file, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			defer f.Close()
+			if err := f.Start(); err != nil {
+				t.Fatal(err)
+			}
+			waitDownload(t, f, file, payload)
+			mu.Lock()
+			defer mu.Unlock()
+			if len(starts) != len(tc.wantStarts) {
+				t.Fatalf("Range requests started at %v, want %v", starts, tc.wantStarts)
+			}
+			for _, want := range tc.wantStarts {
+				found := false
+				for _, start := range starts {
+					if start == want {
+						found = true
+					}
+				}
+				if !found {
+					t.Fatalf("Range requests started at %v, want one at %d", starts, want)
+				}
+			}
+		})
 	}
 }

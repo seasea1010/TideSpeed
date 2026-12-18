@@ -133,6 +133,7 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
 
   BrowserPanel? _browserPanel;
   late final AppNavigationService _navigation;
+  ProviderSubscription<PendingCreateInput?>? _pendingCreateSubscription;
 
   Future<void> _closeBrowserPanel() async {
     final panel = _browserPanel;
@@ -169,8 +170,8 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
       if (widget.windowController == null) {
         // Navigating to /create again reuses this page, so consume subsequent
         // browser/share requests as well as the initial pending task.
-        ref.listenManual(pendingCreateTaskProvider, (_, next) {
-          if (next == null) return;
+        _pendingCreateSubscription = ref.listenManual(pendingCreateTaskProvider, (_, next) {
+          if (!mounted || next == null) return;
           ref.read(pendingCreateTaskProvider.notifier).clear();
           unawaited(_closeBrowserPanel());
           _browserPanel = next.panel;
@@ -186,6 +187,8 @@ class _CreateTaskWindowPageState extends ConsumerState<CreateTaskWindowPage> {
 
   @override
   void dispose() {
+    _pendingCreateSubscription?.close();
+    _pendingCreateSubscription = null;
     unawaited(_closeBrowserPanel());
     _urlController.removeListener(_handleUrlChanged);
     _urlController.dispose();

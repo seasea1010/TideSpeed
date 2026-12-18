@@ -387,6 +387,10 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('primary-rail-app-mark'))), const Size.square(24));
     expect(find.descendant(of: find.byType(GopeedAppMark), matching: find.byType(CustomPaint)), findsOneWidget);
     expect(find.descendant(of: find.byType(GopeedAppMark), matching: find.byType(Image)), findsNothing);
+    // The rail brand is the Tidespeed mark: its semantics label carries the
+    // new name and no leftover Gopeed branding is rendered as text.
+    expect(find.bySemanticsLabel('Tidespeed'), findsWidgets);
+    expect(find.text('Gopeed'), findsNothing);
     expect(find.text('M'), findsNothing);
     expect(find.text('V1.0'), findsNothing);
     expect(
@@ -1199,7 +1203,7 @@ void main() {
     (1100.0, TargetPlatform.macOS),
   ]) {
     testWidgets(
-      'scheme install automatically runs before and after mounting at width $width',
+      'scheme install waits for confirmation before and after mounting at width $width',
       (tester) async {
         await _setTestSize(tester, Size(width, 900));
         final controller = FakeExtensionsController()..installGate = Completer<void>();
@@ -1222,11 +1226,17 @@ void main() {
         final input = find.byKey(const ValueKey('extension-install-url-input'));
         expect(tester.widget<AppTextField>(input).controller!.text, firstUrl);
         expect(container.read(pendingExtensionInstallProvider), isNull);
-        expect(controller.installCalls, 1);
-        expect(controller.lastInstallUrl, firstUrl);
+        // The deep link only prefills the confirmation popover; nothing is
+        // installed until the user presses the install button.
+        expect(controller.installCalls, 0);
         final popoverRect = tester.getRect(find.byKey(const ValueKey('extension-install-popover')));
         expect(popoverRect.left, greaterThanOrEqualTo(0));
         expect(popoverRect.right, lessThanOrEqualTo(width));
+
+        await tester.tap(find.descendant(of: input, matching: find.byType(shad.IconButton)));
+        await tester.pump();
+        expect(controller.installCalls, 1);
+        expect(controller.lastInstallUrl, firstUrl);
         expect(find.descendant(of: input, matching: find.byType(shad.CircularProgressIndicator)), findsOneWidget);
 
         // Rebuilds and manual submission must not duplicate an active install.
@@ -1237,7 +1247,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('extension-install-popover')), findsNothing);
 
-        // A warm link automatically installs from an already-open form too.
+        // A warm link also waits for confirmation in the already-open form.
         await tester.tap(find.byKey(const ValueKey('install-extension-button')));
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
@@ -1248,10 +1258,14 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         expect(tester.widget<AppTextField>(input).controller!.text, secondUrl);
+        expect(controller.installCalls, 1);
+        await tester.tap(find.descendant(of: input, matching: find.byType(shad.IconButton)));
+        await tester.pump();
         expect(controller.installCalls, 2);
         expect(controller.lastInstallUrl, secondUrl);
 
-        // A request arriving during installation waits until the active form closes.
+        // A request arriving during installation waits until the active form
+        // closes, then still needs its own confirmation.
         container.read(pendingExtensionInstallProvider.notifier).set(InstallExtension(url: firstUrl));
         await tester.pump();
         expect(controller.installCalls, 2);
@@ -1260,6 +1274,10 @@ void main() {
         for (var i = 0; i < 8; i++) {
           await tester.pump(const Duration(milliseconds: 200));
         }
+        expect(tester.widget<AppTextField>(input).controller!.text, firstUrl);
+        expect(controller.installCalls, 2);
+        await tester.tap(find.descendant(of: input, matching: find.byType(shad.IconButton)));
+        await tester.pump();
         expect(controller.installCalls, 3);
         expect(controller.lastInstallUrl, firstUrl);
         controller.installGate!.complete();
@@ -1816,7 +1834,7 @@ void main() {
       find.descendant(of: httpBlock, matching: find.textContaining('Each connection retries on its own.')),
       findsOneWidget,
     );
-    expect(tester.widget<AppTextField>(maxRetries).controller!.text, '5');
+    expect(tester.widget<AppTextField>(maxRetries).controller!.text, '10');
 
     await tester.ensureVisible(maxRetries);
     await tester.pumpAndSettle();

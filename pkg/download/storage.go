@@ -2,6 +2,8 @@ package download
 
 import (
 	"encoding/json"
+	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -170,6 +172,9 @@ func (b *BoltStorage) Put(bucket string, key string, v any) error {
 	}
 	return b.db.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(bucket))
+		if b == nil {
+			return fmt.Errorf("storage bucket %q does not exist", bucket)
+		}
 		return b.Put([]byte(key), buf)
 	})
 }
@@ -178,6 +183,9 @@ func (b *BoltStorage) Get(bucket string, key string, v any) (bool, error) {
 	var data []byte
 	err := b.db.View(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(bucket))
+		if b == nil {
+			return nil
+		}
 		data = b.Get([]byte(key))
 		return nil
 	})
@@ -198,17 +206,30 @@ func (b *BoltStorage) List(bucket string, v any) error {
 	tv := reflect.TypeOf(v).Elem().Elem()
 	if err := b.db.View(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(bucket))
-		if err := b.ForEach(func(k, v []byte) error {
+		if b == nil {
+			// A bucket that was never created lists as empty instead of
+			// panicking on a nil bucket.
+			return nil
+		}
+		return b.ForEach(func(k, v []byte) error {
 			data := reflect.New(tv.Elem()).Interface()
 			if err := json.Unmarshal(v, &data); err != nil {
-				return err
+				// One corrupt record must not take down the whole list
+				// (and with it startup): skip it and keep the rest. The
+				// record is left in place so it can be inspected or
+				// removed deliberately instead of being silently dropped.
+				log.Printf("skip corrupt storage record bucket=%q key=%q: %v", bucket, string(k), err)
+				return nil
+			}
+			if data == nil || (reflect.ValueOf(data).Kind() == reflect.Ptr && reflect.ValueOf(data).IsNil()) {
+				// A stored JSON null decodes to a nil entry, which would
+				// panic changeValue and every later consumer.
+				log.Printf("skip empty storage record bucket=%q key=%q", bucket, string(k))
+				return nil
 			}
 			list = append(list, data)
 			return nil
-		}); err != nil {
-			return err
-		}
-		return nil
+		})
 	}); err != nil {
 		return err
 	}
@@ -220,6 +241,9 @@ func (b *BoltStorage) Pop(bucket string, key string, v any) error {
 	var data []byte
 	err := b.db.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(bucket))
+		if b == nil {
+			return nil
+		}
 		kb := []byte(key)
 		data = b.Get(kb)
 		return b.Delete(kb)
@@ -236,6 +260,9 @@ func (b *BoltStorage) Pop(bucket string, key string, v any) error {
 func (b *BoltStorage) Delete(bucket string, key string) error {
 	return b.db.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(bucket))
+		if b == nil {
+			return nil
+		}
 		return b.Delete([]byte(key))
 	})
 }

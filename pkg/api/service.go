@@ -345,6 +345,11 @@ func (s *Service) getConfig(_ *Context) *Response {
 }
 
 func (s *Service) putConfig(ctx *Context) *Response {
+	// The body may be a partial config: keys it omits keep their stored
+	// values, while an explicitly sent zero value (autoStartTasks=false,
+	// maxRunning=0) is honoured. Presence is recorded while decoding, see
+	// base.DownloaderStoreConfig.UnmarshalJSON; PutConfig merges and
+	// clamps maxRunning to 1..256.
 	var config base.DownloaderStoreConfig
 	if response := decodeRequest(ctx.Body, &config); response != nil {
 		return response

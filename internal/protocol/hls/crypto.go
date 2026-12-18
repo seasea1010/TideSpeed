@@ -3,28 +3,75 @@ package hls
 import (
 	"crypto/aes"
 	"crypto/cipher"
+	"errors"
 	"fmt"
+	"io"
 )
 
-// decryptAES128 decrypts an AES-128-CBC encrypted segment and strips PKCS7
-// padding. data length must be a multiple of the AES block size.
-func decryptAES128(data, key, iv []byte) ([]byte, error) {
+// decryptAES128Stream decrypts an AES-128-CBC stream from src into dst
+// without holding the whole segment in memory: only one read chunk plus the
+// final block are buffered. The last block is held back until EOF because
+// its PKCS7 padding can only be validated and stripped once the stream is
+// known to be complete. Partial plaintext may already have been written to
+// dst when an error is returned (truncated stream, bad padding, read or
+// write failure); the caller must discard dst in that case.
+func decryptAES128Stream(dst io.Writer, src io.Reader, key, iv []byte) (int64, error) {
 	if len(key) != 16 {
-		return nil, fmt.Errorf("invalid AES-128 key size %d", len(key))
+		return 0, fmt.Errorf("invalid AES-128 key size %d", len(key))
 	}
 	if len(iv) != 16 {
-		return nil, fmt.Errorf("invalid AES-128 IV size %d", len(iv))
-	}
-	if len(data) == 0 || len(data)%aes.BlockSize != 0 {
-		return nil, fmt.Errorf("invalid AES-128 data size %d", len(data))
+		return 0, fmt.Errorf("invalid AES-128 IV size %d", len(iv))
 	}
 	block, err := aes.NewCipher(key)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
-	plain := make([]byte, len(data))
-	cipher.NewCBCDecrypter(block, iv).CryptBlocks(plain, data)
-	return pkcs7Unpad(plain, aes.BlockSize)
+	decrypter := cipher.NewCBCDecrypter(block, iv)
+
+	var written, total int64
+	buf := make([]byte, 0, 64<<10+aes.BlockSize)
+	chunk := make([]byte, 64<<10)
+	for {
+		n, readErr := src.Read(chunk)
+		if n > 0 {
+			total += int64(n)
+			buf = append(buf, chunk[:n]...)
+			// Decrypt every complete block except the last one, which is
+			// kept for the padding check at EOF.
+			if decryptable := (len(buf)/aes.BlockSize - 1) * aes.BlockSize; decryptable > 0 {
+				decrypter.CryptBlocks(buf[:decryptable], buf[:decryptable])
+				if _, err := dst.Write(buf[:decryptable]); err != nil {
+					return written, err
+				}
+				written += int64(decryptable)
+				buf = append(buf[:0], buf[decryptable:]...)
+			}
+		}
+		if readErr != nil {
+			if errors.Is(readErr, io.EOF) {
+				break
+			}
+			return written, readErr
+		}
+	}
+	if total == 0 || total%aes.BlockSize != 0 {
+		return written, fmt.Errorf("invalid AES-128 data size %d", total)
+	}
+	// total is block aligned and at most one block plus a partial block was
+	// ever held back, so exactly the final block remains.
+	if len(buf) != aes.BlockSize {
+		return written, fmt.Errorf("invalid AES-128 data size %d", total)
+	}
+	decrypter.CryptBlocks(buf, buf)
+	plain, err := pkcs7Unpad(buf, aes.BlockSize)
+	if err != nil {
+		return written, err
+	}
+	if _, err := dst.Write(plain); err != nil {
+		return written, err
+	}
+	written += int64(len(plain))
+	return written, nil
 }
 
 func pkcs7Unpad(data []byte, blockSize int) ([]byte, error) {

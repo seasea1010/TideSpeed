@@ -300,7 +300,13 @@ func (f *Fetcher) planSequential() {
 
 // openFiles opens every selected file for writing. A fresh plan creates and
 // sizes them; a resumed one keeps their content, and a file that has gone
-// missing starts over.
+// missing starts over. A resumed file is also checked against its known
+// size: it is normally preallocated to that size, so a different length
+// means outside interference. An extra tail is truncated away. A shortened
+// file has lost every claimed byte at or past its present length, so segment
+// progress is clamped to that length and the lost part is fetched again,
+// while segments fully inside it keep their progress; the file is then
+// extended back to the known size for the workers' random-access writes.
 func (f *Fetcher) openFiles(fresh bool) (map[int]*os.File, error) {
 	files := map[int]*os.File{}
 	closeAll := func() {
@@ -310,35 +316,69 @@ func (f *Fetcher) openFiles(fresh bool) (map[int]*os.File, error) {
 	}
 	for _, index := range f.selected() {
 		name := f.localPath(index)
+		size := f.meta.Res.Files[index].Size
 		var (
 			file *os.File
 			err  error
 		)
-		_, statErr := os.Stat(name)
+		info, statErr := os.Stat(name)
 		switch {
 		case fresh || os.IsNotExist(statErr):
-			file, err = f.ctl.Touch(name, f.meta.Res.Files[index].Size)
+			file, err = f.ctl.Touch(name, size)
 			if err == nil && !fresh {
-				f.mu.Lock()
-				for _, s := range f.segments {
-					if s.File == index {
-						s.Downloaded = 0
-					}
-				}
-				f.mu.Unlock()
+				// The file was missing: every byte the segments claim is
+				// gone, so the whole file starts over.
+				f.resetFileProgress(index, 0)
 			}
 		case statErr != nil:
 			err = statErr
 		default:
 			file, err = os.OpenFile(name, os.O_RDWR, 0)
+			if err == nil && size >= 0 && info.Size() != size {
+				if info.Size() < size {
+					f.resetFileProgress(index, info.Size())
+				}
+				err = file.Truncate(size)
+			}
 		}
 		if err != nil {
+			if file != nil {
+				_ = file.Close()
+			}
 			closeAll()
 			return nil, err
 		}
 		files[index] = file
 	}
 	return files, nil
+}
+
+// resetFileProgress clamps the claimed progress of one file to the present
+// length of its target file: bytes at or past present are lost and fetched
+// again, bytes before it are kept. The lane counters shown in the stats are
+// reduced by the same amount, so they do not claim the lost bytes either.
+func (f *Fetcher) resetFileProgress(index int, present int64) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var lost int64
+	for _, s := range f.segments {
+		if s.File != index {
+			continue
+		}
+		kept := s.Downloaded
+		if room := present - s.Begin; kept > room {
+			kept = max(room, 0)
+		}
+		if kept < s.Downloaded {
+			lost += s.Downloaded - kept
+			s.Downloaded = kept
+		}
+	}
+	for i := len(f.lanes) - 1; i >= 0 && lost > 0; i-- {
+		reduce := min(f.lanes[i].downloaded, lost)
+		f.lanes[i].downloaded -= reduce
+		lost -= reduce
+	}
 }
 
 func (f *Fetcher) Start() (err error) {

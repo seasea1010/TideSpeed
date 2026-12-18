@@ -677,3 +677,91 @@ func TestDownloaderStoreConfig_Merge(t *testing.T) {
 		})
 	}
 }
+
+// A partial config update must not wipe stored scalar settings, while an
+// explicitly sent zero value must be honoured.
+func TestDownloaderStoreConfig_MergeScalarPresence(t *testing.T) {
+	before := &DownloaderStoreConfig{
+		DownloadDir:                "/downloads",
+		MaxRunning:                 7,
+		AutoStartTasks:             true,
+		AutoDeleteMissingFileTasks: true,
+	}
+
+	t.Run("omitted keys inherit", func(t *testing.T) {
+		var cfg DownloaderStoreConfig
+		if err := json.Unmarshal([]byte(`{"downloadDir":"/other"}`), &cfg); err != nil {
+			t.Fatal(err)
+		}
+		cfg.Merge(before)
+		if cfg.DownloadDir != "/other" || cfg.MaxRunning != 7 || !cfg.AutoStartTasks || !cfg.AutoDeleteMissingFileTasks {
+			t.Fatalf("merged = %+v", cfg)
+		}
+	})
+
+	t.Run("explicit zero values are kept", func(t *testing.T) {
+		var cfg DownloaderStoreConfig
+		body := `{"downloadDir":"","maxRunning":0,"autoStartTasks":false,"autoDeleteMissingFileTasks":false}`
+		if err := json.Unmarshal([]byte(body), &cfg); err != nil {
+			t.Fatal(err)
+		}
+		cfg.Merge(before)
+		if cfg.DownloadDir != "" || cfg.MaxRunning != 0 || cfg.AutoStartTasks || cfg.AutoDeleteMissingFileTasks {
+			t.Fatalf("merged = %+v", cfg)
+		}
+	})
+
+	t.Run("null counts as omitted", func(t *testing.T) {
+		var cfg DownloaderStoreConfig
+		if err := json.Unmarshal([]byte(`{"autoStartTasks":null,"maxRunning":null}`), &cfg); err != nil {
+			t.Fatal(err)
+		}
+		cfg.Merge(before)
+		if !cfg.AutoStartTasks || cfg.MaxRunning != 7 {
+			t.Fatalf("merged = %+v", cfg)
+		}
+	})
+
+	t.Run("clone preserves presence", func(t *testing.T) {
+		var cfg DownloaderStoreConfig
+		if err := json.Unmarshal([]byte(`{"autoStartTasks":false}`), &cfg); err != nil {
+			t.Fatal(err)
+		}
+		clone := cfg.Clone()
+		clone.Merge(before)
+		if clone.AutoStartTasks {
+			t.Fatal("clone lost the explicit false")
+		}
+		if !clone.AutoDeleteMissingFileTasks {
+			t.Fatal("clone should still inherit the omitted bool")
+		}
+	})
+
+	t.Run("setters force a bool off", func(t *testing.T) {
+		cfg := &DownloaderStoreConfig{}
+		cfg.SetAutoStartTasks(false)
+		cfg.SetAutoDeleteMissingFileTasks(false)
+		cfg.Merge(before)
+		if cfg.AutoStartTasks || cfg.AutoDeleteMissingFileTasks {
+			t.Fatalf("merged = %+v", cfg)
+		}
+	})
+}
+
+func TestDownloaderStoreConfig_InitClampsMaxRunning(t *testing.T) {
+	for _, test := range []struct{ in, want int }{
+		{0, DefaultMaxRunning},
+		{-3, 1},
+		{1, 1},
+		{256, 256},
+		{9999, MaxRunningLimit},
+	} {
+		cfg := (&DownloaderStoreConfig{MaxRunning: test.in}).Init()
+		if cfg.MaxRunning != test.want {
+			t.Errorf("Init MaxRunning %d = %d, want %d", test.in, cfg.MaxRunning, test.want)
+		}
+	}
+	if got := ClampMaxRunning(0); got != 1 {
+		t.Errorf("ClampMaxRunning(0) = %d, want 1", got)
+	}
+}

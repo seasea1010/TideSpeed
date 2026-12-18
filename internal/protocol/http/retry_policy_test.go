@@ -114,14 +114,15 @@ func TestRetryPolicy_Unlimited(t *testing.T) {
 	}
 }
 
-// While another request downloads, failures of any status are retried without
-// using the allowance, with a delay growing per connection.
+// While another request downloads with real progress behind it, failures of
+// any status are retried without using the allowance, with a delay growing
+// per connection.
 func TestRetryPolicy_HealthyPeerKeepsRetrying(t *testing.T) {
 	p := newTestPolicy(1)
 	healthy, failing := &connection{}, &connection{}
 	p.join(healthy)
 	p.join(failing)
-	p.success(healthy)
+	p.progress(healthy, progressResetThreshold)
 	for i := 1; i <= 20; i++ {
 		mustRetry(t, p, failing, min(time.Duration(i), 5)*testUnit)
 	}
@@ -193,8 +194,8 @@ func TestRetryPolicy_SimultaneousFailuresChargeOwnAllowance(t *testing.T) {
 }
 
 // A connection that used up its allowance keeps its chunk while a slower
-// request may still succeed; that success gives it a fresh allowance.
-func TestRetryPolicy_LateSuccessRestoresSpentConnection(t *testing.T) {
+// request may still make progress; that progress gives it a fresh allowance.
+func TestRetryPolicy_LateProgressRestoresSpentConnection(t *testing.T) {
 	p := newTestPolicy(1)
 	spent, slow := &connection{}, &connection{}
 	p.join(spent)
@@ -203,7 +204,7 @@ func TestRetryPolicy_LateSuccessRestoresSpentConnection(t *testing.T) {
 	spentNext := nextAsync(p, spent)
 	assertBlocked(t, spentNext)
 
-	p.success(slow)
+	p.progress(slow, progressResetThreshold)
 	if d := waitDelay(t, spentNext); d != 2*testUnit {
 		t.Fatalf("restored connection's delay = %v, want its own backoff %v", d, 2*testUnit)
 	}
@@ -217,9 +218,9 @@ func TestRetryPolicy_LateSuccessRestoresSpentConnection(t *testing.T) {
 	mustGiveUp(t, p, spent)
 }
 
-// Any valid response resets the allowance of every unfinished connection, not
-// only the one that recovered.
-func TestRetryPolicy_SuccessResetsEveryAllowance(t *testing.T) {
+// Real progress resets the allowance of every unfinished connection, not
+// only the one that made it.
+func TestRetryPolicy_ProgressResetsEveryAllowance(t *testing.T) {
 	p := newTestPolicy(3)
 	a, b, c := &connection{}, &connection{}, &connection{}
 	for _, conn := range []*connection{a, b, c} {
@@ -228,10 +229,112 @@ func TestRetryPolicy_SuccessResetsEveryAllowance(t *testing.T) {
 	mustRetry(t, p, a, testUnit)
 	mustRetry(t, p, a, 2*testUnit)
 	mustRetry(t, p, b, testUnit)
-	p.success(c)
+	p.progress(c, progressResetThreshold)
 	for _, conn := range []*connection{a, b} {
 		if used := allowanceUsed(p, conn); used != 0 {
-			t.Fatalf("allowance used after a peer's success = %d, want 0", used)
+			t.Fatalf("allowance used after a peer's progress = %d, want 0", used)
+		}
+	}
+}
+
+// Valid headers and a body that drops before the progress threshold earn no
+// reset: every such failure is charged, the backoff keeps growing, and the
+// allowance runs out instead of renewing itself forever.
+func TestRetryPolicy_NoProgressFailuresRunOut(t *testing.T) {
+	p := newTestPolicy(3)
+	c := &connection{}
+	p.join(c)
+	for retry := 1; retry <= 3; retry++ {
+		// The request got its headers and wrote a little body, then dropped.
+		if p.progress(c, 1024) {
+			t.Fatal("progress below the threshold reset the allowances")
+		}
+		mustRetry(t, p, c, time.Duration(retry)*testUnit)
+	}
+	if p.progress(c, 1024) {
+		t.Fatal("progress below the threshold reset the allowances")
+	}
+	mustGiveUp(t, p, c)
+}
+
+// Progress below the threshold does not make a connection healthy either: a
+// failing peer is charged, and a spent peer keeps waiting. The byte that
+// reaches the threshold resets every allowance and wakes the spent peer.
+func TestRetryPolicy_ProgressBelowThresholdDoesNotReset(t *testing.T) {
+	p := newTestPolicy(1)
+	slow, failing := &connection{}, &connection{}
+	p.join(slow)
+	p.join(failing)
+	mustRetry(t, p, failing, testUnit)
+	if p.progress(slow, progressResetThreshold-1) {
+		t.Fatal("progress below the threshold reset the allowances")
+	}
+	if used := allowanceUsed(p, failing); used != 1 {
+		t.Fatalf("allowance used = %d, want the failure charged despite the peer's headers", used)
+	}
+	failingNext := nextAsync(p, failing)
+	assertBlocked(t, failingNext)
+
+	if !p.progress(slow, 1) {
+		t.Fatal("progress reaching the threshold did not reset the allowances")
+	}
+	if d := waitDelay(t, failingNext); d != 2*testUnit {
+		t.Fatalf("restored connection's delay = %v, want its own backoff %v", d, 2*testUnit)
+	}
+	if used := allowanceUsed(p, failing); used != 0 {
+		t.Fatalf("allowance used after the reset = %d, want 0", used)
+	}
+	// The peer is healthy now, so the next failure is free.
+	mustRetry(t, p, failing, 3*testUnit)
+	if used := allowanceUsed(p, failing); used != 0 {
+		t.Fatalf("allowance used next to a healthy peer = %d, want 0", used)
+	}
+}
+
+// The threshold counts the task's progress since the last reset, across
+// connections: two halves from two connections reset the allowances.
+func TestRetryPolicy_ProgressAccumulatesAcrossConnections(t *testing.T) {
+	p := newTestPolicy(3)
+	a, b, c := &connection{}, &connection{}, &connection{}
+	for _, conn := range []*connection{a, b, c} {
+		p.join(conn)
+	}
+	mustRetry(t, p, c, testUnit)
+	if p.progress(a, progressResetThreshold/2) {
+		t.Fatal("half the threshold reset the allowances")
+	}
+	if used := allowanceUsed(p, c); used != 1 {
+		t.Fatalf("allowance used = %d, want 1 before the threshold is reached", used)
+	}
+	if !p.progress(b, progressResetThreshold/2) {
+		t.Fatal("progress reaching the threshold across connections did not reset")
+	}
+	if used := allowanceUsed(p, c); used != 0 {
+		t.Fatalf("allowance used after the reset = %d, want 0", used)
+	}
+}
+
+// Completing a chunk is real progress however small the chunk is: it resets
+// every allowance and wakes a spent connection at once.
+func TestRetryPolicy_CompletedChunkResets(t *testing.T) {
+	p := newTestPolicy(1)
+	small, spent := &connection{}, &connection{}
+	p.join(small)
+	p.join(spent)
+	mustRetry(t, p, spent, testUnit)
+	mustRetry(t, p, small, testUnit)
+	spentNext := nextAsync(p, spent)
+	assertBlocked(t, spentNext)
+
+	if !p.completed(small) {
+		t.Fatal("a completed chunk did not reset the allowances")
+	}
+	if d := waitDelay(t, spentNext); d != 2*testUnit {
+		t.Fatalf("restored connection's delay = %v, want its own backoff %v", d, 2*testUnit)
+	}
+	for _, conn := range []*connection{small, spent} {
+		if used := allowanceUsed(p, conn); used != 0 {
+			t.Fatalf("allowance used after the completion = %d, want 0", used)
 		}
 	}
 }
@@ -313,9 +416,9 @@ func TestRetryPolicy_CancelWhileWaiting(t *testing.T) {
 	}
 }
 
-// Failures charging allowances race with successes resetting them; run under
-// -race. While successes keep coming, no connection may give up.
-func TestRetryPolicy_ConcurrentFailuresAndSuccesses(t *testing.T) {
+// Failures charging allowances race with progress resetting them; run under
+// -race. While progress keeps coming, no connection may give up.
+func TestRetryPolicy_ConcurrentFailuresAndProgress(t *testing.T) {
 	const members, rounds = 8, 200
 	p := newTestPolicy(2)
 	conns := make([]*connection, members)
@@ -334,7 +437,7 @@ func TestRetryPolicy_ConcurrentFailuresAndSuccesses(t *testing.T) {
 			case <-stop:
 				return
 			default:
-				p.success(healthy)
+				p.progress(healthy, progressResetThreshold)
 				p.attempt(healthy)
 			}
 		}
@@ -344,11 +447,11 @@ func TestRetryPolicy_ConcurrentFailuresAndSuccesses(t *testing.T) {
 		go func(c *connection) {
 			for i := 0; i < rounds; i++ {
 				if _, ok := p.next(context.Background(), c); !ok {
-					errs <- "a connection gave up while a peer kept succeeding"
+					errs <- "a connection gave up while a peer kept making progress"
 					return
 				}
 				if i%3 == 0 {
-					p.success(c)
+					p.progress(c, progressResetThreshold)
 				}
 			}
 			errs <- ""

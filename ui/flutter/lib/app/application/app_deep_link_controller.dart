@@ -50,20 +50,32 @@ class AppDeepLinkController extends AsyncNotifier<AppDeepLinkState> {
     // as later links, so the initial link must not be read again through
     // getInitialLink(), that would handle it twice (for example two create
     // task windows and duplicate tasks for one magnet link).
-    _subscription = appLinks.uriLinkStream.listen((uri) {
-      unawaited(_handleUri(uri));
-    });
+    _subscription = appLinks.uriLinkStream.listen(
+      (uri) {
+        unawaited(_guarded(() => _handleUri(uri)));
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        debugPrint('Deep link stream error: $error\n$stackTrace');
+      },
+    );
     if (Util.isMobile()) {
       final shareHandler = ShareHandlerPlatform.instance;
-      _sharedMediaSubscription = shareHandler.sharedMediaStream.listen((media) {
-        unawaited(_handleSharedMedia(media, ignoreContentUri: true));
-      });
+      _sharedMediaSubscription = shareHandler.sharedMediaStream.listen(
+        (media) {
+          unawaited(_guarded(() => _handleSharedMedia(media, ignoreContentUri: true)));
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          debugPrint('Shared media stream error: $error\n$stackTrace');
+        },
+      );
       try {
         final media = await shareHandler.getInitialSharedMedia();
         if (media != null) {
           await _handleSharedMedia(media);
         }
-      } catch (_) {}
+      } catch (error, stackTrace) {
+        debugPrint('Initial shared media error: $error\n$stackTrace');
+      }
     }
     ref.onDispose(() {
       _subscription?.cancel();
@@ -105,7 +117,11 @@ class AppDeepLinkController extends AsyncNotifier<AppDeepLinkState> {
     if (route == '/extension') {
       final params = uri.queryParameters['params'];
       if (params?.isNotEmpty == true) {
-        ref.read(pendingExtensionInstallProvider.notifier).set(InstallExtension.fromJson(_decodeParams(params!)));
+        final install = InstallExtension.fromJson(_decodeParams(params!));
+        // A deep link must never enable developer mode: only the user can
+        // turn that on inside the app. Installation itself also waits for
+        // the user to confirm in the extensions page.
+        ref.read(pendingExtensionInstallProvider.notifier).set(InstallExtension(url: install.url));
       }
       await _go('/extensions');
       return;
@@ -127,10 +143,25 @@ class AppDeepLinkController extends AsyncNotifier<AppDeepLinkState> {
     }
   }
 
+  /// Runs a deep-link handler so malformed links (bad base64, non-object
+  /// JSON, unsupported schemes) are logged instead of surfacing as uncaught
+  /// async errors that silently kill the link.
+  Future<void> _guarded(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (error, stackTrace) {
+      debugPrint('Ignoring malformed deep link: $error\n$stackTrace');
+    }
+  }
+
   Map<String, dynamic> _decodeParams(String params) {
     final safeParams = params.replaceAll('"', '').replaceAll(' ', '+');
     final paramsJson = utf8.decode(base64Decode(base64.normalize(safeParams)));
-    return jsonDecode(paramsJson) as Map<String, dynamic>;
+    final decoded = jsonDecode(paramsJson);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Deep link params must be a JSON object');
+    }
+    return decoded;
   }
 
   Future<String> _uriToTaskUrl(Uri uri) async {

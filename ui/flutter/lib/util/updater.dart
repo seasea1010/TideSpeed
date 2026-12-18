@@ -63,7 +63,7 @@ Future<VersionInfo?> checkUpdate() => AppUpdateClient().check(appVersion);
 /// Package selection belongs to the client, including when the Downloader is remote.
 String appUpdateAssetName(String version, UpdateChannel? channel, String architecture) {
   final arch = {'ia32': '386', 'x64': 'amd64'}[architecture] ?? architecture;
-  final prefix = 'Gopeed-v$version';
+  final prefix = 'Tidespeed-v$version';
   return switch (channel) {
     UpdateChannel.windowsInstaller => '$prefix-windows-$arch.zip',
     UpdateChannel.windowsPortable => '$prefix-windows-$arch-portable.zip',
@@ -79,7 +79,7 @@ String appUpdateAssetName(String version, UpdateChannel? channel, String archite
   };
 }
 
-/// Extracts the matching section from Gopeed's bilingual GitHub release notes.
+/// Extracts the matching section from the bilingual GitHub release notes.
 String localizedReleaseNotes(String fullChangeLog, String languageCode) {
   final isChinese = languageCode.toLowerCase().startsWith('zh');
   final chineseStart = RegExp(r'^#\s+更新日志', multiLine: true).firstMatch(fullChangeLog)?.start;
@@ -112,7 +112,7 @@ Future<void> updateApp(
     assetPath = path.join((await getTemporaryDirectory()).path, assetName);
     final urls = await service.getMirrorCandidates(
       'github',
-      'https://github.com/GopeedLab/gopeed/releases/download/v${versionInfo.version}/$assetName',
+      'https://github.com/seasea1010/gopeed/releases/download/v${versionInfo.version}/$assetName',
     );
     await downloadFromCandidates(urls, assetPath, expectedSha256: expectedSha256, onReceiveProgress: onProgress);
   }

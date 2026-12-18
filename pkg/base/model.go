@@ -217,6 +217,21 @@ type CreateTaskBatchItem struct {
 // settings (up to 256) when their connection or disk cannot keep up.
 const DefaultMaxRunning = 50
 
+// MaxRunningLimit is the largest accepted MaxRunning value. It mirrors the
+// 1..256 range the settings ui offers.
+const MaxRunningLimit = 256
+
+// ClampMaxRunning bounds a MaxRunning value to the accepted 1..256 range.
+func ClampMaxRunning(value int) int {
+	if value < 1 {
+		return 1
+	}
+	if value > MaxRunningLimit {
+		return MaxRunningLimit
+	}
+	return value
+}
+
 // DownloaderStoreConfig is the config that can restore the downloader.
 type DownloaderStoreConfig struct {
 	FirstLoad bool `json:"-"` // FirstLoad is the flag that the config is first time init and not from store
@@ -236,11 +251,84 @@ type DownloaderStoreConfig struct {
 	API                        *APIServerConfig       `json:"api"`                        // API is the optional REST server configuration
 	AutoStartTasks             bool                   `json:"autoStartTasks"`             // AutoStartTasks continues all unfinished tasks when the backend starts
 	AutoDeleteMissingFileTasks bool                   `json:"autoDeleteMissingFileTasks"` // AutoDeleteMissingFileTasks enables automatic deletion of tasks with missing files
+
+	// Presence of the scalar fields above, recorded by UnmarshalJSON so a
+	// partial config update can tell "not sent" apart from an explicit
+	// zero value such as autoStartTasks=false or maxRunning=0. The flutter
+	// ui always sends every field, so an explicit false from the ui stays
+	// false after Merge, while a partial api PUT that omits the key keeps
+	// the stored value. Programmatic callers that build a config literal
+	// and want to force a bool off use the Set* helpers below, or start
+	// from a config obtained through GetConfig (which carries presence).
+	downloadDirSet                bool
+	maxRunningSet                 bool
+	autoStartTasksSet             bool
+	autoDeleteMissingFileTasksSet bool
+}
+
+// UnmarshalJSON decodes the config and records which scalar keys were
+// present, see the presence fields on DownloaderStoreConfig. A JSON null
+// for a key counts as not sent.
+func (cfg *DownloaderStoreConfig) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		return nil
+	}
+	type downloaderStoreConfigAlias DownloaderStoreConfig
+	var alias downloaderStoreConfigAlias
+	if err := json.Unmarshal(data, &alias); err != nil {
+		return err
+	}
+	*cfg = DownloaderStoreConfig(alias)
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	present := func(key string) bool {
+		value, ok := raw[key]
+		return ok && string(value) != "null"
+	}
+	cfg.downloadDirSet = present("downloadDir")
+	cfg.maxRunningSet = present("maxRunning")
+	cfg.autoStartTasksSet = present("autoStartTasks")
+	cfg.autoDeleteMissingFileTasksSet = present("autoDeleteMissingFileTasks")
+	return nil
+}
+
+// Clone deep copies the config, preserving the scalar presence recorded by
+// UnmarshalJSON. A plain json round trip would lose it, because marshaling
+// always emits the scalar keys. FirstLoad is not preserved, matching the
+// previous DeepClone behaviour of PutConfig.
+func (cfg *DownloaderStoreConfig) Clone() *DownloaderStoreConfig {
+	if cfg == nil {
+		return nil
+	}
+	clone := util.DeepClone(cfg)
+	clone.downloadDirSet = cfg.downloadDirSet
+	clone.maxRunningSet = cfg.maxRunningSet
+	clone.autoStartTasksSet = cfg.autoStartTasksSet
+	clone.autoDeleteMissingFileTasksSet = cfg.autoDeleteMissingFileTasksSet
+	return clone
+}
+
+// SetAutoStartTasks sets AutoStartTasks as an explicit value, so Merge
+// keeps it even when it is false.
+func (cfg *DownloaderStoreConfig) SetAutoStartTasks(value bool) {
+	cfg.AutoStartTasks = value
+	cfg.autoStartTasksSet = true
+}
+
+// SetAutoDeleteMissingFileTasks sets AutoDeleteMissingFileTasks as an
+// explicit value, so Merge keeps it even when it is false.
+func (cfg *DownloaderStoreConfig) SetAutoDeleteMissingFileTasks(value bool) {
+	cfg.AutoDeleteMissingFileTasks = value
+	cfg.autoDeleteMissingFileTasksSet = true
 }
 
 func (cfg *DownloaderStoreConfig) Init() *DownloaderStoreConfig {
 	if cfg.MaxRunning == 0 {
 		cfg.MaxRunning = DefaultMaxRunning
+	} else {
+		cfg.MaxRunning = ClampMaxRunning(cfg.MaxRunning)
 	}
 	if cfg.ProtocolConfig == nil {
 		cfg.ProtocolConfig = make(map[string]any)
@@ -352,15 +440,27 @@ func (cfg *DownloaderStoreConfig) AutoCategorizeEnabled() bool {
 	return cfg.AutoCategorize != nil && *cfg.AutoCategorize
 }
 
+// Merge fills every field this config did not specify from beforeCfg, so a
+// partial update does not wipe stored settings with zero values. Pointer,
+// map and slice fields count as unspecified when nil; scalar fields use
+// the presence recorded by UnmarshalJSON, so an explicit false or 0 sent
+// over the api is kept while an omitted key inherits. A scalar set to a
+// non-zero value in a struct literal also counts as specified.
 func (cfg *DownloaderStoreConfig) Merge(beforeCfg *DownloaderStoreConfig) *DownloaderStoreConfig {
 	if beforeCfg == nil {
 		return cfg
 	}
-	if cfg.DownloadDir == "" {
+	if !cfg.downloadDirSet && cfg.DownloadDir == "" {
 		cfg.DownloadDir = beforeCfg.DownloadDir
 	}
-	if cfg.MaxRunning == 0 {
+	if !cfg.maxRunningSet && cfg.MaxRunning == 0 {
 		cfg.MaxRunning = beforeCfg.MaxRunning
+	}
+	if !cfg.autoStartTasksSet && !cfg.AutoStartTasks {
+		cfg.AutoStartTasks = beforeCfg.AutoStartTasks
+	}
+	if !cfg.autoDeleteMissingFileTasksSet && !cfg.AutoDeleteMissingFileTasks {
+		cfg.AutoDeleteMissingFileTasks = beforeCfg.AutoDeleteMissingFileTasks
 	}
 	if cfg.ProtocolConfig == nil {
 		cfg.ProtocolConfig = beforeCfg.ProtocolConfig

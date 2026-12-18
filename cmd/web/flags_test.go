@@ -1379,3 +1379,97 @@ func TestParse(t *testing.T) {
 		})
 	})
 }
+
+func TestDefaultBindAddressIsLoopback(t *testing.T) {
+	originalCommandLine := flag.CommandLine
+	originalArgs := os.Args
+	t.Cleanup(func() {
+		flag.CommandLine = originalCommandLine
+		os.Args = originalArgs
+	})
+
+	flags := flag.NewFlagSet("gopeed-web-test", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	flag.CommandLine = flags
+	os.Args = []string{"gopeed-web"}
+
+	cfg := loadCliArgs()
+	if *cfg.Address != "127.0.0.1" {
+		t.Fatalf("default bind address = %q, want 127.0.0.1", *cfg.Address)
+	}
+	if err := validateBindSecurity(cfg); err != nil {
+		t.Fatalf("default config must start without a password: %v", err)
+	}
+}
+
+func TestIsLoopbackAddress(t *testing.T) {
+	tests := []struct {
+		address string
+		want    bool
+	}{
+		{"127.0.0.1", true},
+		{"127.0.0.2", true},
+		{"127.255.255.254", true},
+		{"localhost", true},
+		{"LOCALHOST.", true},
+		{"::1", true},
+		{"[::1]", true},
+		{"0.0.0.0", false},
+		{"::", false},
+		{"[::]", false},
+		{"", false},
+		{"192.168.1.10", false},
+		{"10.0.0.1", false},
+		{"nas.local", false},
+		{"example.com", false},
+	}
+	for _, tt := range tests {
+		if got := isLoopbackAddress(tt.address); got != tt.want {
+			t.Errorf("isLoopbackAddress(%q) = %v, want %v", tt.address, got, tt.want)
+		}
+	}
+}
+
+func TestValidateBindSecurity(t *testing.T) {
+	tests := []struct {
+		name    string
+		cfg     *args
+		wantErr bool
+	}{
+		{"loopback without password", &args{Address: stringPtr("127.0.0.1")}, false},
+		{"localhost without password", &args{Address: stringPtr("localhost")}, false},
+		{"ipv6 loopback without password", &args{Address: stringPtr("::1")}, false},
+		{"unspecified without password", &args{
+			Address: stringPtr("0.0.0.0"), Username: stringPtr("gopeed"), Password: stringPtr(""),
+		}, true},
+		{"unspecified ipv6 without password", &args{
+			Address: stringPtr("::"), Username: stringPtr("gopeed"),
+		}, true},
+		{"empty address without password", &args{
+			Address: stringPtr(""), Username: stringPtr("gopeed"),
+		}, true},
+		{"lan address without password", &args{
+			Address: stringPtr("192.168.1.10"), Username: stringPtr("gopeed"),
+		}, true},
+		{"hostname without password", &args{
+			Address: stringPtr("nas.local"), Username: stringPtr("gopeed"),
+		}, true},
+		{"password without username does not enable auth", &args{
+			Address: stringPtr("0.0.0.0"), Username: stringPtr(""), Password: stringPtr("secret"),
+		}, true},
+		{"unspecified with password", &args{
+			Address: stringPtr("0.0.0.0"), Username: stringPtr("gopeed"), Password: stringPtr("secret"),
+		}, false},
+		{"lan address with password", &args{
+			Address: stringPtr("192.168.1.10"), Username: stringPtr("admin"), Password: stringPtr("secret"),
+		}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := validateBindSecurity(tt.cfg)
+			if (err != nil) != tt.wantErr {
+				t.Errorf("validateBindSecurity() error = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
+	}
+}

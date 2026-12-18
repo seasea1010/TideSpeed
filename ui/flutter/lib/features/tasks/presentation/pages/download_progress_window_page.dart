@@ -32,6 +32,7 @@ class DownloadProgressWindowPage extends ConsumerStatefulWidget {
 }
 
 class _DownloadProgressWindowPageState extends ConsumerState<DownloadProgressWindowPage> {
+  ProviderSubscription<AsyncValue<TasksState>>? _tasksSubscription;
   bool _acting = false;
   bool _closing = false;
   bool _detailsExpanded = false;
@@ -45,11 +46,19 @@ class _DownloadProgressWindowPageState extends ConsumerState<DownloadProgressWin
   @override
   void initState() {
     super.initState();
-    ref.listenManual(tasksControllerProvider, (_, next) async {
+    _tasksSubscription = ref.listenManual(tasksControllerProvider, (_, next) async {
+      if (!mounted) return;
       final snapshot = next.asData?.value;
       if (next.isLoading || next.hasError || snapshot == null || snapshot.lastError != null) return;
       if (snapshot.findTask(widget.taskId) == null) await _closeWindow();
     }, fireImmediately: true);
+  }
+
+  @override
+  void dispose() {
+    _tasksSubscription?.close();
+    _tasksSubscription = null;
+    super.dispose();
   }
 
   @override

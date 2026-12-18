@@ -1,15 +1,18 @@
 services:
-    gopeed:
-      container_name: gopeed
+    tidespeed:
+      container_name: tidespeed
+      build: .
       ports:
         - 9999:9999 # HTTP port (host:container)
       environment:
         - PUID=0
         - PGID=0
         - UMASK=022
+        # Required: the web UI/API refuses non-loopback binds without
+        # authentication. Change this password before starting.
+        - GOPEED_USERNAME=tidespeed
+        - GOPEED_PASSWORD=change-me-please
       volumes:
-        - ~/gopeed/Downloads:/app/Downloads # mount download path
-        #- ~/gopeed/storage:/app/storage # if you need to mount storage path, uncomment this line
+        - ~/tidespeed/Downloads:/app/Downloads # mount download path
+        #- ~/tidespeed/storage:/app/storage # if you need to mount storage path, uncomment this line
       restart: unless-stopped
-      image: liwei2633/gopeed
-      # command: -u Username -p Password # optional authentication

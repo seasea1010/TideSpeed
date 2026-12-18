@@ -26,9 +26,9 @@ void main() {
       final materialTheme = AppTheme.materialLight();
 
       expect(shadTheme.typography.sans.fontFamily, 'packages/shadcn_flutter/GeistSans');
-      expect(shadTheme.typography.sans.fontFamilyFallback, const ['Microsoft YaHei UI']);
-      expect(materialTheme.textTheme.bodyMedium?.fontFamilyFallback, const ['Microsoft YaHei UI']);
-      expect(materialTheme.primaryTextTheme.bodyMedium?.fontFamilyFallback, const ['Microsoft YaHei UI']);
+      expect(shadTheme.typography.sans.fontFamilyFallback, const ['Yu Gothic UI', 'Meiryo', 'Microsoft YaHei UI']);
+      expect(materialTheme.textTheme.bodyMedium?.fontFamilyFallback, const ['Yu Gothic UI', 'Meiryo', 'Microsoft YaHei UI']);
+      expect(materialTheme.primaryTextTheme.bodyMedium?.fontFamilyFallback, const ['Yu Gothic UI', 'Meiryo', 'Microsoft YaHei UI']);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

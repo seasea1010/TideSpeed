@@ -183,6 +183,30 @@ func (l FilenameLimit) SafeFilename(filename string) string {
 	return l.fit(ReplaceInvalidFilename(filename), "")
 }
 
+// IsWindowsReservedFilename reports whether name is a Windows reserved device
+// name (CON, PRN, AUX, NUL, COM1-9, LPT1-9, CONIN$, CONOUT$), with or without
+// an extension. The check is platform independent so a name created on Linux
+// or macOS cannot become a device path when it later reaches Windows. Windows
+// also strips trailing dots and spaces, so "CON " and "con.txt." are reserved.
+func IsWindowsReservedFilename(name string) bool {
+	stem := name
+	if idx := strings.Index(stem, "."); idx >= 0 {
+		stem = stem[:idx]
+	}
+	stem = strings.TrimRight(stem, " .")
+	switch strings.ToUpper(stem) {
+	case "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$":
+		return true
+	}
+	if len(stem) == 4 {
+		prefix := strings.ToUpper(stem[:3])
+		if (prefix == "COM" || prefix == "LPT") && stem[3] >= '0' && stem[3] <= '9' {
+			return true
+		}
+	}
+	return false
+}
+
 // ReplaceInvalidFilename sanitizes a name without prematurely shortening it
 // before the destination volume is known.
 func ReplaceInvalidFilename(name string) string {

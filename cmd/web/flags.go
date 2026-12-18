@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"flag"
+	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -41,11 +43,48 @@ func parse() *args {
 	return cfg
 }
 
+// validateBindSecurity refuses to expose the web UI and API beyond this
+// machine without web authentication. Binding a non-loopback address
+// (including the unspecified 0.0.0.0/:: and an empty address, which listen
+// on every interface) requires both a username and a password, matching
+// the condition under which web authentication is actually enabled.
+func validateBindSecurity(cfg *args) error {
+	address := ""
+	if cfg.Address != nil {
+		address = *cfg.Address
+	}
+	if isLoopbackAddress(address) {
+		return nil
+	}
+	if cfg.Username != nil && *cfg.Username != "" &&
+		cfg.Password != nil && *cfg.Password != "" {
+		return nil
+	}
+	return fmt.Errorf("refusing to bind non-loopback address %q without web authentication: "+
+		"set a username and password (-u/-p, config file, or GOPEED_USERNAME/GOPEED_PASSWORD), "+
+		"or bind a loopback address such as 127.0.0.1", address)
+}
+
+// isLoopbackAddress reports whether a bind address only listens on this
+// machine: the name localhost, any 127.0.0.0/8 address, or ::1. Anything
+// else, including other hostnames (whose resolution could change) and the
+// unspecified addresses, is treated as non-loopback.
+func isLoopbackAddress(address string) bool {
+	address = strings.TrimSpace(address)
+	address = strings.TrimPrefix(address, "[")
+	address = strings.TrimSuffix(address, "]")
+	if strings.EqualFold(strings.TrimSuffix(address, "."), "localhost") {
+		return true
+	}
+	ip := net.ParseIP(address)
+	return ip != nil && ip.IsLoopback()
+}
+
 // loadCliArgs parses command line arguments and returns initial config
 func loadCliArgs() *args {
 	cfg := &args{}
-	cfg.Address = flag.String("A", "0.0.0.0", "Bind Address")
-	flag.StringVar(cfg.Address, "address", "0.0.0.0", "Bind Address")
+	cfg.Address = flag.String("A", "127.0.0.1", "Bind Address (a non-loopback address requires a web authentication password)")
+	flag.StringVar(cfg.Address, "address", "127.0.0.1", "Bind Address (a non-loopback address requires a web authentication password)")
 	cfg.Port = flag.Int("P", 9999, "Bind Port")
 	flag.IntVar(cfg.Port, "port", 9999, "Bind Port")
 	cfg.Username = flag.String("u", "gopeed", "Web Authentication Username")

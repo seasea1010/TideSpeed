@@ -45,7 +45,7 @@ func TestResolveThenCreateWithDownloadOptions(t *testing.T) {
 	}
 	config := *current
 	config.DownloadDir = blocked
-	config.MaxRunning = 0 // Inspect the created task before it starts downloading.
+	config.MaxRunning = 1 // PutConfig clamps maxRunning to at least 1.
 	if err := d.PutConfig(&config); err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +283,7 @@ func TestBatchResolvedAndDirectCreation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg.MaxRunning = 0
+	cfg.MaxRunning = 1 // PutConfig clamps maxRunning to at least 1.
 	if err := d.PutConfig(cfg); err != nil {
 		t.Fatal(err)
 	}
@@ -327,5 +327,75 @@ func TestBatchResolvedAndDirectCreation(t *testing.T) {
 		if err := json.Unmarshal(response, &failed); err != nil || status != http.StatusOK || failed.Code == restmodel.CodeOk {
 			t.Fatalf("all-failed batch succeeded: %d %s", status, response)
 		}
+	}
+}
+
+// A partial PUT /api/v1/config merges into the stored config: omitted keys
+// keep their values, explicitly sent zero values are honoured, and
+// maxRunning is clamped to 1..256.
+func TestPutConfigPartialMerge(t *testing.T) {
+	d := download.NewDownloader(&download.DownloaderConfig{StorageDir: t.TempDir(), TempDir: t.TempDir(), FetchManagers: []fetcher.FetcherManager{&httpProtocol.FetcherManager{}}})
+	if err := d.Setup(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+
+	dir := t.TempDir()
+	cfg, err := d.GetConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.DownloadDir = dir
+	cfg.MaxRunning = 7
+	cfg.AutoStartTasks = true
+	cfg.AutoDeleteMissingFileTasks = true
+	if err := d.PutConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	service, err := NewService(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put := func(body string) {
+		t.Helper()
+		response := service.Dispatch(http.MethodPut, "/api/v1/config", nil, []byte(body), nil)
+		if response.StatusCode != http.StatusOK {
+			t.Fatalf("PUT %s: %+v", body, response)
+		}
+	}
+	get := func() *base.DownloaderStoreConfig {
+		t.Helper()
+		got, err := d.GetConfig()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+
+	// Omitting the bool and scalar keys must not wipe them.
+	put(`{"extra":{"theme":"dark"}}`)
+	if got := get(); got.DownloadDir != dir || got.MaxRunning != 7 || !got.AutoStartTasks || !got.AutoDeleteMissingFileTasks {
+		t.Fatalf("partial PUT wiped stored config: %+v", got)
+	}
+
+	// Explicit false turns the switches off again (the flutter ui always
+	// sends every field, so this is how a user disables them).
+	put(`{"autoStartTasks":false,"autoDeleteMissingFileTasks":false}`)
+	if got := get(); got.AutoStartTasks || got.AutoDeleteMissingFileTasks || got.MaxRunning != 7 {
+		t.Fatalf("explicit false not honoured: %+v", got)
+	}
+
+	// maxRunning is clamped to 1..256.
+	put(`{"maxRunning":9999}`)
+	if got := get(); got.MaxRunning != 256 {
+		t.Fatalf("maxRunning = %d, want clamped to 256", got.MaxRunning)
+	}
+	put(`{"maxRunning":0}`)
+	if got := get(); got.MaxRunning != 1 {
+		t.Fatalf("maxRunning = %d, want clamped to 1", got.MaxRunning)
+	}
+	put(`{"maxRunning":-5}`)
+	if got := get(); got.MaxRunning != 1 {
+		t.Fatalf("maxRunning = %d, want clamped to 1", got.MaxRunning)
 	}
 }
