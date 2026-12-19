@@ -255,6 +255,7 @@ jobs:
           CloseApplications=force
 
           [Languages]
+          Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
           Name: "english"; MessagesFile: "compiler:Default.isl"
           Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 
