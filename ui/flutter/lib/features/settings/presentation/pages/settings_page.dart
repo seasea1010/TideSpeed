@@ -372,10 +372,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     subtitle: context.l10n.browserExtensionDescription,
                     child: _ExternalTextLink(
                       key: const ValueKey('browser-extension-chrome'),
-                      label: 'GitHub',
+                      label: 'CRX',
                       onPressed: () => unawaited(
                         _openExternalUri(
-                          Uri.parse('https://github.com/seasea1010/gopeed/tree/main/browser-extension/chrome'),
+                          Uri.parse('https://github.com/seasea1010/gopeed/raw/main/browser-extension/tidespeed-chrome-extension.crx'),
                         ),
                       ),
                     ),

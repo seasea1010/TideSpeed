@@ -14,7 +14,7 @@ Tidespeedへ送れなかったときは通知を出し、Chromeでダウンロ�
 
 1. Tidespeed本体を一度起動する（連携用の登録が自動で行われます）
 2. `chrome://extensions` を開き、右上の「デベロッパーモード」をオンにする
-3. CRXファイルをページへドラッグ＆ドロップする。入らない場合は「パッケージ化されていない拡張機能を読み込む」でこのフォルダーを選ぶ
+3. [CRXファイル](https://github.com/seasea1010/gopeed/raw/main/browser-extension/tidespeed-chrome-extension.crx)をダウンロードして、ページへドラッグ＆ドロップする。リリース資産の `tidespeed-chrome-extension.crx` でも同じです。入らない場合は「パッケージ化されていない拡張機能を読み込む」でこのフォルダーを選ぶ
 
 拡張IDは `khccnlnalkhmljaeegcfckkjicjjfpdp` です。
 
