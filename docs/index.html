@@ -9,6 +9,7 @@
 <style>
   :root {
     --navy: #0b2e3f;
+    --navy-2: #10394e;
     --cyan: #2ec5d3;
     --deep: #146b7d;
     --ink: #1a1a1c;
@@ -16,6 +17,7 @@
     --line: #e3e3e8;
     --bg: #ffffff;
     --soft: #f4f7f8;
+    --card: #ffffff;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -24,6 +26,7 @@
       --line: #33333a;
       --bg: #14181b;
       --soft: #1b2126;
+      --card: #1b2126;
     }
   }
   * { box-sizing: border-box; }
@@ -36,146 +39,265 @@
   }
   a { color: var(--deep); }
   @media (prefers-color-scheme: dark) { a { color: var(--cyan); } }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
-  header {
-    background: var(--navy);
-    color: #ffffff;
-    padding: 56px 0 48px;
-  }
-  header .wrap { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
-  header img { width: 96px; height: 96px; border-radius: 20px; }
-  header h1 { margin: 0; font-size: 40px; letter-spacing: 0.01em; line-height: 1.2; }
-  header p { margin: 8px 0 0; color: #c8dde6; max-width: 34em; }
-  .wave { display: block; width: 100%; height: 28px; }
-  .buttons { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+
+  header { background: var(--navy); color: #ffffff; padding: 64px 0 0; overflow: hidden; }
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+  @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
+  .hero img.logo { width: 84px; height: 84px; border-radius: 18px; display: block; margin-bottom: 18px; }
+  .hero h1 { margin: 0; font-size: 46px; line-height: 1.15; letter-spacing: 0.01em; }
+  .hero p.lead { margin: 14px 0 0; color: #c8dde6; font-size: 17px; max-width: 30em; }
+  .buttons { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
   .btn {
-    display: inline-block;
-    padding: 10px 20px;
-    border-radius: 8px;
-    text-decoration: none;
-    font-weight: 700;
-    border: 1px solid transparent;
+    display: inline-block; padding: 11px 22px; border-radius: 8px;
+    text-decoration: none; font-weight: 700; border: 1px solid transparent;
   }
   .btn-main { background: var(--cyan); color: #06222b; }
   .btn-sub { background: transparent; color: #ffffff; border-color: #4a6b7a; }
-  main { padding: 40px 0 8px; }
-  h2 { font-size: 22px; margin: 40px 0 12px; }
-  h2:first-child { margin-top: 0; }
-  ul.features { list-style: none; margin: 0; padding: 0; }
-  ul.features li {
-    padding: 14px 0;
-    border-top: 1px solid var(--line);
+  .btn-deep { background: var(--deep); color: #ffffff; }
+  .hero-note { margin-top: 14px; color: #8fb2c1; font-size: 13px; }
+
+  .mock {
+    background: #ffffff; color: #1a1a1c; border-radius: 14px 14px 0 0;
+    border: 1px solid #d8e2e7; border-bottom: 0; padding: 0 0 18px;
+    font-size: 13px; align-self: end;
   }
-  ul.features strong { display: block; font-size: 16px; }
-  ul.features span { color: var(--muted); }
+  .mock-bar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px; border-bottom: 1px solid #e8eef1;
+  }
+  .mock-bar .dot { width: 10px; height: 10px; border-radius: 50%; background: #d5dee3; }
+  .mock-bar .title { margin-left: 6px; font-weight: 700; color: #40525c; }
+  .mock-body { display: grid; grid-template-columns: 118px 1fr; }
+  .mock-side { padding: 16px 14px; border-right: 1px solid #e8eef1; color: #5c6b73; }
+  .mock-side div { padding: 5px 8px; border-radius: 6px; }
+  .mock-side .on { background: #e6f4f7; color: #0b2e3f; font-weight: 700; }
+  .mock-main { padding: 16px 18px 4px; }
+  .task { margin-bottom: 16px; }
+  .task .name { font-weight: 700; display: flex; justify-content: space-between; gap: 10px; }
+  .task .meta { color: #7a878f; font-size: 12px; }
+  .bar { height: 7px; border-radius: 4px; background: #e6edf0; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--cyan); border-radius: 4px; }
+  .bar.done i { background: #79c476; }
+
+  main { padding: 56px 0 8px; }
+  section { margin-bottom: 56px; }
+  h2 { font-size: 24px; margin: 0 0 8px; }
+  .section-lead { color: var(--muted); margin: 0 0 24px; max-width: 42em; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 20px 22px;
+  }
+  .card h3 { margin: 10px 0 6px; font-size: 16px; }
+  .card p { margin: 0; color: var(--muted); }
+  .icon {
+    width: 38px; height: 38px; border-radius: 9px; background: var(--soft);
+    border: 1px solid var(--line); display: grid; place-items: center; color: var(--deep);
+  }
+  @media (prefers-color-scheme: dark) { .icon { color: var(--cyan); } }
+  .icon svg { width: 20px; height: 20px; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 0; margin: 0; list-style: none; }
+  @media (max-width: 680px) { .steps { grid-template-columns: 1fr; } }
+  .steps li { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .steps .num {
+    display: inline-grid; place-items: center; width: 26px; height: 26px;
+    border-radius: 50%; background: var(--navy); color: #ffffff; font-weight: 700; font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .steps p { margin: 0; color: var(--muted); }
+  .steps strong { color: var(--ink); display: block; margin-bottom: 4px; }
+
   .note {
-    background: var(--soft);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 16px 20px;
+    background: var(--soft); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px 20px; margin-top: 16px;
   }
   .note p { margin: 0; }
-  ol { padding-left: 1.4em; }
-  footer {
-    margin-top: 56px;
-    padding: 28px 0 40px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: 14px;
-  }
   code {
     font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-    background: var(--soft);
-    border: 1px solid var(--line);
-    border-radius: 5px;
-    padding: 1px 6px;
-    font-size: 0.92em;
+    background: var(--soft); border: 1px solid var(--line);
+    border-radius: 5px; padding: 1px 6px; font-size: 0.92em;
   }
+
+  .forms { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .forms { grid-template-columns: 1fr; } }
+  form.feedback {
+    display: grid; gap: 12px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px; padding: 22px;
+  }
+  form.feedback h3 { margin: 0; font-size: 17px; }
+  form.feedback label { display: grid; gap: 6px; font-weight: 700; font-size: 14px; }
+  form.feedback label.check { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+  form.feedback select, form.feedback textarea {
+    font: inherit; font-weight: 400; padding: 9px 11px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+    color-scheme: light dark; width: 100%;
+  }
+  form.feedback button {
+    justify-self: start; padding: 10px 20px; border-radius: 8px; border: 0;
+    background: var(--deep); color: #ffffff; font: inherit; font-weight: 700; cursor: pointer;
+  }
+  form.feedback .hint { margin: 0; color: var(--muted); font-size: 13px; }
+
+  footer {
+    margin-top: 8px; padding: 28px 0 44px;
+    border-top: 1px solid var(--line); color: var(--muted); font-size: 14px;
+  }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer p { margin: 0; }
 </style>
 </head>
 <body>
 <header>
-  <div class="wrap">
-    <img src="icon.png" alt="Tidespeedのアイコン">
+  <div class="wrap hero">
     <div>
+      <img class="logo" src="icon.png" alt="Tidespeedのアイコン">
       <h1>Tidespeed</h1>
-      <p>ダウンロードマネージャー「Gopeed」のフォーク。日本語をまともにして、同時ダウンロードを強化して、Chrome拡張も専用に作り直しました。</p>
+      <p class="lead">ダウンロードマネージャー「Gopeed」のフォーク。日本語をまともにして、同時ダウンロードを強化して、Chrome拡張も専用に作り直しました。</p>
       <div class="buttons">
         <a class="btn btn-main" href="https://github.com/seasea1010/gopeed/releases">ダウンロード</a>
         <a class="btn btn-sub" href="https://github.com/seasea1010/gopeed">GitHub</a>
       </div>
+      <p class="hero-note">Windows / macOS / Linux / Android / iOS 対応・GPL-3.0</p>
+    </div>
+    <div class="mock" aria-hidden="true">
+      <div class="mock-bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="title">Tidespeed</span>
+      </div>
+      <div class="mock-body">
+        <div class="mock-side">
+          <div class="on">ダウンロード中</div>
+          <div>完了</div>
+          <div>カテゴリ</div>
+          <div>拡張機能</div>
+          <div>設定</div>
+        </div>
+        <div class="mock-main">
+          <div class="task">
+            <div class="name"><span>ubuntu-24.04.iso</span><span>68%</span></div>
+            <div class="meta">4.1 GB / 6.0 GB ・ 32接続</div>
+            <div class="bar"><i style="width:68%"></i></div>
+          </div>
+          <div class="task">
+            <div class="name"><span>video.mp4</span><span>34%</span></div>
+            <div class="meta">HLS ・ セグメント16並列</div>
+            <div class="bar"><i style="width:34%"></i></div>
+          </div>
+          <div class="task">
+            <div class="name"><span>archive.zip</span><span>完了</span></div>
+            <div class="meta">自動で展開済み</div>
+            <div class="bar done"><i style="width:100%"></i></div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </header>
-<svg class="wave" viewBox="0 0 1200 28" preserveAspectRatio="none" aria-hidden="true">
-  <path d="M0,0 L1200,0 L1200,6 C1000,26 800,2 600,14 C400,26 200,4 0,18 Z" fill="#0b2e3f"></path>
-</svg>
 
 <main class="wrap">
-  <h2>できること</h2>
-  <ul class="features">
-    <li><strong>いろんなダウンロードに対応</strong><span>HTTP、BitTorrent、マグネットリンク、HLS、FTP、ed2k。リンクを貼るだけでタスクが作れます。</span></li>
-    <li><strong>同時ダウンロードを強化</strong><span>既定で最大50タスクまで同時に実行。1タスクあたりの接続数も増やしてあります。</span></li>
-    <li><strong>まともな日本語</strong><span>本家の機械翻訳まみれだった日本語を全面修正。設定画面も日本語で迷いません。</span></li>
-    <li><strong>Chrome拡張連携</strong><span>専用拡張がChromeのダウンロードを受け取ってTidespeedへ送ります。Cookieも引き継ぐので、ログインが必要なダウンロードでも大丈夫。</span></li>
-    <li><strong>本家Gopeedと共存</strong><span>アプリIDから実行ファイル名まで分けているので、本家と並べてインストールできます。</span></li>
-    <li><strong>拡張機能とAPI</strong><span>JS拡張、REST API、MCPサーバーに対応。AIエージェントからダウンロードを操作できます。</span></li>
-  </ul>
+  <section>
+    <h2>できること</h2>
+    <p class="section-lead">本家Gopeedの土台はそのままに、日本語と日常の使い勝手を中心に直しています。</p>
+    <div class="grid">
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg></div>
+        <h3>いろんなダウンロードに対応</h3>
+        <p>HTTP、BitTorrent、マグネットリンク、HLS、FTP、ed2k。リンクを貼るだけでタスクが作れます。</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg></div>
+        <h3>同時ダウンロードを強化</h3>
+        <p>既定で最大50タスクまで同時に実行。1タスクあたりの接続数も増やしてあります。</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9"/><path d="M8.5 3v2c0 4-2.5 7.5-5 9"/><path d="M6 8c1.5 3 4.5 5.5 8 6.5"/><path d="m13 21 4-9 4 9"/><path d="M14.5 17.5h5"/></svg></div>
+        <h3>まともな日本語</h3>
+        <p>本家の機械翻訳まみれだった日本語を全面修正。設定画面も日本語で迷いません。</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M20.5 7.5 16 10M3.5 7.5 8 10"/></svg></div>
+        <h3>Chrome拡張連携</h3>
+        <p>専用拡張がChromeのダウンロードを受け取ってTidespeedへ送ります。Cookieも引き継ぐので、ログインが必要なダウンロードでも大丈夫。</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg></div>
+        <h3>本家Gopeedと共存</h3>
+        <p>アプリIDから実行ファイル名まで分けているので、本家と並べてインストールできます。</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/></svg></div>
+        <h3>拡張機能とAPI</h3>
+        <p>JS拡張、REST API、MCPサーバーに対応。AIエージェントからダウンロードを操作できます。</p>
+      </div>
+    </div>
+  </section>
 
-  <h2>ダウンロード</h2>
-  <p>Windows版はインストーラーとポータブル版があります。macOS、Linux、Android、iOS、CLI、Web版も同じリポジトリからビルドできます。</p>
-  <div class="buttons">
-    <a class="btn btn-main" href="https://github.com/seasea1010/gopeed/releases">リリース一覧を開く</a>
-  </div>
+  <section>
+    <h2>ダウンロード</h2>
+    <p class="section-lead">Windows版はインストーラー（日本語が選べます）とポータブル版があります。macOS、Linux、Android、iOS、CLI、Web版も同じリポジトリからビルドできます。</p>
+    <a class="btn btn-deep" href="https://github.com/seasea1010/gopeed/releases">リリース一覧を開く</a>
+  </section>
 
-  <h2>Chrome拡張機能</h2>
-  <ol>
-    <li>Tidespeed本体を一度起動する（連携用の登録が自動で行われます）</li>
-    <li><code>chrome://extensions</code> を開き、「デベロッパーモード」をオンにする</li>
-    <li><a href="https://github.com/seasea1010/gopeed/raw/main/browser-extension/tidespeed-chrome-extension.crx">CRXファイル</a>をダウンロードして、ページへドラッグ＆ドロップする</li>
-  </ol>
-  <div class="note">
-    <p>拡張の通信先は同じPCのTidespeed本体だけです。データが外部サーバーへ送られることはありません。</p>
-  </div>
+  <section>
+    <h2>Chrome拡張機能</h2>
+    <p class="section-lead">ChromeのダウンロードをTidespeedへ送る専用拡張です。右クリックメニューやポップアップでのオン/オフもできます。</p>
+    <ol class="steps">
+      <li><span class="num">1</span><strong>Tidespeedを一度起動</strong><p>連携用の登録が自動で行われます。</p></li>
+      <li><span class="num">2</span><strong>デベロッパーモードをオン</strong><p><code>chrome://extensions</code> を開いて切り替えます。</p></li>
+      <li><span class="num">3</span><strong>CRXをドラッグ＆ドロップ</strong><p><a href="https://github.com/seasea1010/gopeed/raw/main/browser-extension/tidespeed-chrome-extension.crx">CRXファイル</a>をページへ落とすだけです。</p></li>
+    </ol>
+    <div class="note">
+      <p>拡張の通信先は同じPCのTidespeed本体だけです。データが外部サーバーへ送られることはありません。</p>
+    </div>
+  </section>
 
+  <section>
+    <h2>声を聞かせてください</h2>
+    <p class="section-lead">レビューと機能追加のお願いは、別々に受け付けています。どちらもGitHubのIssueとして届きます（GitHubアカウントが必要です）。</p>
+    <div class="forms">
+      <form id="review-form" class="feedback">
+        <h3>レビューを送る</h3>
+        <label>評価
+          <select id="review-rating" required>
+            <option value="5">5（とても良い）</option>
+            <option value="4">4（良い）</option>
+            <option value="3">3（ふつう）</option>
+            <option value="2">2（いまいち）</option>
+            <option value="1">1（悪い）</option>
+          </select>
+        </label>
+        <label>レビュー本文
+          <textarea id="review-body" rows="4" required placeholder="良かったところ、気になったところなど"></textarea>
+        </label>
+        <label class="check"><input type="checkbox" id="review-publish"> ホームページにレビューとして掲載してよい</label>
+        <button type="submit">レビューを送る</button>
+        <p class="hint">掲載してよいと書かれたレビューだけ、ホームページに載せます。</p>
+      </form>
+      <form id="request-form" class="feedback">
+        <h3>機能追加のお願い</h3>
+        <label>欲しい機能
+          <textarea id="request-body" rows="6" required placeholder="どんな場面で、どうなってほしいか"></textarea>
+        </label>
+        <button type="submit">機能追加をお願いする</button>
+        <p class="hint">レビューとは別に、機能の提案として届きます。</p>
+      </form>
+    </div>
+  </section>
 
-  <h2>レビューを送る</h2>
-  <p>使ってみた感想を送ってください。掲載してよいと書かれたレビューだけ、ホームページに載せます。</p>
-  <form id="review-form" class="feedback">
-    <label>評価
-      <select id="review-rating" required>
-        <option value="5">5（とても良い）</option>
-        <option value="4">4（良い）</option>
-        <option value="3">3（ふつう）</option>
-        <option value="2">2（いまいち）</option>
-        <option value="1">1（悪い）</option>
-      </select>
-    </label>
-    <label>レビュー本文
-      <textarea id="review-body" rows="4" required placeholder="良かったところ、気になったところなど"></textarea>
-    </label>
-    <label class="check"><input type="checkbox" id="review-publish"> ホームページにレビューとして掲載してよい</label>
-    <button type="submit">レビューを送る</button>
-    <p class="hint">送信先はGitHubのIssueです。GitHubアカウントが必要です。</p>
-  </form>
-
-  <h2>機能追加のお願い</h2>
-  <p>欲しい機能があれば、レビューとは別にこちらからどうぞ。</p>
-  <form id="request-form" class="feedback">
-    <label>欲しい機能
-      <textarea id="request-body" rows="4" required placeholder="どんな場面で、どうなってほしいか"></textarea>
-    </label>
-    <button type="submit">機能追加をお願いする</button>
-    <p class="hint">送信先はGitHubのIssueです。GitHubアカウントが必要です。</p>
-  </form>
-
-  <h2>原作について</h2>
-  <p>Tidespeedは <a href="https://github.com/GopeedLab/gopeed">Gopeed</a>（GopeedLab）のフォークで、GPL-3.0で公開しています。原作の開発者の皆さんに感謝します。Tidespeedの名前とアイコンはGPL-3.0の対象外です。</p>
+  <section>
+    <h2>原作について</h2>
+    <p class="section-lead">Tidespeedは <a href="https://github.com/GopeedLab/gopeed">Gopeed</a>（GopeedLab）のフォークで、GPL-3.0で公開しています。原作の開発者の皆さんに感謝します。Tidespeedの名前とアイコンはGPL-3.0の対象外です。使い方は <a href="https://github.com/seasea1010/gopeed/wiki">Wiki</a> にまとめています。</p>
+  </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <p>Tidespeed（コードネーム: seaspeed）— <a href="https://github.com/seasea1010/gopeed">github.com/seasea1010/gopeed</a></p>
+    <p>Tidespeed（コードネーム: seaspeed）</p>
+    <p><a href="https://github.com/seasea1010/gopeed">GitHub</a> ・ <a href="https://github.com/seasea1010/gopeed/wiki">Wiki</a> ・ <a href="https://github.com/seasea1010/gopeed/releases">リリース</a></p>
   </div>
 </footer>
 
