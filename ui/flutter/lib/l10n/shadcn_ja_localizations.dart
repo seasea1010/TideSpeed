@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 
@@ -17,9 +18,11 @@ class JaShadcnLocalizationsDelegate extends LocalizationsDelegate<shad.ShadcnLoc
   bool isSupported(Locale locale) => locale.languageCode == 'ja' || locale.languageCode == 'en';
 
   @override
-  Future<shad.ShadcnLocalizations> load(Locale locale) async {
-    final fallback = await shad.ShadcnLocalizations.delegate.load(const Locale('en'));
-    return JaShadcnLocalizations(fallback);
+  Future<shad.ShadcnLocalizations> load(Locale locale) {
+    // Synchronous on purpose, matching the upstream delegate: an async
+    // load delays the first frame of every page by one frame.
+    final fallback = shad.lookupShadcnLocalizations(const Locale('en'));
+    return SynchronousFuture<shad.ShadcnLocalizations>(JaShadcnLocalizations(fallback));
   }
 
   @override

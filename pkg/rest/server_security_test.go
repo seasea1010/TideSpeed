@@ -171,6 +171,12 @@ func TestOpenWithinRoot(t *testing.T) {
 	if err := os.Symlink(filepath.Join(root, "file.txt"), filepath.Join(root, "inside-link.txt")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
+	if err := os.Symlink("file.txt", filepath.Join(root, "relative-link.txt")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if err := os.Symlink(filepath.Join(root, "sub"), filepath.Join(root, "inside-dir-link")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
 
 	read := func(relPath string) (string, error) {
 		file, err := openWithinRoot(root, relPath)
@@ -190,6 +196,12 @@ func TestOpenWithinRoot(t *testing.T) {
 	}
 	if data, err := read("inside-link.txt"); err != nil || data != "inside" {
 		t.Fatalf("symlink staying inside root = %q, %v", data, err)
+	}
+	if data, err := read("relative-link.txt"); err != nil || data != "inside" {
+		t.Fatalf("relative symlink staying inside root = %q, %v", data, err)
+	}
+	if data, err := read("inside-dir-link/nested.txt"); err != nil || data != "nested" {
+		t.Fatalf("directory symlink staying inside root = %q, %v", data, err)
 	}
 	for _, relPath := range []string{
 		"escape.txt",            // symlink to a file outside the root

@@ -449,7 +449,8 @@ void main() {
       location: tester.getCenter(find.byKey(const ValueKey('primary-rail-tasks-item'))),
     );
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('タスク'), findsOneWidget);
+    // The rail tooltip and the section title both read タスク in Japanese.
+    expect(find.text('タスク'), findsNWidgets(2));
     await primaryRailGesture.removePointer();
     await tester.pumpAndSettle();
 
@@ -1314,6 +1315,9 @@ void main() {
         ProviderScope(
           overrides: [extensionsControllerProvider.overrideWith(FakeExtensionsController.new)],
           child: shad.ShadcnApp(
+            locale: const Locale('ja'),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.light(),
             materialTheme: AppTheme.materialLight(),
             home: const ExtensionsPage(),
@@ -1547,9 +1551,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('基本'), findsWidgets);
+    expect(find.text('基本設定'), findsWidgets);
     expect(find.text('ダウンロード'), findsOneWidget);
-    expect(find.text('詳細'), findsOneWidget);
+    expect(find.text('詳細設定'), findsOneWidget);
     expect(find.text('网络设置'), findsNothing);
     expect(
       tester.getSize(find.byKey(const ValueKey('secondary-navigation-pane'))).width,
@@ -1623,7 +1627,7 @@ void main() {
     expect(find.text('BitTorrent'), findsOneWidget);
     expect(find.text('ED2K'), findsOneWidget);
 
-    await tester.tap(find.text('詳細'));
+    await tester.tap(find.text('詳細設定'));
     await tester.pumpAndSettle();
     expect(find.text('ネットワーク'), findsOneWidget);
     expect(find.text('API'), findsOneWidget);
@@ -1684,7 +1688,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('BTタスクの作成後に.torrentファイルを削除する'), findsOneWidget);
 
-    await tester.tap(find.text('詳細'));
+    await tester.tap(find.text('詳細設定'));
     await tester.pumpAndSettle();
     expect(find.text('プロトコル'), findsNothing);
     expect(find.text('Unixソケット'), findsNothing);
@@ -2175,7 +2179,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('詳細'));
+    await tester.tap(find.text('詳細設定'));
     await tester.pumpAndSettle();
 
     String inputText(String key) => tester.widget<shad.TextField>(find.byKey(ValueKey(key))).controller!.text;
@@ -2219,7 +2223,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('詳細'));
+    await tester.tap(find.text('詳細設定'));
     await tester.pumpAndSettle();
     expect(find.text('実行状態'), findsOneWidget);
     expect(find.text('http://192.168.1.20:4321'), findsOneWidget);
@@ -2326,7 +2330,7 @@ void main() {
 
     tester.view.physicalSize = const Size(390, 900);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('詳細'));
+    await tester.tap(find.text('詳細設定'));
     await tester.pumpAndSettle();
     expect(find.text('Unixソケット'), findsNothing);
 
@@ -2355,7 +2359,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('詳細'));
+    await tester.tap(find.text('詳細設定'));
     await tester.pumpAndSettle();
 
     final mcpSwitch = find.byKey(const ValueKey('mcp-endpoint-switch'));
@@ -2366,10 +2370,12 @@ void main() {
     expect(tester.widget<shad.Switch>(mcpSwitch).value, isFalse);
     if (enableMcp) {
       await tester.ensureVisible(mcpSwitch);
+      await tester.pumpAndSettle();
       await tester.tap(mcpSwitch);
     }
     await tester.enterText(host, '');
     await tester.ensureVisible(startButton);
+    await tester.pumpAndSettle();
     await tester.tap(startButton);
     await tester.pumpAndSettle();
 
@@ -2382,6 +2388,7 @@ void main() {
     await tester.enterText(host, '127.0.0.1');
     await tester.enterText(port, '0');
     await tester.ensureVisible(startButton);
+    await tester.pumpAndSettle();
     await tester.tap(startButton);
     await tester.pump();
     expect(tester.widget<AppLoadingButton>(startButton).loading, isTrue);
@@ -2607,7 +2614,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('詳細'));
+    await tester.tap(find.text('詳細設定'));
     await tester.pumpAndSettle();
 
     final hostInput = find.byKey(const ValueKey('api-host-input'));
@@ -2847,7 +2854,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('詳細'));
+    await tester.tap(find.text('詳細設定'));
     await tester.pumpAndSettle();
 
     for (final key in const [ValueKey('add-webhook-button'), ValueKey('add-script-button')]) {
@@ -2859,7 +2866,7 @@ void main() {
 
     tester.view.physicalSize = const Size(390, 900);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('詳細'));
+    await tester.tap(find.text('詳細設定'));
     await tester.pumpAndSettle();
     for (final key in const [ValueKey('add-webhook-button'), ValueKey('add-script-button')]) {
       final button = find.byKey(key);
@@ -3148,7 +3155,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('基本'));
+    await tester.tap(find.text('基本設定'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('theme-mode-system')), findsOneWidget);
     expect(find.byKey(const ValueKey('theme-color-green')), findsOneWidget);
@@ -3160,9 +3167,10 @@ void main() {
     await tester.pumpAndSettle();
     final languagePopup = find.byType(shad.SelectPopup<String>);
     expect(languagePopup, findsOneWidget);
-    expect(tester.getSize(languagePopup).height, greaterThan(240));
-    final englishOption = find.ancestor(of: find.text('日本語'), matching: find.byType(shad.Button));
-    expect(tester.getSize(englishOption).height, greaterThanOrEqualTo(44));
+    // Japanese is the only supported language, so the popup holds a single option.
+    expect(tester.getSize(languagePopup).height, greaterThan(44));
+    final japaneseOption = find.ancestor(of: find.text('日本語'), matching: find.byType(shad.Button));
+    expect(tester.getSize(japaneseOption).height, greaterThanOrEqualTo(44));
     expect(tester.takeException(), isNull);
   });
 
@@ -3197,7 +3205,7 @@ void main() {
     expect(frameworkHandlesBack, isTrue);
     await tester.tap(find.text('設定'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('基本'));
+    await tester.tap(find.text('基本設定'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('theme-mode-system')), findsOneWidget);
 
@@ -3838,9 +3846,10 @@ void main() {
       tester.getRect(find.byKey(const ValueKey('resolve-tree-selection-stats'))).top,
       greaterThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('resolve-tree-filters'))).bottom),
     );
+    // The Japanese labels are short enough to stay on one row at this width.
     expect(
       tester.getRect(find.byKey(const ValueKey('resolve-tree-selected-size'))).top,
-      greaterThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('resolve-tree-selected-count'))).bottom),
+      tester.getRect(find.byKey(const ValueKey('resolve-tree-selected-count'))).top,
     );
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
@@ -5383,7 +5392,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('完了'), findsNothing);
+    expect(find.text('ダウンロード済み'), findsNothing);
     expect(find.text('アップロード済み'), findsOneWidget);
     expect(find.text('共有率'), findsOneWidget);
     expect(find.text('共有時間'), findsOneWidget);

@@ -43,7 +43,7 @@ void main() {
             );
             await tester.pumpAndSettle();
             final editable = tester.state<EditableTextState>(find.byType(EditableText)).renderEditable;
-            final hint = tester.renderObject<RenderBox>(find.text('搜索历史记录…'));
+            final hint = tester.renderObject<RenderBox>(find.text('履歴を検索…'));
             expect(editable.preferredLineHeight, lessThanOrEqualTo(editable.size.height));
             expect(hint.size.height, closeTo(editable.preferredLineHeight, 0.1));
             expect(hint.localToGlobal(Offset.zero).dy, closeTo(editable.localToGlobal(Offset.zero).dy, 0.1));

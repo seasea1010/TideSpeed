@@ -4,7 +4,6 @@
   "downloadProgressWindow": "ダウンロードの進捗ウィンドウ",
   "downloadProgressTitle": "ダウンロードの進捗",
   "downloadProgressWindowDescription": "ブラウザーから受け取ったダウンロードだけ、進捗ウィンドウを自動で開きます。閉じてもダウンロードは続きます。",
-  "@@locale": "ja",
   "label": "日本語",
   "error": "エラー",
   "tip": "ヒント",
@@ -59,6 +58,13 @@
   "autoTorrentDeleteAfterDownload": "BTタスクの作成後に.torrentファイルを削除する",
   "autoDeleteMissingFileTasks": "ファイルが見つからないタスクを自動で削除する",
   "items": "{count}件",
+  "@items": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subscribeTracker": "トラッカーを購読",
   "subscribeFail": "購読に失敗しました。ネットワークを確認するか、しばらくしてからもう一度お試しください",
   "update": "更新",
@@ -117,6 +123,13 @@
   "extensionInstallUrl": "インストールURL",
   "extensionInstallSuccess": "インストールしました",
   "extensionUpdateConfirm": "「{name}」を最新バージョンに更新しますか？",
+  "@extensionUpdateConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "extensionUpdateSuccess": "更新しました",
   "extensionDelete": "拡張機能を削除",
   "extensionAlreadyLatest": "すでに最新バージョンです",
@@ -187,6 +200,12 @@
   "checksumHash": "チェックサムのハッシュ",
   "checksumExpectedHint": "照合するハッシュ（任意）",
   "checksumInvalidLength": "{algorithm}のチェックサムの長さが正しくありません。{length}文字で入力してください",
+  "@checksumInvalidLength": {
+    "placeholders": {
+      "algorithm": {},
+      "length": {}
+    }
+  },
   "checksumInvalidHex": "チェックサムが正しくありません。16進数（0-9、a-f）で入力してください",
   "deleteAfterExtract": "展開後にアーカイブを削除する",
   "extracting": "展開中",
@@ -230,6 +249,16 @@
   "categoryExtensionsEmptyHint": "拡張子が未設定のカテゴリには、ファイルは自動で保存されません。",
   "categoryExtensionsRestoreDefaults": "既定の拡張子に戻す",
   "categoryExtensionTaken": "{extension}はすでに{category}で使われています",
+  "@categoryExtensionTaken": {
+    "placeholders": {
+      "extension": {
+        "type": "String"
+      },
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "builtInCategory": "組み込みカテゴリは削除できません",
   "selectCategory": "カテゴリを選択",
   "quickDirectories": "よく使うフォルダー",
@@ -247,6 +276,13 @@
   "updateUrlDialogHint": "新しいダウンロードURLを入力",
   "pendingUpdateFound": "URL更新待ちのタスクが見つかりました",
   "pendingUpdateConfirm": "タスク「{name}」はURLの更新を待っています。新しいURLで更新しますか？",
+  "@pendingUpdateConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "pendingUpdateYes": "タスクを更新",
   "pendingUpdateNo": "新しいタスクを作成",
   "ed2k": "ED2K",
@@ -268,6 +304,11 @@
   "appTitle": "Tidespeed ダウンロードマネージャー",
   "unsupportedWindowPayload": "対応していないウィンドウ要求です",
   "runtimeInitializationFailed": "Tidespeedのランタイムを初期化できませんでした。\n{error}",
+  "@runtimeInitializationFailed": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "save": "保存",
   "retry": "再試行",
   "close": "閉じる",
@@ -294,11 +335,53 @@
   "downloadDiskFull": "ディスクの空き容量が不足しています",
   "unknownSize": "サイズ不明",
   "secondsRemaining": "{count, plural, =1{残り1秒} other{残り{count}秒}}",
+  "@secondsRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "minutesRemaining": "{count, plural, =1{残り1分} other{残り{count}分}}",
+  "@minutesRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hoursRemaining": "{count, plural, =1{残り1時間} other{残り{count}時間}}",
+  "@hoursRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "secondsDuration": "{count, plural, =1{1秒} other{{count}秒}}",
+  "@secondsDuration": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "minutesDuration": "{count, plural, =1{1分} other{{count}分}}",
+  "@minutesDuration": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "hoursDuration": "{count, plural, =1{1時間} other{{count}時間}}",
+  "@hoursDuration": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "followSystem": "システムに従う",
   "basicSettings": "基本設定",
   "downloadSettings": "ダウンロード",
@@ -311,6 +394,11 @@
   "backgroundContinuedProcessingDescription": "iOSの継続処理とシステムのLive Activityを使って、位置情報を使わずにダウンロードを続けます",
   "backgroundContinuedProcessingUnsupported": "継続処理にはiOS 26以降が必要です",
   "currentVersion": "現在のバージョン {version}",
+  "@currentVersion": {
+    "placeholders": {
+      "version": {}
+    }
+  },
   "contributors": "貢献者",
   "viewContributors": "貢献者を見る",
   "maxRunningDescription": "同時にダウンロードできるタスクの最大数",
@@ -351,6 +439,11 @@
   "unableOpenExtensionDocs": "拡張機能の開発ガイドを開けませんでした",
   "removeExtensionTitle": "拡張機能をアンインストールしますか？",
   "removeExtensionConfirm": "「{name}」をアンインストールしますか？",
+  "@removeExtensionConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "uninstall": "アンインストール",
   "unableLoadExtensions": "拡張機能を読み込めませんでした",
   "unableLoadExtensionDetails": "拡張機能の詳細を読み込めませんでした",
@@ -363,8 +456,28 @@
   "noMatchingTasks": "条件に合うタスクが見つかりませんでした",
   "taskList": "タスク",
   "selectedCount": "{selected} / {total}件を選択中",
+  "@selectedCount": {
+    "placeholders": {
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "unableOpenPath": "{path} を開けませんでした",
+  "@unableOpenPath": {
+    "placeholders": {
+      "path": {}
+    }
+  },
   "unableLocatePath": "{path} が見つかりませんでした",
+  "@unableLocatePath": {
+    "placeholders": {
+      "path": {}
+    }
+  },
   "clearSelection": "選択を解除",
   "deselectTask": "選択を解除",
   "selectTask": "選択",
@@ -388,6 +501,11 @@
   "oneTrackerPerLine": "1行にトラッカーURLを1つ",
   "pasteDownloadLinks": "HTTP・HTTPS・MAGNETリンクを貼り付けるか、torrentファイルをここにドロップしてください",
   "unableReadTorrent": "torrentファイルを読み込めませんでした: {error}",
+  "@unableReadTorrent": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "torrentOnly": ".torrentファイルのみ対応しています",
   "torrentDataEmpty": "torrentファイルのデータが空です",
   "torrentPathUnavailable": "torrentファイルのパスにアクセスできません",
@@ -396,7 +514,21 @@
   "waitingToResolve": "解析待ち",
   "resolvingResource": "リソースを解析中",
   "resolvedFileCount": "{count, plural, =1{1件のファイルを解析しました} other{{count}件のファイルを解析しました}}",
+  "@resolvedFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "resolvedCategoryDirectory": "{path} に保存されます",
+  "@resolvedCategoryDirectory": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "resourceHasNoFiles": "このリソースには選択できるファイル一覧がありません",
   "noFiles": "ファイルがありません",
   "historyLinks": "履歴のリンク",
@@ -406,13 +538,51 @@
   "updateAndResume": "更新して再開",
   "httpHeaders": "HTTPヘッダー",
   "piece": "ピース {number}",
+  "@piece": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "pieceRange": "ピース {start}–{end}",
+  "@pieceRange": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      }
+    }
+  },
   "connectionStatus": "接続状態",
   "connectionCount": "{count, plural, =1{1接続} other{{count}接続}}",
+  "@connectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "retrying": "再試行中",
   "connectionFailed": "接続に失敗しました",
   "connectionFailedRetries": "{count}回再試行しましたが、接続に失敗しました",
+  "@connectionFailedRetries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "retryingCount": "再試行中 · {count}回目",
+  "@retryingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "pieceStatus": "ピースの状態",
   "peers": "ピア",
   "seeders": "シーダー",
@@ -422,9 +592,23 @@
   "shareRatio": "共有率",
   "shareDuration": "共有時間",
   "connectedPeers": "{count}ピアが接続中",
+  "@connectedPeers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "active": "アクティブ",
   "completedPieces": "完了したピース",
   "activePeers": "{count}ピアがアクティブ",
+  "@activePeers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "incomplete": "未完了",
   "address": "アドレス",
   "client": "クライアント",
@@ -438,6 +622,13 @@
   "noStatistics": "統計情報がありません",
   "noPeers": "接続がありません",
   "deleteTasksTitle": "{count, plural, =1{タスクを削除しますか？} other{{count}件のタスクを削除しますか？}}",
+  "@deleteTasksTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "keepFilesDescription": "Tidespeedからタスクの記録だけを削除します",
   "readingRuntimeStatus": "実行状態を読み込み中…",
   "apiConfigSaved": "API設定を保存しました",
@@ -455,18 +646,40 @@
   "serverRequired": "サーバーを入力してください",
   "portRangeError": "0〜65535の範囲でポートを入力してください",
   "portInUseValue": "ポート{port}はすでに使用中です",
+  "@portInUseValue": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
   "backgroundLocationPermissionRequired": "バックグラウンドダウンロードには、位置情報へのアクセスを「常に許可」にする必要があります",
   "scriptPath": "スクリプトのパス",
   "logDirectoryUnavailable": "ログフォルダーが初期化されていません",
   "unableOpenExternalLink": "外部リンクを開けませんでした",
   "neverUpdated": "未更新",
   "lastUpdated": "最終更新: {time}",
+  "@lastUpdated": {
+    "placeholders": {
+      "time": {}
+    }
+  },
   "unableLoadSettings": "設定を読み込めませんでした",
   "fieldRequired": "{field}を入力してください",
+  "@fieldRequired": {
+    "placeholders": {
+      "field": {}
+    }
+  },
   "addGithubMirror": "GitHubミラーを追加",
   "editGithubMirror": "GitHubミラーを編集",
   "confirmDeleteTitle": "削除しますか？",
   "confirmDeleteNamed": "「{name}」を削除しますか？",
+  "@confirmDeleteNamed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "categoryFieldsRequired": "カテゴリ名と保存先を入力してください",
   "addCategory": "カテゴリを追加",
   "editCategory": "カテゴリを編集",
@@ -491,7 +704,21 @@
   "webApiConfigReadOnlyHelp": "Web版ではAPI設定を変更できません。サーバーの起動オプションまたは設定ファイルを変更し、サービスを再起動して反映してください。",
   "mcpRequiresTcp": "エージェントの接続手順は、APIプロトコルがTCPのときに表示されます。",
   "emptyTaskCreateHint": "{action}をクリックしてダウンロードを開始",
+  "@emptyTaskCreateHint": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
   "emptyStateRetryHint": "{action}をクリックして再試行",
+  "@emptyStateRetryHint": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
   "addTrackerSubscription": "トラッカー購読を追加",
   "trackerSubscriptionUrl": "購読URL",
   "trackerSubscriptionFetchSuccess": "成功",
@@ -501,14 +728,18 @@
   "trackerSubscriptionNotUpdated": "未更新",
   "actions": "操作",
   "taskGroupDeleteImpact": "{taskCount}件のダウンロードと{fileCount}件のファイルが対象です。",
+  "@taskGroupDeleteImpact": {
+    "placeholders": {
+      "taskCount": {
+        "type": "int"
+      },
+      "fileCount": {
+        "type": "int"
+      }
+    }
+  },
   "runInBackground": "バックグラウンドで実行",
   "downloadBackgroundHint": "このウィンドウを閉じてもダウンロードは続きます。",
-  "browser": "ブラウザ",
-  "browserBack": "戻る",
-  "browserForward": "進む",
-  "browserReload": "再読み込み",
-  "browserAddressHint": "URLまたは検索語を入力",
-  "browserUnsupported": "この環境ではブラウザを使えません",
   "browser": "ブラウザ",
   "browserBack": "戻る",
   "browserForward": "進む",

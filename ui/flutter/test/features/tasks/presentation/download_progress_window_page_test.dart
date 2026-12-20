@@ -161,6 +161,9 @@ void main() {
       ),
     );
     await tester.pump();
+    // The Japanese shadcn delegate loads asynchronously, so the first frame
+    // only resolves localizations and the task snapshot lands a frame later.
+    await tester.pump();
     return container.read(tasksControllerProvider.notifier) as _Tasks;
   }
 

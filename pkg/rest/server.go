@@ -668,8 +668,14 @@ func openWithinRoot(rootDir, relPath string) (http.File, error) {
 	}
 	file, err := root.Open(filepath.FromSlash(cleaned))
 	if err != nil {
-		root.Close()
-		return nil, os.ErrNotExist
+		// os.OpenRoot also rejects an absolute symlink whose target is
+		// inside the root ("path escapes from parent"), so retry via the
+		// fully resolved location when that location stays inside.
+		file, err = openResolvedWithinRoot(root, rootDir, cleaned)
+		if err != nil {
+			root.Close()
+			return nil, os.ErrNotExist
+		}
 	}
 	info, err := file.Stat()
 	if err != nil || info.IsDir() || !info.Mode().IsRegular() {
@@ -678,6 +684,29 @@ func openWithinRoot(rootDir, relPath string) (http.File, error) {
 		return nil, os.ErrNotExist
 	}
 	return &rootFile{File: file, root: root}, nil
+}
+
+// openResolvedWithinRoot is the fallback for paths os.OpenRoot refuses
+// outright, notably an absolute symlink pointing back inside the root.
+// The target is fully resolved and must stay inside the resolved root;
+// the file is then opened through root by its root-relative resolved
+// path, so OpenRoot still enforces containment at open time: a component
+// swapped for a symlink to outside after the check is rejected, and one
+// swapped to somewhere else inside the root stays inside by definition.
+func openResolvedWithinRoot(root *os.Root, rootDir, cleaned string) (*os.File, error) {
+	resolvedRoot, err := filepath.EvalSymlinks(rootDir)
+	if err != nil {
+		return nil, err
+	}
+	resolvedTarget, err := filepath.EvalSymlinks(filepath.Join(rootDir, filepath.FromSlash(cleaned)))
+	if err != nil {
+		return nil, err
+	}
+	rel, err := filepath.Rel(resolvedRoot, resolvedTarget)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return nil, os.ErrNotExist
+	}
+	return root.Open(rel)
 }
 
 type rootFile struct {
