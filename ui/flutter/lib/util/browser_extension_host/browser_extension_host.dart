@@ -1,6 +1,6 @@
 import 'browser_extension_host_stub.dart' if (dart.library.io) 'entry/browser_extension_host_native.dart';
 
-enum Browser { chrome, edge, firefox }
+enum Browser { chrome }
 
 /// Install host binary for browser extension
 Future<void> installHost() => doInstallHost();

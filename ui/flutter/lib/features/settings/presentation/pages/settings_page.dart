@@ -367,6 +367,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               title: context.l10n.general,
               child: _SettingsGroup(
                 children: [
+                  SettingsItem(
+                    title: context.l10n.browserExtension,
+                    subtitle: context.l10n.browserExtensionDescription,
+                    child: _ExternalTextLink(
+                      key: const ValueKey('browser-extension-chrome'),
+                      label: 'GitHub',
+                      onPressed: () => unawaited(
+                        _openExternalUri(
+                          Uri.parse('https://github.com/seasea1010/gopeed/tree/main/browser-extension/chrome'),
+                        ),
+                      ),
+                    ),
+                  ),
                   if (Util.isWindows() || Util.isLinux())
                     SettingsItem(
                       title: context.l10n.launchAtStartup,

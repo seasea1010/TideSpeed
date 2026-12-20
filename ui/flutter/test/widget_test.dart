@@ -1572,10 +1572,8 @@ void main() {
     expect(find.byKey(const ValueKey('theme-color-green')), findsOneWidget);
     expect(find.byKey(const ValueKey('theme-color-purple')), findsOneWidget);
     expect(find.byKey(const ValueKey('settings-language-select')), findsOneWidget);
-    expect(find.text('Browser Extension'), findsNothing);
-    expect(find.byKey(const ValueKey('browser-extension-chrome')), findsNothing);
-    expect(find.byKey(const ValueKey('browser-extension-edge')), findsNothing);
-    expect(find.byKey(const ValueKey('browser-extension-firefox')), findsNothing);
+    expect(find.text('Chrome Extension'), findsOneWidget);
+    expect(find.byKey(const ValueKey('browser-extension-chrome')), findsOneWidget);
     expect(find.text('Version'), findsOneWidget);
     expect(find.text('Current version -'), findsOneWidget);
     expect(find.byKey(const ValueKey('check-app-update-button')), findsOneWidget);

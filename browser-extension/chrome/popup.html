@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Tidespeed</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: "Yu Gothic UI", "Meiryo", sans-serif;
+    width: 260px;
+    margin: 0;
+    padding: 14px 16px;
+    background: #ffffff;
+    color: #1a1a1c;
+    font-size: 13px;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #1b1b1e; color: #ececee; }
+    .row { border-color: #33333a; }
+    button { background: #26262b; color: #ececee; border-color: #3a3a42; }
+    button:hover { background: #2e2e35; }
+    #status { color: #a7a7b0; }
+  }
+  h1 { font-size: 15px; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+  h1 img { width: 22px; height: 22px; border-radius: 5px; }
+  #status { margin: 0 0 10px; color: #5c5c64; min-height: 1.2em; }
+  .row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 0; border-top: 1px solid #e3e3e8;
+  }
+  .row small { display: block; color: #8a8a93; margin-top: 2px; }
+  button {
+    width: 100%; margin-top: 12px; padding: 8px;
+    background: #f2f2f5; color: #1a1a1c;
+    border: 1px solid #d8d8de; border-radius: 8px;
+    font: inherit; cursor: pointer;
+  }
+  button:hover { background: #e9e9ee; }
+  input[type="checkbox"] { width: 16px; height: 16px; accent-color: #146b7d; }
+</style>
+</head>
+<body>
+  <h1><img src="icons/icon-48.png" alt="">Tidespeed</h1>
+  <p id="status">接続を確認しています…</p>
+  <label class="row">
+    <span>ダウンロードを受け取る<small>ChromeのダウンロードをTidespeedへ送ります</small></span>
+    <input type="checkbox" id="capture">
+  </label>
+  <label class="row">
+    <span>確認画面を出さない<small>すぐにダウンロードを開始します</small></span>
+    <input type="checkbox" id="silent">
+  </label>
+  <button id="open" type="button">Tidespeedを開く</button>
+  <script src="popup.js"></script>
+</body>
+</html>

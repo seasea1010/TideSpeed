@@ -158,7 +158,7 @@
   "password": "パスワード",
   "thanks": "謝辞",
   "thanksDesc": "Gopeedコミュニティの発展に貢献してくださったすべての方に感謝します！",
-  "browserExtension": "ブラウザー拡張機能",
+  "browserExtension": "Chrome拡張機能",
   "launchAtStartup": "PCの起動時に自動で開始する",
   "startupWindow": "起動時のウィンドウ",
   "startupWindowNormal": "ウィンドウを表示",
