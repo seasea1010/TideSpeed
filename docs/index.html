@@ -54,7 +54,7 @@
   .hero { text-align: center; padding-top: 44px; }
   .hero img.logo { width: 84px; height: 84px; border-radius: 18px; display: block; margin: 0 auto 18px; }
   .hero h1 { margin: 0; font-size: 48px; line-height: 1.15; letter-spacing: 0.01em; }
-  .hero p.lead { margin: 16px auto 0; color: var(--muted); font-size: 18px; max-width: 36em; }
+  .hero p.lead { margin: 16px auto 0; color: var(--muted); font-size: 18px; max-width: 36em; word-break: keep-all; overflow-wrap: anywhere; }
   .hero .buttons { justify-content: center; }
   .hero .btn-sub { color: var(--ink); border-color: var(--line); background: var(--card); }
   .hero-note { color: var(--muted); }
@@ -79,9 +79,9 @@
   }
   .mock-bar .dot { width: 10px; height: 10px; border-radius: 50%; background: #d5dee3; }
   .mock-bar .title { margin-left: 6px; font-weight: 700; color: #40525c; }
-  .mock-body { display: grid; grid-template-columns: 118px 1fr; }
+  .mock-body { display: grid; grid-template-columns: 132px 1fr; }
   .mock-side { padding: 16px 14px; border-right: 1px solid #e8eef1; color: #5c6b73; }
-  .mock-side div { padding: 5px 8px; border-radius: 6px; }
+  .mock-side div { padding: 5px 8px; border-radius: 6px; white-space: nowrap; }
   .mock-side .on { background: #e6f4f7; color: #0b2e3f; font-weight: 700; }
   .mock-main { padding: 16px 18px 4px; }
   .task { margin-bottom: 16px; }
@@ -160,7 +160,8 @@
   .faq p { margin: 10px 0 0; color: var(--muted); }
   .platforms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   @media (max-width: 680px) { .platforms { grid-template-columns: 1fr 1fr; } }
-  .platforms .card { text-align: center; }
+  .platforms .card { text-align: center; text-decoration: none; color: inherit; display: block; }
+  .platforms .card:hover { border-color: var(--cyan); }
   .platforms .card h3 { margin: 0 0 4px; }
   footer {
     margin-top: 8px; padding: 28px 0 44px;
@@ -273,12 +274,12 @@
     <h2>Tidespeedをダウンロード</h2>
     <p class="section-lead">使っているプラットフォームに合った版を選んでください。</p>
     <div class="platforms">
-      <div class="card"><h3>Windows</h3><p>インストーラー（日本語対応）<br>ポータブル版</p></div>
-      <div class="card"><h3>macOS</h3><p>DMG / ポータブル版</p></div>
-      <div class="card"><h3>Linux</h3><p>deb / rpm / AppImage</p></div>
-      <div class="card"><h3>Android</h3><p>APK</p></div>
-      <div class="card"><h3>iOS</h3><p>IPA（自己署名）</p></div>
-      <div class="card"><h3>CLI / Web</h3><p>コマンドライン・ブラウザ版</p></div>
+      <a class="card" href="https://github.com/seasea1010/gopeed/releases"><h3>Windows</h3><p>インストーラー（日本語対応）<br>ポータブル版</p></a>
+      <a class="card" href="https://github.com/seasea1010/gopeed/releases"><h3>macOS</h3><p>DMG / ポータブル版</p></a>
+      <a class="card" href="https://github.com/seasea1010/gopeed/releases"><h3>Linux</h3><p>deb / rpm / AppImage</p></a>
+      <a class="card" href="https://github.com/seasea1010/gopeed/releases"><h3>Android</h3><p>APK</p></a>
+      <a class="card" href="https://github.com/seasea1010/gopeed/releases"><h3>iOS</h3><p>IPA（自己署名）</p></a>
+      <a class="card" href="https://github.com/seasea1010/gopeed/releases"><h3>CLI / Web</h3><p>コマンドライン・ブラウザ版</p></a>
     </div>
     <p style="text-align:center; margin-top:24px;"><a class="btn btn-deep" href="https://github.com/seasea1010/gopeed/releases">リリース一覧を開く</a></p>
   </section>
