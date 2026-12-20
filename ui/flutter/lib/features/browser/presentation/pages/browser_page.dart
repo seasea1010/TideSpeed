@@ -7,6 +7,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../api/model/create_task.dart';
 import '../../../../api/model/request.dart';
@@ -23,12 +24,19 @@ import '../../../../shared/widgets/app_tooltip.dart';
 import '../../../home/presentation/widgets/primary_rail.dart';
 
 /// Whether the built-in browser can run on this platform.
-/// Windows (WebView2), macOS/iOS (WKWebView) and Android (WebView) are
-/// supported by flutter_inappwebview; Linux and Web are not.
+///
+/// Windows is intentionally excluded: the flutter_inappwebview Windows
+/// plugin crashes deterministically on some machines during webview
+/// creation (MSVCP140 access violation, upstream
+/// flutter-inappwebview#2752/#2840), so the fork strips its platform
+/// registration and the Windows webview runtime is disabled app-wide
+/// (see pubspec.yaml and WebViewRpcService.supported). Creating an
+/// InAppWebView on Windows therefore never initializes and leaves a
+/// blank, frozen page. Until upstream fixes the crash, Windows gets
+/// the unsupported fallback (external browser + URL task creation).
 bool get browserPageSupported =>
     !kIsWeb &&
-    (defaultTargetPlatform == TargetPlatform.windows ||
-        defaultTargetPlatform == TargetPlatform.macOS ||
+    (defaultTargetPlatform == TargetPlatform.macOS ||
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
 
@@ -50,18 +58,48 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   bool _canGoBack = false;
   bool _canGoForward = false;
   bool _handlingDownload = false;
+  bool _webViewCreated = false;
+  String? _webViewError;
+  int _webViewGeneration = 0;
+  Timer? _initWatchdog;
 
   @override
   void initState() {
     super.initState();
     _addressController.text = _lastUrl ?? _homeUrl;
     unawaited(_restoreLastUrl());
+    _armInitWatchdog();
   }
 
   @override
   void dispose() {
+    _initWatchdog?.cancel();
     _addressController.dispose();
     super.dispose();
+  }
+
+  /// If the platform webview never reports creation (missing runtime,
+  /// unregistered plugin, native hang), surface an error with retry
+  /// instead of leaving a blank page forever.
+  void _armInitWatchdog() {
+    _initWatchdog?.cancel();
+    if (!browserPageSupported) return;
+    _initWatchdog = Timer(const Duration(seconds: 10), () {
+      if (!mounted || _webViewCreated) return;
+      setState(() => _webViewError = 'timeout');
+      showAppToast(context, context.l10n.browserInitTimeout, type: AppToastType.error);
+    });
+  }
+
+  void _retryWebView() {
+    setState(() {
+      _webViewError = null;
+      _webViewCreated = false;
+      _controller = null;
+      _progress = 0;
+      _webViewGeneration++;
+    });
+    _armInitWatchdog();
   }
 
   Future<File> _lastUrlFile() async {
@@ -137,7 +175,26 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   Future<void> _navigate(String input) async {
     final url = _normalizeInput(input);
     _addressController.text = url;
-    await _controller?.loadUrl(urlRequest: URLRequest(url: WebUri(url)));
+    if (!browserPageSupported) {
+      await _openExternal(url);
+      return;
+    }
+    try {
+      await _controller?.loadUrl(urlRequest: URLRequest(url: WebUri(url)));
+    } catch (error) {
+      if (mounted) showAppToast(context, error.toString(), type: AppToastType.error);
+    }
+  }
+
+  Future<void> _openExternal(String url) async {
+    try {
+      final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        showAppToast(context, context.l10n.browserLoadError, type: AppToastType.error);
+      }
+    } catch (error) {
+      if (mounted) showAppToast(context, error.toString(), type: AppToastType.error);
+    }
   }
 
   Future<void> _refreshNavState() async {
@@ -308,14 +365,80 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   }
 
   Widget _buildUnsupported(BuildContext context, AppPalette palette) {
+    final isWindows = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
     return Center(
-      child: Text(context.l10n.browserUnsupported, style: TextStyle(color: palette.textMuted)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.language_rounded, size: 40, color: palette.textMuted),
+              const SizedBox(height: 16),
+              Text(
+                isWindows ? context.l10n.browserUnsupportedWindows : context.l10n.browserUnsupported,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: palette.textMuted, height: 1.5),
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                alignment: WrapAlignment.center,
+                children: [
+                  PrimaryButton(
+                    onPressed: () => unawaited(_openExternal(_normalizeInput(_addressController.text))),
+                    child: Text(context.l10n.browserOpenExternal),
+                  ),
+                  OutlineButton(
+                    onPressed: () => unawaited(_handleDownload(_normalizeInput(_addressController.text))),
+                    child: Text(context.l10n.browserCreateFromUrl),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWebViewError(BuildContext context, AppPalette palette) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.error_outline_rounded, size: 40, color: palette.textMuted),
+            const SizedBox(height: 16),
+            Text(context.l10n.browserInitTimeout, textAlign: TextAlign.center, style: TextStyle(color: palette.textMuted)),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              alignment: WrapAlignment.center,
+              children: [
+                PrimaryButton(onPressed: _retryWebView, child: Text(context.l10n.browserRetry)),
+                OutlineButton(
+                  onPressed: () => unawaited(_openExternal(_normalizeInput(_addressController.text))),
+                  child: Text(context.l10n.browserOpenExternal),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _buildWebView() {
+    if (_webViewError != null) {
+      return _buildWebViewError(context, AppPalette.of(context));
+    }
     return InAppWebView(
-      key: const ValueKey('tidespeed-browser-webview'),
+      key: ValueKey('tidespeed-browser-webview-$_webViewGeneration'),
       initialUrlRequest: URLRequest(url: WebUri(_lastUrl ?? _homeUrl)),
       initialSettings: InAppWebViewSettings(
         // Dedicated persistent profile: cookies and login state survive
@@ -325,7 +448,27 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
         useShouldOverrideUrlLoading: true,
         mediaPlaybackRequiresUserGesture: false,
       ),
-      onWebViewCreated: (controller) => _controller = controller,
+      onWebViewCreated: (controller) {
+        _controller = controller;
+        _webViewCreated = true;
+        _initWatchdog?.cancel();
+      },
+      onReceivedError: (controller, request, error) {
+        if (request.isForMainFrame != true || !mounted) return;
+        setState(() => _progress = 1);
+        showAppToast(
+          context,
+          '${context.l10n.browserLoadError}: ${error.description}',
+          type: AppToastType.error,
+        );
+      },
+      onReceivedHttpError: (controller, request, errorResponse) {
+        if (request.isForMainFrame != true || !mounted) return;
+        final status = errorResponse.statusCode;
+        if (status != null && status >= 400) {
+          showAppToast(context, '${context.l10n.browserLoadError} (HTTP $status)', type: AppToastType.error);
+        }
+      },
       onLoadStart: (controller, url) {
         if (url != null && mounted) {
           _addressController.text = url.toString();
