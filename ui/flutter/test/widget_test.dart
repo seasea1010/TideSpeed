@@ -1580,10 +1580,11 @@ void main() {
     expect(find.text('Check for Updates'), findsOneWidget);
     expect(find.text('Usage Analytics'), findsOneWidget);
     expect(find.text('Contributors'), findsOneWidget);
-    expect(find.byKey(const ValueKey('gopeed-homepage')), findsNothing);
+    expect(find.byKey(const ValueKey('tidespeed-homepage')), findsOneWidget);
     expect(find.byKey(const ValueKey('tidespeed-github')), findsOneWidget);
     expect(find.byKey(const ValueKey('tidespeed-contributors')), findsOneWidget);
     final aboutOrder = [
+      'Homepage',
       'GitHub',
       'Contributors',
       'Usage Analytics',
@@ -1592,6 +1593,7 @@ void main() {
     ].map((label) => tester.getTopLeft(find.text(label)).dy).toList();
     expect(aboutOrder, orderedEquals([...aboutOrder]..sort()));
     for (final (key, label) in [
+      ('tidespeed-homepage', 'tidespeed.pages.dev'),
       ('tidespeed-github', 'github.com/seasea1010/gopeed'),
       ('tidespeed-contributors', 'View contributors'),
     ]) {

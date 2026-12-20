@@ -1,5 +1,7 @@
 > **Tidespeed** (codename: seaspeed) is a fork of [Gopeed](https://github.com/GopeedLab/gopeed) by GopeedLab, with a cleaned-up Japanese UI, a refreshed theme, and stronger download defaults. The original Gopeed credit and GPL-3.0 license remain below. The Tidespeed name and icon are not covered by the GPL-3.0 license; please do not use them for other products or distributions without permission. Redistributions must preserve the attribution notice in [NOTICE.md](NOTICE.md).
 
+Homepage: https://tidespeed.pages.dev
+
 # [![](_docs/img/banner.svg)](https://github.com/seasea1010/gopeed)
 
 [![Test Status](https://github.com/seasea1010/gopeed/workflows/test/badge.svg)](https://github.com/seasea1010/gopeed/actions?query=workflow%3Atest)

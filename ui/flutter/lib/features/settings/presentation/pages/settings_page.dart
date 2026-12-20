@@ -443,6 +443,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               child: _SettingsGroup(
                 children: [
                   SettingsItem(
+                    title: context.l10n.homepage,
+                    child: _ExternalTextLink(
+                      key: const ValueKey('tidespeed-homepage'),
+                      label: 'tidespeed.pages.dev',
+                      onPressed: () => unawaited(_openExternalUri(Uri.parse('https://tidespeed.pages.dev'))),
+                    ),
+                  ),
+                  SettingsItem(
                     title: 'GitHub',
                     child: _ExternalTextLink(
                       key: const ValueKey('tidespeed-github'),
