@@ -37,7 +37,7 @@ class PrimaryRail extends StatelessWidget {
                     key: const ValueKey('primary-rail-home-button'),
                     density: ButtonDensity.icon,
                     onPressed: () => context.go('/'),
-                    child: const ExcludeSemantics(child: GopeedAppMark(key: ValueKey('primary-rail-app-mark'))),
+                    child: const ExcludeSemantics(child: TidespeedAppMark(key: ValueKey('primary-rail-app-mark'))),
                   ),
                 ),
               ),

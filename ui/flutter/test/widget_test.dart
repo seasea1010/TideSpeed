@@ -382,18 +382,21 @@ void main() {
           .behavior,
       HitTestBehavior.opaque,
     );
-    expect(find.byType(GopeedAppMark), findsOneWidget);
+    expect(find.byType(TidespeedAppMark), findsOneWidget);
     expect(find.byKey(const ValueKey('primary-rail-app-mark')), findsOneWidget);
     expect(tester.getSize(find.byKey(const ValueKey('primary-rail-app-mark'))), const Size.square(24));
-    expect(find.descendant(of: find.byType(GopeedAppMark), matching: find.byType(CustomPaint)), findsOneWidget);
-    expect(find.descendant(of: find.byType(GopeedAppMark), matching: find.byType(Image)), findsNothing);
+    // The mark is the Tidespeed app icon asset itself, not a drawn logo.
+    final markImage = tester.widget<Image>(
+      find.descendant(of: find.byType(TidespeedAppMark), matching: find.byType(Image)),
+    );
+    expect((markImage.image as AssetImage).assetName, 'assets/icon/icon_512.png');
     // The rail brand is the Tidespeed mark: its semantics label carries the
     // new name and no leftover Gopeed branding is rendered as text. The
     // rail wraps the mark in ExcludeSemantics (the button itself is
     // labelled "Tasks"), so read the label off the widget instead of the
     // semantics tree.
     final markSemantics = tester.widget<Semantics>(
-      find.descendant(of: find.byType(GopeedAppMark), matching: find.byType(Semantics)),
+      find.descendant(of: find.byType(TidespeedAppMark), matching: find.byType(Semantics)),
     );
     expect(markSemantics.properties.label, 'Tidespeed');
     expect(find.text('Gopeed'), findsNothing);

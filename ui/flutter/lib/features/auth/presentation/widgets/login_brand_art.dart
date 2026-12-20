@@ -86,7 +86,7 @@ class _TransferOrbit extends StatelessWidget {
                 BoxShadow(color: palette.brand.withValues(alpha: 0.18), blurRadius: compact ? 18 : 32, spreadRadius: 2),
               ],
             ),
-            child: GopeedAppMark(size: coreSize - (compact ? 14 : 22)),
+            child: TidespeedAppMark(size: coreSize - (compact ? 14 : 22)),
           ),
           PositionedDirectional(
             top: compact ? 5 : 16,
