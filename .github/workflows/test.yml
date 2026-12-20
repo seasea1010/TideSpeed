@@ -207,7 +207,7 @@ jobs:
             exit 1
           fi
 
-          if ! go test -tags webview -v -count=1 -timeout 600s ./internal/webview/rpcprovider/ -args -webview-rpc-network unix -webview-rpc-address "$SOCKET_PATH"; then
+          if ! go test -tags webview -v -count=1 -timeout 600s ./internal/webview/rpcprovider/ -args -webview-rpc-network unix -webview-rpc-address "$SOCKET_PATH" -webview-rpc-token "$(cat "${SOCKET_PATH%.sock}.token")"; then
             cat "$LOG_PATH"
             exit 1
           fi
