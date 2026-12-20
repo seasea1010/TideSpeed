@@ -41,12 +41,23 @@
   @media (prefers-color-scheme: dark) { a { color: var(--cyan); } }
   .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
 
-  header { background: var(--navy); color: #ffffff; padding: 64px 0 0; overflow: hidden; }
-  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
-  @media (max-width: 760px) { .hero { grid-template-columns: 1fr; } }
-  .hero img.logo { width: 84px; height: 84px; border-radius: 18px; display: block; margin-bottom: 18px; }
-  .hero h1 { margin: 0; font-size: 46px; line-height: 1.15; letter-spacing: 0.01em; }
-  .hero p.lead { margin: 14px 0 0; color: #c8dde6; font-size: 17px; max-width: 30em; }
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 0; gap: 16px; flex-wrap: wrap;
+  }
+  nav .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--ink); text-decoration: none; }
+  nav .brand img { width: 32px; height: 32px; border-radius: 8px; }
+  nav .links { display: flex; gap: 22px; flex-wrap: wrap; }
+  nav .links a { color: var(--muted); text-decoration: none; font-size: 15px; }
+  nav .links a:hover { color: var(--ink); }
+  header { background: var(--soft); border-bottom: 1px solid var(--line); padding: 0 0 56px; overflow: hidden; }
+  .hero { text-align: center; padding-top: 44px; }
+  .hero img.logo { width: 84px; height: 84px; border-radius: 18px; display: block; margin: 0 auto 18px; }
+  .hero h1 { margin: 0; font-size: 48px; line-height: 1.15; letter-spacing: 0.01em; }
+  .hero p.lead { margin: 16px auto 0; color: var(--muted); font-size: 18px; max-width: 36em; }
+  .hero .buttons { justify-content: center; }
+  .hero .btn-sub { color: var(--ink); border-color: var(--line); background: var(--card); }
+  .hero-note { color: var(--muted); }
   .buttons { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
   .btn {
     display: inline-block; padding: 11px 22px; border-radius: 8px;
@@ -58,9 +69,9 @@
   .hero-note { margin-top: 14px; color: #8fb2c1; font-size: 13px; }
 
   .mock {
-    background: #ffffff; color: #1a1a1c; border-radius: 14px 14px 0 0;
-    border: 1px solid #d8e2e7; border-bottom: 0; padding: 0 0 18px;
-    font-size: 13px; align-self: end;
+    background: #ffffff; color: #1a1a1c; border-radius: 14px;
+    border: 1px solid #d8e2e7; padding: 0 0 18px;
+    font-size: 13px; max-width: 760px; margin: 44px auto 0; text-align: left;
   }
   .mock-bar {
     display: flex; align-items: center; gap: 8px;
@@ -82,8 +93,8 @@
 
   main { padding: 56px 0 8px; }
   section { margin-bottom: 56px; }
-  h2 { font-size: 24px; margin: 0 0 8px; }
-  .section-lead { color: var(--muted); margin: 0 0 24px; max-width: 42em; }
+  h2 { font-size: 28px; margin: 0 0 8px; text-align: center; }
+  .section-lead { color: var(--muted); margin: 0 auto 28px; max-width: 42em; text-align: center; }
 
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 680px) { .grid { grid-template-columns: 1fr; } }
@@ -142,6 +153,15 @@
   }
   form.feedback .hint { margin: 0; color: var(--muted); font-size: 13px; }
 
+  .faq { max-width: 760px; margin: 0 auto; }
+  .faq details { border-top: 1px solid var(--line); padding: 16px 4px; }
+  .faq details:last-child { border-bottom: 1px solid var(--line); }
+  .faq summary { font-weight: 700; cursor: pointer; }
+  .faq p { margin: 10px 0 0; color: var(--muted); }
+  .platforms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 680px) { .platforms { grid-template-columns: 1fr 1fr; } }
+  .platforms .card { text-align: center; }
+  .platforms .card h3 { margin: 0 0 4px; }
   footer {
     margin-top: 8px; padding: 28px 0 44px;
     border-top: 1px solid var(--line); color: var(--muted); font-size: 14px;
@@ -152,7 +172,19 @@
 </head>
 <body>
 <header>
-  <div class="wrap hero">
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="#"><img src="icon.png" alt="">Tidespeed</a>
+      <div class="links">
+        <a href="#features">機能</a>
+        <a href="#extension">Chrome拡張</a>
+        <a href="#faq">よくある質問</a>
+        <a href="#download">ダウンロード</a>
+        <a href="https://github.com/seasea1010/gopeed/wiki">Wiki</a>
+        <a href="https://github.com/seasea1010/gopeed">GitHub</a>
+      </div>
+    </nav>
+    <div class="hero">
     <div>
       <img class="logo" src="icon.png" alt="Tidespeedのアイコン">
       <h1>Tidespeed</h1>
@@ -161,7 +193,7 @@
         <a class="btn btn-main" href="https://github.com/seasea1010/gopeed/releases">ダウンロード</a>
         <a class="btn btn-sub" href="https://github.com/seasea1010/gopeed">GitHub</a>
       </div>
-      <p class="hero-note">Windows / macOS / Linux / Android / iOS 対応・GPL-3.0</p>
+      <p class="hero-note">無料・オープンソース（GPL-3.0）・Windows / macOS / Linux / Android / iOS 対応</p>
     </div>
     <div class="mock" aria-hidden="true">
       <div class="mock-bar">
@@ -195,12 +227,13 @@
         </div>
       </div>
     </div>
+    </div>
   </div>
 </header>
 
 <main class="wrap">
-  <section>
-    <h2>できること</h2>
+  <section id="features">
+    <h2>なぜTidespeed？</h2>
     <p class="section-lead">本家Gopeedの土台はそのままに、日本語と日常の使い勝手を中心に直しています。</p>
     <div class="grid">
       <div class="card">
@@ -236,13 +269,21 @@
     </div>
   </section>
 
-  <section>
-    <h2>ダウンロード</h2>
-    <p class="section-lead">Windows版はインストーラー（日本語が選べます）とポータブル版があります。macOS、Linux、Android、iOS、CLI、Web版も同じリポジトリからビルドできます。</p>
-    <a class="btn btn-deep" href="https://github.com/seasea1010/gopeed/releases">リリース一覧を開く</a>
+  <section id="download">
+    <h2>Tidespeedをダウンロード</h2>
+    <p class="section-lead">使っているプラットフォームに合った版を選んでください。</p>
+    <div class="platforms">
+      <div class="card"><h3>Windows</h3><p>インストーラー（日本語対応）<br>ポータブル版</p></div>
+      <div class="card"><h3>macOS</h3><p>DMG / ポータブル版</p></div>
+      <div class="card"><h3>Linux</h3><p>deb / rpm / AppImage</p></div>
+      <div class="card"><h3>Android</h3><p>APK</p></div>
+      <div class="card"><h3>iOS</h3><p>IPA（自己署名）</p></div>
+      <div class="card"><h3>CLI / Web</h3><p>コマンドライン・ブラウザ版</p></div>
+    </div>
+    <p style="text-align:center; margin-top:24px;"><a class="btn btn-deep" href="https://github.com/seasea1010/gopeed/releases">リリース一覧を開く</a></p>
   </section>
 
-  <section>
+  <section id="extension">
     <h2>Chrome拡張機能</h2>
     <p class="section-lead">ChromeのダウンロードをTidespeedへ送る専用拡張です。右クリックメニューやポップアップでのオン/オフもできます。</p>
     <ol class="steps">
@@ -252,6 +293,20 @@
     </ol>
     <div class="note">
       <p>拡張の通信先は同じPCのTidespeed本体だけです。データが外部サーバーへ送られることはありません。</p>
+    </div>
+  </section>
+
+
+  <section id="faq">
+    <h2>よくある質問</h2>
+    <p class="section-lead">ダウンロードまわりでよく聞かれることです。</p>
+    <div class="faq">
+      <details><summary>対応しているプロトコルは？</summary><p>HTTP/HTTPS、FTP、HLS（m3u8）、BitTorrent、マグネットリンク、ed2kに対応しています。</p></details>
+      <details><summary>ブラウザのダウンロードを受け取れますか？</summary><p>はい。専用のChrome拡張を入れると、ChromeのダウンロードをTidespeedへ送れます。Cookieも引き継ぎます。</p></details>
+      <details><summary>本家Gopeedと一緒に使えますか？</summary><p>使えます。アプリID、実行ファイル名、URLスキーム（tidespeed://）まで分けているので共存できます。設定は引き継がれません。</p></details>
+      <details><summary>本家のブラウザ拡張は使えますか？</summary><p>使えません。Tidespeed専用のChrome拡張を使ってください。</p></details>
+      <details><summary>無料ですか？</summary><p>はい。GPL-3.0のオープンソースで、広告も有料機能もありません。</p></details>
+      <details><summary>遠隔で操作できますか？</summary><p>REST APIとMCPサーバーに対応しています。Web版ならブラウザからも操作できます。</p></details>
     </div>
   </section>
 
