@@ -8,7 +8,7 @@ import '../../../../shared/widgets/app_tooltip.dart';
 import '../../../../shared/widgets/gopeed_app_mark.dart';
 import '../../../../l10n/l10n.dart';
 
-enum RailSection { tasks, extensions, settings }
+enum RailSection { tasks, browser, extensions, settings }
 
 class PrimaryRail extends StatelessWidget {
   const PrimaryRail({super.key, this.activeSection = RailSection.tasks});
@@ -50,6 +50,14 @@ class PrimaryRail extends StatelessWidget {
             label: context.l10n.task,
             active: activeSection == RailSection.tasks,
             onTap: () => context.go('/'),
+          ),
+          const SizedBox(height: 28),
+          _RailItem(
+            key: const ValueKey('primary-rail-browser-item'),
+            icon: Icons.language_rounded,
+            label: context.l10n.browser,
+            active: activeSection == RailSection.browser,
+            onTap: () => context.go('/browser'),
           ),
           const SizedBox(height: 28),
           _RailItem(
@@ -99,6 +107,14 @@ class PrimaryBottomNavigation extends StatelessWidget {
                     label: context.l10n.task,
                     active: activeSection == RailSection.tasks,
                     onTap: () => context.go('/'),
+                  ),
+                ),
+                Expanded(
+                  child: _BottomNavItem(
+                    icon: Icons.language_rounded,
+                    label: context.l10n.browser,
+                    active: activeSection == RailSection.browser,
+                    onTap: () => context.go('/browser'),
                   ),
                 ),
                 Expanded(

@@ -501,5 +501,17 @@
   "actions": "操作",
   "taskGroupDeleteImpact": "{taskCount}件のダウンロードと{fileCount}件のファイルが対象です。",
   "runInBackground": "バックグラウンドで実行",
-  "downloadBackgroundHint": "このウィンドウを閉じてもダウンロードは続きます。"
+  "downloadBackgroundHint": "このウィンドウを閉じてもダウンロードは続きます。",
+  "browser": "ブラウザ",
+  "browserBack": "戻る",
+  "browserForward": "進む",
+  "browserReload": "再読み込み",
+  "browserAddressHint": "URLまたは検索語を入力",
+  "browserUnsupported": "この環境ではブラウザを使えません",
+  "browser": "ブラウザ",
+  "browserBack": "戻る",
+  "browserForward": "進む",
+  "browserReload": "再読み込み",
+  "browserAddressHint": "URLまたは検索語を入力",
+  "browserUnsupported": "この環境ではブラウザを使えません"
 }

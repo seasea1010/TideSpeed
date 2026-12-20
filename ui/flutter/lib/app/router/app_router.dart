@@ -12,6 +12,7 @@ import '../../features/extensions/application/extensions_controller.dart';
 import '../../features/auth/application/web_auth_controller.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
+import '../../features/browser/presentation/pages/browser_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../api/model/create_task.dart';
 import '../../core/window/app_window_chrome.dart';
@@ -75,6 +76,10 @@ class AppRouter {
     // Keep desktop and web sections as peers; native mobile retains home below them.
     final isMobile = _isMobile;
     final sectionRoutes = [
+      GoRoute(
+        path: isMobile ? 'browser' : '/browser',
+        builder: _runtimePage((context, state) => const BrowserPage()),
+      ),
       GoRoute(
         path: isMobile ? 'extensions' : '/extensions',
         builder: _runtimePage((context, state) => const ExtensionsPage()),
