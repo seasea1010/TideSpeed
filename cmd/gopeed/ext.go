@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"	"github.com/GopeedLab/gopeed/internal/logger"
-	"github.com/GopeedLab/gopeed/internal/webview/rpcprovider""
+	"github.com/GopeedLab/gopeed/internal/logger"
+	"github.com/GopeedLab/gopeed/internal/webview/rpcprovider"
 	"github.com/GopeedLab/gopeed/pkg/base"
 	"github.com/GopeedLab/gopeed/pkg/download"
 	enginewebview "github.com/GopeedLab/gopeed/pkg/download/engine/webview"

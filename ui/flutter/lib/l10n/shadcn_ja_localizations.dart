@@ -29,7 +29,7 @@ class JaShadcnLocalizationsDelegate extends LocalizationsDelegate<shad.ShadcnLoc
 const jaShadcnLocalizationsDelegate = JaShadcnLocalizationsDelegate();
 
 class JaShadcnLocalizations extends shad.ShadcnLocalizations {
-  JaShadcnLocalizations(this._fallback);
+  JaShadcnLocalizations(this._fallback) : super('ja');
 
   final shad.ShadcnLocalizations _fallback;
 
@@ -100,15 +100,12 @@ class JaShadcnLocalizations extends shad.ShadcnLocalizations {
 
   @override
   String get buttonCancel => 'キャンセル';
-  @override
   String get buttonClose => '閉じる';
   @override
   String get buttonNext => '次へ';
-  @override
   String get buttonOk => 'OK';
   @override
   String get buttonPrevious => '戻る';
-  @override
   String get buttonReset => 'リセット';
   @override
   String get buttonSave => '保存';
@@ -132,6 +129,8 @@ class JaShadcnLocalizations extends shad.ShadcnLocalizations {
   @override
   String get colorPickerTabRGB => 'RGB';
   @override
+  String get colorPickerTabHEX => 'HEX';
+  @override
   String get colorRed => '赤';
   @override
   String get colorSaturation => '彩度';
@@ -142,6 +141,12 @@ class JaShadcnLocalizations extends shad.ShadcnLocalizations {
   String get commandEmpty => '結果がありません';
   @override
   String get commandSearch => '検索...';
+  @override
+  String get commandMoveUp => '上へ移動';
+  @override
+  String get commandMoveDown => '下へ移動';
+  @override
+  String get commandActivate => '選択';
 
   @override
   String get dataTableColumns => '列';
@@ -156,13 +161,15 @@ class JaShadcnLocalizations extends shad.ShadcnLocalizations {
   @override
   String get datePickerSelectYear => '年を選択';
 
-  @override
   String get emptyCountryList => '国が見つかりません';
-  @override
   String get searchPlaceholderCountry => '国を検索...';
 
   @override
   String get formNotEmpty => '必須項目です';
+  @override
+  String get formPhoneNumberInvalid => '電話番号が正しくありません';
+  @override
+  String get formPhoneNumberEmpty => '電話番号を入力してください';
   @override
   String get formPasswordDigits => '数字を含めてください';
   @override
@@ -196,7 +203,6 @@ class JaShadcnLocalizations extends shad.ShadcnLocalizations {
   @override
   String formLessThanOrEqualTo(double value) => '${formatNumber(value)} 以下の値を入力してください';
 
-  @override
   String formatNumber(double value) {
     if (value == value.truncateToDouble()) return value.toInt().toString();
     return value.toString();
@@ -233,6 +239,8 @@ class JaShadcnLocalizations extends shad.ShadcnLocalizations {
   @override
   String get placeholderColorPicker => '色を選択';
   @override
+  String get placeholderDurationPicker => '期間を選択';
+  @override
   String get placeholderDatePicker => '日付を選択';
   @override
   String get placeholderTimePicker => '時刻を選択';
@@ -256,8 +264,23 @@ class JaShadcnLocalizations extends shad.ShadcnLocalizations {
   String get timePM => '午後';
   @override
   String get timeSecond => '秒';
-
   @override
+  String get timeDaysAbbreviation => 'DD';
+  @override
+  String get timeHoursAbbreviation => 'HH';
+  @override
+  String get timeMinutesAbbreviation => 'MM';
+  @override
+  String get timeSecondsAbbreviation => 'SS';
+  @override
+  String get durationDay => '日';
+  @override
+  String get durationHour => '時間';
+  @override
+  String get durationMinute => '分';
+  @override
+  String get durationSecond => '秒';
+
   String get toastSnippetCopied => 'コピーしました';
 
   /// Anything not translated above (date/time formatting, date part order,
