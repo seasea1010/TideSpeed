@@ -211,6 +211,11 @@ Future<void> login(LoginReq loginReq) {
   return _parse<void>(() => _request('api/web/login', method: 'POST', data: loginReq.toJson()), null);
 }
 
+/// Invalidates the web session server-side and clears the session cookie.
+Future<void> logout() {
+  return _parse<void>(() => _request('api/web/logout', method: 'POST'), null);
+}
+
 String join(String path) {
   initDefault();
   return _transport!.join(path);

@@ -36,6 +36,7 @@ import '../../../../util/log_util.dart';
 import '../../../../util/package_info.dart';
 import '../../../../util/scheme_register/scheme_register.dart';
 import '../../../../util/util.dart';
+import '../../../auth/presentation/widgets/web_logout_button.dart';
 import '../../../home/presentation/widgets/primary_rail.dart';
 import '../../application/settings_controller.dart';
 import '../widgets/app_update_dialog.dart';
@@ -915,6 +916,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               child: Icon(Icons.help_outline, size: 17, color: palette.textMuted),
                             ),
                           ),
+                        if (kIsWeb) const WebLogoutButton(),
                         AppLoadingButton(
                           key: const ValueKey('toggle-api-server-button'),
                           onPressed: canEditApiConfig && runtimeState != null ? _toggleApiServer : null,

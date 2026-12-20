@@ -15,9 +15,11 @@ enum WebLoginFailure { credentials, network }
 class WebAuthController extends ChangeNotifier {
   bool _loginRequired = false;
   bool _isLoggingIn = false;
+  bool _isLoggingOut = false;
 
   bool get loginRequired => _loginRequired;
   bool get isLoggingIn => _isLoggingIn;
+  bool get isLoggingOut => _isLoggingOut;
 
   void requireLogin() {
     if (_loginRequired) return;
@@ -38,6 +40,26 @@ class WebAuthController extends ChangeNotifier {
       return WebLoginFailure.credentials;
     } finally {
       _isLoggingIn = false;
+      notifyListeners();
+    }
+  }
+
+  /// Logs out of the web UI: asks the server to invalidate the session
+  /// (and clear the cookie), then drops the local authenticated state so
+  /// the router sends the user back to the login page. A failed request
+  /// must not trap the user in a logged-in UI, so local logout proceeds
+  /// either way; the server session then expires on its own.
+  Future<void> logout() async {
+    if (_isLoggingOut) return;
+    _isLoggingOut = true;
+    notifyListeners();
+    try {
+      await api.logout();
+    } catch (_) {
+      // Best effort only; local logout below still runs.
+    } finally {
+      _isLoggingOut = false;
+      _loginRequired = true;
       notifyListeners();
     }
   }

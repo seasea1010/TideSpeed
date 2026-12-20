@@ -202,6 +202,7 @@
   "httpHeaderName": "ヘッダー名",
   "httpHeaderValue": "ヘッダー値",
   "login": "ログイン",
+  "logout": "ログアウト",
   "username_required": "ユーザー名を入力してください",
   "password_required": "パスワードを入力してください",
   "login_success": "ログインしました",
