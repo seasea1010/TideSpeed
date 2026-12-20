@@ -248,7 +248,7 @@ jobs:
           #define MyAppName "Tidespeed"
           #define MyAppVersion "$env:VERSION"
           #define MyAppPublisher "seasea1010"
-          #define MyAppURL "https://github.com/seasea1010/gopeed"
+          #define MyAppURL "https://github.com/seasea1010/TideSpeed"
           #define MyAppExeName "tidespeed.exe"
 
           [Setup]
@@ -481,7 +481,7 @@ jobs:
           description: A high speed downloader that supports all platforms.
           group: Applications/Internet
           license: GPL-3.0
-          url: https://github.com/seasea1010/gopeed
+          url: https://github.com/seasea1010/TideSpeed
           vendor: seasea1010
           maintainer: seasea1010
           dependencies:
@@ -554,10 +554,10 @@ jobs:
           asset_path: ui/flutter/dist/*/*
           overwrite: true
   build-snap:
-    # Disabled on the seasea1010/gopeed fork by default (it publishes to the
+    # Disabled on the seasea1010/TideSpeed fork by default (it publishes to the
     # upstream Snap Store account). Set the repository variable
     # ENABLE_SNAP=true to run it here.
-    if: ${{ (github.event.inputs.platform == 'all' || github.event.inputs.platform == 'snap') && (github.repository != 'seasea1010/gopeed' || vars.ENABLE_SNAP == 'true') }}
+    if: ${{ (github.event.inputs.platform == 'all' || github.event.inputs.platform == 'snap') && (github.repository != 'seasea1010/TideSpeed' || vars.ENABLE_SNAP == 'true') }}
     runs-on: ubuntu-24.04
     needs: [get-release]
     permissions:
@@ -973,10 +973,10 @@ jobs:
           asset_path: dist/qnap/*
           overwrite: true
   build-docker:
-    # Disabled on the seasea1010/gopeed fork by default. Set the repository
+    # Disabled on the seasea1010/TideSpeed fork by default. Set the repository
     # variable ENABLE_DOCKER=true to run it; it pushes to
     # ghcr.io/seasea1010/tidespeed using the workflow token.
-    if: ${{ (github.event.inputs.platform == 'all' || github.event.inputs.platform == 'docker') && (github.repository != 'seasea1010/gopeed' || vars.ENABLE_DOCKER == 'true') }}
+    if: ${{ (github.event.inputs.platform == 'all' || github.event.inputs.platform == 'docker') && (github.repository != 'seasea1010/TideSpeed' || vars.ENABLE_DOCKER == 'true') }}
     runs-on: ubuntu-latest
     needs: [get-release]
     permissions:
