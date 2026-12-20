@@ -916,17 +916,13 @@ namespace TidespeedInstaller
                 Heading(page, "最新版がインストールされています", 6);
                 Body(page,
                     "Tidespeed " + Program.DisplayVersion +
-                    " はすでにインストールされています。
-" +
-                    "調子が悪いときは、同じバージョンを再インストールできます。
-" +
+                    " はすでにインストールされています。\n" +
+                    "調子が悪いときは、同じバージョンを再インストールできます。\n" +
                     "設定とダウンロード履歴はそのまま残ります。",
                     4, 44, PageWidth - 8);
                 AddInfoCard(page, "現在のインストール",
-                    "・ バージョン: " + ExistingVersionLabel() + "
-" +
-                    "・ インストール先: " + _installDir + "
-" +
+                    "・ バージョン: " + ExistingVersionLabel() + "\n" +
+                    "・ インストール先: " + _installDir + "\n" +
                     "・ ショートカットはそのまま使えます");
                 Button(page, "閉じる", false,
                     delegate { Close(); });
@@ -940,16 +936,13 @@ namespace TidespeedInstaller
             {
                 Heading(page, "Tidespeedを更新", 6);
                 Body(page,
-                    "新しいバージョンへ更新します。インストール先やショートカットは
-" +
+                    "新しいバージョンへ更新します。インストール先やショートカットは\n" +
                     "今のままです。設定とダウンロード履歴もそのまま残ります。",
                     4, 44, PageWidth - 8);
                 AddInfoCard(page, "更新内容",
                     "・ バージョン: " + ExistingVersionLabel() + "  →  " +
-                        Program.DisplayVersion + "
-" +
-                    "・ インストール先: " + _installDir + "（変更なし）
-" +
+                        Program.DisplayVersion + "\n" +
+                    "・ インストール先: " + _installDir + "（変更なし）\n" +
                     "・ ショートカットはそのまま使えます");
                 Button(page, "更新する", true,
                     delegate { StartUpdate(); });
@@ -960,15 +953,12 @@ namespace TidespeedInstaller
 
             Heading(page, "ようこそ", 6);
             Body(page,
-                "Tidespeed をこのPCにインストールします。
-" +
+                "Tidespeed をこのPCにインストールします。\n" +
                 "日本語UI、同時ダウンロード強化、Chrome拡張連携つきです。",
                 4, 44, PageWidth - 8);
             AddInfoCard(page, "インストール内容",
-                "・ アプリ本体（現在のユーザーのみ、管理者権限不要）
-" +
-                "・ スタートメニューとデスクトップのショートカット（次の画面で選択）
-" +
+                "・ アプリ本体（現在のユーザーのみ、管理者権限不要）\n" +
+                "・ スタートメニューとデスクトップのショートカット（次の画面で選択）\n" +
                 "・ アンインストーラーは「設定 → アプリ」から実行できます");
             Button(page, "次へ", true,
                 delegate { ShowPage(BuildLicensePage(), 1); });
@@ -1263,8 +1253,7 @@ namespace TidespeedInstaller
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "インストール先が不正です。
-" + ex.Message, "確認",
+                MessageBox.Show(this, "インストール先が不正です。\n" + ex.Message, "確認",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -1286,8 +1275,7 @@ namespace TidespeedInstaller
             if (IsAppRunning(dir))
             {
                 DialogResult result = MessageBox.Show(this,
-                    "Tidespeed が実行中です。" + verb + "のため閉じます。
-続行しますか？",
+                    "Tidespeed が実行中です。" + verb + "のため閉じます。\n続行しますか？",
                     "確認", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (result != DialogResult.Yes) return;
             }
