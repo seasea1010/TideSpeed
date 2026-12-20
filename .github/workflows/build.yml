@@ -192,6 +192,8 @@ jobs:
         env:
           VERSION: ${{ needs.get-release.outputs.version }}
           GOARCH: ${{ matrix.arch }}
+          LUMO_SIGN_PFX_BASE64: ${{ secrets.LUMO_SIGN_PFX_BASE64 }}
+          LUMO_SIGN_PASSWORD: ${{ secrets.LUMO_SIGN_PASSWORD }}
         run: |
           go build -tags nosqlite -ldflags="-w -s -X github.com/GopeedLab/gopeed/pkg/base.Version=$env:VERSION" -buildmode=c-shared -o ui/flutter/windows/libgopeed.dll github.com/GopeedLab/gopeed/bind/desktop
           go build -ldflags="-w -s" -o ui/flutter/assets/exec/host.exe github.com/GopeedLab/gopeed/cmd/host
@@ -233,6 +235,22 @@ jobs:
           cp $system\vcruntime140.dll $release
           cp $system\vcruntime140_1.dll $release
 
+          # Code signing with the owner's self-signed certificate (same one as Lumo).
+          # Secrets: LUMO_SIGN_PFX_BASE64 / LUMO_SIGN_PASSWORD. Skipped when unset.
+          function Sign-File($path) {
+              if ([string]::IsNullOrWhiteSpace($env:LUMO_SIGN_PFX_BASE64)) {
+                  Write-Host "::warning::Signing secret not set, skipping signing for $path"
+                  return
+              }
+              $pfx = Join-Path $env:RUNNER_TEMP "sign.pfx"
+              if (!(Test-Path $pfx)) {
+                  [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:LUMO_SIGN_PFX_BASE64))
+              }
+              $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+              & $signtool.FullName sign /f $pfx /p $env:LUMO_SIGN_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $path
+              if ($LASTEXITCODE -ne 0) { throw "signtool failed for $path" }
+          }
+          Sign-File (Join-Path $release "tidespeed.exe")
           New-Item -Path build\windows\Output -ItemType Directory
           Compress-Archive -Path "$release*" -DestinationPath "build\windows\Output\Tidespeed-$TAG-windows-${{ matrix.arch }}-portable.zip"
 
@@ -294,7 +312,9 @@ jobs:
           [Run]
           Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
           "@ > setup.iss
+          Sign-File ".\${{ matrix.arch == 'amd64' && 'x64' || 'arm64' }}\runner\Release\tidespeed.exe"
           iscc.exe setup.iss
+          Sign-File "Output\tidespeed.exe"
           mv "Output\tidespeed.exe" "Output\Tidespeed-$TAG-windows-${{ matrix.arch }}.exe"
           Compress-Archive -Path "Output\Tidespeed-$TAG-windows-${{ matrix.arch }}.exe" -DestinationPath "Output\Tidespeed-$TAG-windows-${{ matrix.arch }}.zip"
       - name: Upload
