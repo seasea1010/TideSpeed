@@ -24,16 +24,16 @@ void main() {
       await tester.tap(find.text('プレースホルダーを挿入'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('%year% — Current year'), findsOneWidget);
-      expect(find.text('%month% — Current month (01-12)'), findsOneWidget);
-      expect(find.text('%day% — Current day (01-31)'), findsOneWidget);
-      expect(find.text('%date% — Full date (YYYY-MM-DD)'), findsOneWidget);
-      expect(find.text('e.g. ${DateTime.now().year}'), findsOneWidget);
+      expect(find.text('%year% — 現在の年'), findsOneWidget);
+      expect(find.text('%month% — 現在の月（01-12）'), findsOneWidget);
+      expect(find.text('%day% — 現在の日（01-31）'), findsOneWidget);
+      expect(find.text('%date% — 日付（YYYY-MM-DD）'), findsOneWidget);
+      expect(find.text('例: ${DateTime.now().year}'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('path-placeholder-%year%')));
       await tester.pumpAndSettle();
       expect(controller.text, '/downloads/%year%');
       expect(controller.selection.baseOffset, controller.text.length);
-      expect(find.text('%year% — Current year'), findsNothing);
+      expect(find.text('%year% — 現在の年'), findsNothing);
       for (final variable in ['%month%', '%day%', '%date%']) {
         controller.text = '/downloads/';
         await tester.tap(find.text('プレースホルダーを挿入'));

@@ -405,7 +405,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('task-context-delete')));
     await settle(tester);
-    expect(find.text('Delete task?'), findsOneWidget);
+    expect(find.text('タスクを削除しますか？'), findsOneWidget);
     await tester.tap(find.byType(shad.DestructiveButton));
     await settle(tester);
     expect(app.controller.deleted, ['group']);
@@ -504,13 +504,13 @@ void main() {
     // A `0` after a label is not worth the width it takes from the label; a
     // real count still is.
     expect(find.text('失敗'), findsOneWidget);
-    expect(find.text('Failed 0'), findsNothing);
-    expect(find.text('Downloading 1'), findsOneWidget);
+    expect(find.text('失敗 0'), findsNothing);
+    expect(find.text('ダウンロード中 1'), findsOneWidget);
     expect(find.text('完了'), findsOneWidget);
 
     // The selected tab is fully on screen, not half scrolled out.
     Rect visibleRect(String label) => tester.getRect(find.text(label));
-    var selected = visibleRect('Downloading 1');
+    var selected = visibleRect('ダウンロード中 1');
     expect(selected.left, greaterThanOrEqualTo(0));
     expect(selected.right, lessThanOrEqualTo(390));
 

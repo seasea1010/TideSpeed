@@ -22,7 +22,7 @@ void main() {
           theme: AppTheme.light(),
           materialTheme: AppTheme.materialLight(),
           locale: const Locale('ja'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: AppComponentThemes(
             child: Center(
@@ -72,7 +72,7 @@ void main() {
       }
       final table = find.byKey(const ValueKey('tracker-subscriptions-table'));
       expect(find.descendant(of: table, matching: find.textContaining('2026-')), findsNothing);
-      expect(find.textContaining('Last updated: '), findsOneWidget);
+      expect(find.textContaining('最終更新: '), findsOneWidget);
       final updateRect = tester.getRect(find.byKey(const ValueKey('tracker-update-button')));
       final addRect = tester.getRect(find.byKey(const ValueKey('add-tracker-subscription')));
       final tableRect = tester.getRect(table);
@@ -110,7 +110,7 @@ void main() {
             theme: AppTheme.light(),
             materialTheme: AppTheme.materialLight(),
             locale: const Locale('ja'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Builder(
               builder: (context) => Localizations.override(
@@ -163,7 +163,7 @@ void main() {
           theme: AppTheme.light(),
           materialTheme: AppTheme.materialLight(),
           locale: const Locale('ja'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: AppComponentThemes(
             child: Center(

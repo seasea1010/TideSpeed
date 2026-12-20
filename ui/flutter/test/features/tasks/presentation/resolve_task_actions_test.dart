@@ -19,7 +19,7 @@ void main() {
         var cancelled = false;
         await tester.pumpWidget(
           shad.ShadcnApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.light(),
             materialTheme: AppTheme.materialLight(),

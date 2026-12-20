@@ -323,7 +323,7 @@ void main() {
       for (final filter in filters) {
         expect(typeFilterActive(tester, filter), isFalse);
       }
-      expect(find.text('${expectedFirst.length + 1} / 4 selected'), findsOneWidget);
+      expect(find.text('${expectedFirst.length + 1} / 4件を選択中'), findsOneWidget);
       final size = tester.widget<Text>(find.byKey(const ValueKey('resolve-tree-selected-size'))).data;
       expect(size, '${filters.length == 1 ? 50 : 70} B');
       await tester.tap(find.byKey(const ValueKey('resolve-create-button')));
@@ -365,7 +365,7 @@ void main() {
     expect(first.selected, {0});
     expect(second.selected, isEmpty);
     expect(typeFilterActive(tester, 'video'), isTrue);
-    expect(find.text('1 / 2 selected'), findsOneWidget);
+    expect(find.text('1 / 2件を選択中'), findsOneWidget);
     expect(tester.widget<AppLoadingButton>(find.byKey(const ValueKey('resolve-create-button'))).onPressed, isNotNull);
     await tester.tap(find.byKey(const ValueKey('resolve-cancel-button')));
     await tester.pumpAndSettle();

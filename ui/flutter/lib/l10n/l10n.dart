@@ -1,8 +1,19 @@
 import 'package:flutter/widgets.dart';
 
 import 'app_localizations.dart';
+import 'shadcn_ja_localizations.dart';
 
 export 'app_localizations.dart';
+export 'shadcn_ja_localizations.dart';
+
+/// All localization delegates for the app, including the Japanese shadcn
+/// delegate (the pinned shadcn_flutter only ships English). Use this
+/// everywhere instead of [AppLocalizations.localizationsDelegates] so the
+/// `ja` locale is supported by every delegate.
+const List<LocalizationsDelegate<dynamic>> appLocalizationsDelegates = <LocalizationsDelegate<dynamic>>[
+  jaShadcnLocalizationsDelegate,
+  ...AppLocalizations.localizationsDelegates,
+];
 
 extension AppLocalizationsContext on BuildContext {
   AppLocalizations get l10n =>

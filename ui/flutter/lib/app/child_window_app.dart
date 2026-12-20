@@ -75,7 +75,7 @@ class _ChildWindowAppState extends ConsumerState<ChildWindowApp> with WidgetsBin
       materialTheme: isLightTheme ? AppTheme.materialLight(themeColor) : AppTheme.materialDark(themeColor),
       themeMode: shadThemeMode,
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => AppUiScale(
         percent: appearance.uiScalePercent,

@@ -154,7 +154,7 @@ void main() {
           theme: dark ? AppTheme.dark() : AppTheme.light(),
           materialTheme: dark ? AppTheme.materialDark() : AppTheme.materialLight(),
           locale: const Locale('ja'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const DownloadProgressWindowPage(taskId: 'download'),
         ),
@@ -184,7 +184,7 @@ void main() {
     tasks.emit(TaskStatus.downloading);
     await tester.pump();
     expect(find.text('128 KB/s'), findsOneWidget);
-    expect(find.text('30 seconds remaining'), findsOneWidget);
+    expect(find.text('残り30秒'), findsOneWidget);
     expect([for (final label in labels) tester.getTopLeft(find.text(label))], initialPositions);
     tasks.emit(TaskStatus.completed);
     await tester.pump();
@@ -210,7 +210,7 @@ void main() {
         final speed = tester.element(find.text('128 KB/s'));
         expect(MediaQuery.textScalerOf(speed).scale(12), AppDesignTokens.desktopMenuFontSize);
         expect(find.text('1 MB / 4 MB'), findsOneWidget);
-        final remaining = find.text('30 seconds remaining');
+        final remaining = find.text('残り30秒');
         expect(remaining, findsOneWidget);
         final barTop = tester.getTopLeft(find.byType(TaskProgressBar)).dy;
         await tester.drag(
@@ -459,7 +459,7 @@ void main() {
           expect(tester.getRect(bar).bottom, lessThan(tester.getRect(details).top));
           expect(bounds.topLeft, compact.topLeft);
           expect(bounds.bottom, lessThanOrEqualTo(screenBottom));
-          expect(tester.getRect(find.text('30 seconds remaining')).bottom, lessThanOrEqualTo(fieldViewport.bottom));
+          expect(tester.getRect(find.text('残り30秒')).bottom, lessThanOrEqualTo(fieldViewport.bottom));
           tasks.emit(TaskStatus.downloading);
           await tester.pump();
           await tester.pump();

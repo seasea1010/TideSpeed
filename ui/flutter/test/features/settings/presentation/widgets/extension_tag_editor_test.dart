@@ -167,13 +167,13 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('field')), 'mp3, aaa');
     await tester.pump();
     expect(conflict, isTrue);
-    expect(find.text('aaa is already used by Music'), findsOneWidget);
+    expect(find.text('aaaはすでに音楽で使われています'), findsOneWidget);
 
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
     expect(_chipTexts(tester), ['zip', 'mp3']);
     expect(find.text('aaa'), findsOneWidget);
-    expect(find.text('aaa is already used by Music'), findsOneWidget);
+    expect(find.text('aaaはすでに音楽で使われています'), findsOneWidget);
     expect(conflict, isTrue);
 
     final state = tester.state<ExtensionTagEditorState>(find.byType(ExtensionTagEditor));
@@ -183,7 +183,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('field')), 'zzz');
     await tester.pump();
     expect(conflict, isFalse);
-    expect(find.text('aaa is already used by Music'), findsNothing);
+    expect(find.text('aaaはすでに音楽で使われています'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -202,7 +202,7 @@ void main() {
     await tester.pumpAndSettle();
     final zipIdle = _chipBorder(tester, 'zip');
     expect(_chipBorder(tester, 'aaa'), isNot(zipIdle));
-    expect(find.text('aaa is already used by Music'), findsOneWidget);
+    expect(find.text('aaaはすでに音楽で使われています'), findsOneWidget);
 
     final state = tester.state<ExtensionTagEditorState>(find.byType(ExtensionTagEditor));
     expect(state.flush(), ['zip']);
@@ -210,7 +210,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('extension-chip-remove-aaa')));
     await tester.pump();
     expect(_chipTexts(tester), ['zip']);
-    expect(find.text('aaa is already used by Music'), findsNothing);
+    expect(find.text('aaaはすでに音楽で使われています'), findsNothing);
     expect(conflict, isFalse);
     expect(tester.takeException(), isNull);
   });

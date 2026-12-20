@@ -97,7 +97,7 @@ class _GopeedAppState extends ConsumerState<GopeedApp> with WidgetsBindingObserv
       materialTheme: isLightTheme ? AppTheme.materialLight(themeColor) : AppTheme.materialDark(themeColor),
       themeMode: themeMode,
       locale: supportedLocaleFromConfig(runtime?.downloaderConfig.extra.locale ?? ''),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) {
         final content = AppComponentThemes(child: AppWindowFrame(child: child ?? const SizedBox.shrink()));

@@ -11,19 +11,21 @@ const _downloading = (label: 'ダウンロード中', count: 3);
 
 void main() {
   test('the padding is narrowed before a zero count is dropped', () {
-    // Labels only: 60 + 90 = 150; with a " 0" each: 190.
+    // Labels only: 20 + 20 = 40; with a " 0" each: 80.
     final items = [_failed, _completed];
     final wide = planMobileTabs(items: items, maxWidth: 400, measureText: _measure);
     expect(wide.horizontalPadding, 16);
     expect(wide.showZeroCounts, isTrue);
 
-    final narrow = planMobileTabs(items: items, maxWidth: 240, measureText: _measure);
-    // 16 px padding on each side no longer fits, 12 does, so the counts stay.
+    // With the counts the row needs 80 + 4 * padding: 144 at 16 px, 128 at
+    // 12 px, so 136 only fits once the padding narrows and the counts stay.
+    final narrow = planMobileTabs(items: items, maxWidth: 136, measureText: _measure);
     expect(narrow.horizontalPadding, 12);
     expect(narrow.showZeroCounts, isTrue);
 
-    final narrower = planMobileTabs(items: items, maxWidth: 200, measureText: _measure);
-    // Only now, with the smallest useful padding, do the zeros go.
+    // At 96 the counts no longer fit even at 8 px (80 + 32 = 112); dropping
+    // them needs 40 + 4 * padding, which first fits at 12 px (88).
+    final narrower = planMobileTabs(items: items, maxWidth: 96, measureText: _measure);
     expect(narrower.horizontalPadding, 12);
     expect(narrower.showZeroCounts, isFalse);
   });

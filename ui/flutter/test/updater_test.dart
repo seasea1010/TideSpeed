@@ -104,7 +104,7 @@ void main() {
     expect(find.text('下载更快'), findsNothing);
     expect(find.text('後で'), findsOneWidget);
     expect(find.text('更新'), findsOneWidget);
-    expect(find.text("What's New"), findsNothing);
+    expect(find.text('リリースノート'), findsNothing);
     final versionText = tester.widget<Text>(find.text('2.0.0-beta.1  →  2.0.0-beta.2'));
     expect(versionText.style?.decoration, TextDecoration.none);
     expect(versionText.style?.inherit, isFalse);

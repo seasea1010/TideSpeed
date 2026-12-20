@@ -20,7 +20,7 @@ void main() {
               shad.ShadcnApp(
                 theme: AppTheme.light(),
                 materialTheme: AppTheme.materialLight(),
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                localizationsDelegates: appLocalizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
                 home: AppComponentThemes(
                   child: Builder(

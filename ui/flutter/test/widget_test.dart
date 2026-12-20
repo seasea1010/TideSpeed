@@ -151,7 +151,7 @@ void main() {
         addTearDown(container.dispose);
         await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const GopeedApp()));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Completed 1'));
+        await tester.tap(find.text('完了 1'));
         await tester.pumpAndSettle();
         expect(find.text('done.zip'), findsOneWidget);
         final router = GoRouter.of(AppRouter.rootNavigatorKey.currentContext!);
@@ -354,9 +354,9 @@ void main() {
     expect(find.text('このリストにタスクはありません'), findsOneWidget);
     expect(find.text('タスクを追加'), findsNothing);
     expect(find.byKey(const ValueKey('task-empty-illustration')), findsOneWidget);
-    expect(find.text('Create a task or refresh the list.'), findsNothing);
+    expect(find.text('タスクを作成するか、リストを更新してください。'), findsNothing);
     expect(find.text('更新'), findsNothing);
-    expect(find.textContaining('ACTIVE CONNECTIONS'), findsNothing);
+    expect(find.textContaining('アクティブな接続'), findsNothing);
     expect(find.ancestor(of: find.text('タスクを作成'), matching: find.byType(AppPrimaryButton)), findsOneWidget);
     final taskActions = find.byKey(const ValueKey('tasks-top-action-buttons'));
     final taskSearch = find.byKey(const ValueKey('tasks-search-field-container'));
@@ -491,7 +491,7 @@ void main() {
     expect(find.text('このリストにタスクはありません'), findsOneWidget);
     expect(find.byKey(const ValueKey('task-empty-illustration')), findsOneWidget);
     expect(find.text('再試行'), findsNothing);
-    expect(find.text('Unable to load tasks'), findsNothing);
+    expect(find.text('タスクを読み込めませんでした'), findsNothing);
   });
 
   testWidgets('android root navigation requires a second back action to exit', (WidgetTester tester) async {
@@ -901,7 +901,7 @@ void main() {
       await tester.tap(entry);
       await tester.pumpAndSettle();
       expect(dialog, findsOneWidget);
-      expect(find.text('Update “Extension 0” to the latest version?'), findsOneWidget);
+      expect(find.text('「Extension 0」を最新バージョンに更新しますか？'), findsOneWidget);
       expect(controller.updateCalls, 0);
       await tester.tap(cancel);
       await tester.pumpAndSettle();
@@ -1342,7 +1342,7 @@ void main() {
       }
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.text('Paste'));
+      await tester.tap(find.text('貼り付け'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(input, findsOneWidget);
@@ -1438,21 +1438,21 @@ void main() {
     await tester.pumpWidget(const _ResponsiveMenuHarness());
     await tester.pumpAndSettle();
 
-    expect(find.text('SETTINGS'), findsOneWidget);
+    expect(find.text('設定'), findsOneWidget);
     expect(find.text('General content'), findsOneWidget);
 
     await _setTestSize(tester, const Size(390, 760));
     await tester.pumpWidget(const _ResponsiveMenuHarness());
     await tester.pumpAndSettle();
 
-    expect(find.text('SETTINGS'), findsOneWidget);
+    expect(find.text('設定'), findsOneWidget);
     expect(find.text('General content'), findsNothing);
 
     await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
 
     expect(find.text('Advanced content'), findsOneWidget);
-    expect(find.text('SETTINGS'), findsNothing);
+    expect(find.text('設定'), findsNothing);
   });
 
   testWidgets('responsive menu keeps the full desktop sidebar from 720 pixels', (WidgetTester tester) async {
@@ -1462,7 +1462,7 @@ void main() {
 
     final pane = find.byKey(const ValueKey('secondary-navigation-pane'));
     expect(tester.getSize(pane).width, AppDesignTokens.filterSidebarWidth);
-    expect(find.text('SETTINGS'), findsOneWidget);
+    expect(find.text('設定'), findsOneWidget);
     expect(find.text('全般'), findsOneWidget);
     expect(find.text('General content'), findsOneWidget);
   });
@@ -1575,7 +1575,7 @@ void main() {
     expect(find.text('Chrome拡張機能'), findsOneWidget);
     expect(find.byKey(const ValueKey('browser-extension-chrome')), findsOneWidget);
     expect(find.text('バージョン'), findsOneWidget);
-    expect(find.text('Current version -'), findsOneWidget);
+    expect(find.text('現在のバージョン -'), findsOneWidget);
     expect(find.byKey(const ValueKey('check-app-update-button')), findsOneWidget);
     expect(find.text('更新を確認'), findsOneWidget);
     expect(find.text('利用状況の送信'), findsOneWidget);
@@ -1687,7 +1687,7 @@ void main() {
     await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
     expect(find.text('プロトコル'), findsNothing);
-    expect(find.text('Unix Socket'), findsNothing);
+    expect(find.text('Unixソケット'), findsNothing);
     expect(find.text('ユーザー名'), findsNothing);
     await tester.tap(find.text('カスタムプロキシ'));
     await tester.pumpAndSettle();
@@ -1838,7 +1838,7 @@ void main() {
     expect(find.descendant(of: httpBlock, matching: maxRetries), findsOneWidget);
     expect(find.descendant(of: httpBlock, matching: find.text('接続ごとの最大再試行回数')), findsOneWidget);
     expect(
-      find.descendant(of: httpBlock, matching: find.textContaining('Each connection retries on its own.')),
+      find.descendant(of: httpBlock, matching: find.textContaining('接続ごとに個別に再試行します。')),
       findsOneWidget,
     );
     expect(tester.widget<AppTextField>(maxRetries).controller!.text, '10');
@@ -1895,7 +1895,7 @@ void main() {
     final directoryInput = find.byKey(const ValueKey('download-directory-input'));
     final directoryPicker = find.byKey(const ValueKey('download-directory-picker'));
     final standardInput = find.byKey(const ValueKey('http-user-agent-input'));
-    expect(find.text('Automatically save last task directory'), findsNothing);
+    expect(find.text('前回のタスクの保存先を自動で保存する'), findsNothing);
     expect(tester.getSize(directoryInput).height, tester.getSize(standardInput).height);
     final directoryField = tester.widget<shad.TextField>(directoryInput);
     final standardField = tester.widget<shad.TextField>(standardInput);
@@ -2301,7 +2301,7 @@ void main() {
     await tester.enterText(port, '0');
     await tester.pump(const Duration(seconds: 1));
     expect(runtimeController.savedStartConfig, isNull);
-    expect(find.text('Unsaved API changes'), findsNothing);
+    expect(find.text('未保存のAPI設定の変更'), findsNothing);
     expect(tester.widget<AppLoadingButton>(saveButton).onPressed, isNotNull);
 
     await tester.ensureVisible(saveButton);
@@ -2321,14 +2321,14 @@ void main() {
     expect(runtimeController.savedStartConfig?.address, '127.0.0.1:0');
     expect(runtimeController.savedStartConfig?.mcpEnable, isTrue);
     expect(tester.widget<AppLoadingButton>(saveButton).onPressed, isNull);
-    expect(find.text('Restart required'), findsNothing);
-    expect(find.text('Auto saved'), findsNothing);
+    expect(find.text('再起動が必要です'), findsNothing);
+    expect(find.text('自動保存済み'), findsNothing);
 
     tester.view.physicalSize = const Size(390, 900);
     await tester.pumpAndSettle();
     await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
-    expect(find.text('Unix Socket'), findsNothing);
+    expect(find.text('Unixソケット'), findsNothing);
 
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
@@ -2559,7 +2559,7 @@ void main() {
     );
     expect(find.byKey(const ValueKey('mcp-not-running-hint')), findsOneWidget);
     expect(find.text('MCPサービスが有効になっていません。有効にしてください'), findsOneWidget);
-    expect(find.text('Generic'), findsNothing);
+    expect(find.text('汎用'), findsNothing);
     expect(tester.getSize(find.byKey(const ValueKey('mcp-agent-snippet'))).height, 176);
     expect(find.byKey(const ValueKey('mcp-snippet-horizontal-scrollbar')), findsOneWidget);
     expect(find.byKey(const ValueKey('mcp-snippet-vertical-scrollbar')), findsOneWidget);
@@ -2901,7 +2901,7 @@ void main() {
     await tester.tap(find.text('プレースホルダーを挿入'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('%date% — Full date (YYYY-MM-DD)'), findsOneWidget);
+    expect(find.text('%date% — 日付（YYYY-MM-DD）'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('path-placeholder-%date%')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('保存'));
@@ -2950,7 +2950,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
-    expect(find.text('dat is already used by 资料'), findsOneWidget);
+    expect(find.text('datはすでに资料で使われています'), findsOneWidget);
     AppPrimaryButton saveButton() =>
         tester.widget<AppPrimaryButton>(find.ancestor(of: find.text('保存'), matching: find.byType(AppPrimaryButton)));
     expect(saveButton().onPressed, isNull);
@@ -2958,14 +2958,14 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('download-category-extensions-input')), 'mkv');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(find.text('dat is already used by 资料'), findsNothing);
+    expect(find.text('datはすでに资料で使われています'), findsNothing);
     expect(saveButton().onPressed, isNotNull);
 
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(find.text('影集'), findsOneWidget);
     expect(find.text('/tmp/shows'), findsOneWidget);
-    expect(find.text('dat is already used by 资料'), findsNothing);
+    expect(find.text('datはすでに资料で使われています'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -3065,7 +3065,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Current version -'), findsOneWidget);
+    expect(find.text('現在のバージョン -'), findsOneWidget);
     expect(find.textContaining('9.9.9'), findsNothing);
     expect(find.byKey(const ValueKey('app-update-available-indicator')), findsNothing);
     expect(find.text('更新'), findsOneWidget);
@@ -3204,7 +3204,13 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    expect(find.text('SETTINGS'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('secondary-navigation-pane')),
+        matching: find.text('設定'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('theme-mode-system')), findsNothing);
     expect(systemPopCalls, 0);
 
@@ -3603,7 +3609,7 @@ void main() {
 
     Widget appFor(Locale locale) {
       return shad.ShadcnApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light(),
         materialTheme: AppTheme.materialLight(),
@@ -3739,8 +3745,8 @@ void main() {
     final expandTop = tester.getRect(find.byKey(const ValueKey('resolve-tree-expand-top')));
     final expandBottom = tester.getRect(find.byKey(const ValueKey('resolve-tree-expand-bottom')));
     expect((expandTop.top + expandBottom.bottom) / 2, closeTo(headerCenterY, 0.01));
-    expect(find.text('Invert visible'), findsNothing);
-    expect(find.text('Clear'), findsNothing);
+    expect(find.text('表示中を反転'), findsNothing);
+    expect(find.text('クリア'), findsNothing);
     expect(find.byType(shad.TextField), findsNothing);
     expect(find.byKey(const ValueKey('resolve-tree-expand-toggle')), findsOneWidget);
     expect(find.byType(shad.OutlinedContainer), findsOneWidget);
@@ -4348,7 +4354,6 @@ void main() {
     await tester.pump();
 
     expect(find.text('完了'), findsOneWidget);
-    expect(find.text('COMPLETED'), findsNothing);
     expect(find.text('100 B'), findsOneWidget);
     expect(find.text('10 B/s'), findsOneWidget);
     final sizeRect = tester.getRect(find.text('100 B'));
@@ -4357,7 +4362,6 @@ void main() {
     expect(sizeRect.left, lessThan(speedRect.left));
     expect(speedRect.right, lessThan(statusRect.left));
     expect(find.byType(TaskProgressBar), findsNothing);
-    expect(find.text('完了'), findsNothing);
   });
 
   testWidgets('failed task icons occupy the footer status slot and reveal the reason on hover or touch', (tester) async {
@@ -4664,7 +4668,7 @@ void main() {
       id: 'details',
       name: 'details.zip',
       status: TaskStatus.completed,
-      remaining: '1 minute remaining',
+      remaining: '残り1分',
       downloadDuration: const Duration(hours: 1, minutes: 2, seconds: 3),
       createdAt: DateTime(2026, 8, 27, 12, 34, 56),
       doneAt: DateTime(2026, 8, 28, 1, 2, 3),
@@ -4733,7 +4737,7 @@ void main() {
     expect(find.text('統計'), findsOneWidget);
     expect(find.text('残り'), findsNothing);
     expect(find.text('ダウンロードにかかった時間'), findsOneWidget);
-    expect(find.text('2 hours'), findsOneWidget);
+    expect(find.text('2時間'), findsOneWidget);
     expect(find.text('100 B'), findsOneWidget);
     expect(find.text('50 B / 100 B'), findsNothing);
     expect(find.text('作成日時'), findsOneWidget);
@@ -4748,7 +4752,7 @@ void main() {
     expect(tester.getBottomLeft(find.text('完了日時')).dy, lessThan(tester.getTopLeft(infoDivider).dy));
     expect(tester.getBottomLeft(find.text('作成日時')).dy, lessThan(tester.getTopLeft(infoDivider).dy));
     expect(tester.getBottomLeft(infoDivider).dy, lessThan(tester.getTopLeft(find.text('ダウンロードリンク')).dy));
-    expect(find.text('1 minute remaining'), findsNothing);
+    expect(find.text('残り1分'), findsNothing);
     expect(find.text('完了'), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const ValueKey('task-details-drawer'))).width,
@@ -5224,12 +5228,12 @@ void main() {
     await tester.pump();
     expect(find.text('guide.pdf'), findsOneWidget);
     expect(find.byIcon(GopeedIcons.filePdf), findsOneWidget);
-    expect(find.text('1 items'), findsNothing);
+    expect(find.text('1件'), findsNothing);
     expect(find.byKey(const ValueKey('file-breadcrumb-/docs')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('file-breadcrumb-/')));
     await tester.pump();
-    expect(find.text('1 items'), findsOneWidget);
+    expect(find.text('1件'), findsOneWidget);
 
     await pumpManager(webActions: false, desktopActions: false);
     expect(find.byIcon(Icons.download_outlined), findsNothing);
@@ -5323,7 +5327,7 @@ void main() {
     expect(tester.getSize(piecePaint).height, lessThan(240));
     await tester.tapAt(tester.getTopLeft(piecePaint) + const Offset(5, 5));
     await tester.pump();
-    expect(find.textContaining('Pieces 1'), findsOneWidget);
+    expect(find.textContaining('ピース 1'), findsOneWidget);
   });
 
   testWidgets('large piece map fills complete rows at the default drawer width', (WidgetTester tester) async {
@@ -5383,7 +5387,7 @@ void main() {
     expect(find.text('アップロード済み'), findsOneWidget);
     expect(find.text('共有率'), findsOneWidget);
     expect(find.text('共有時間'), findsOneWidget);
-    expect(find.text('2 hours'), findsOneWidget);
+    expect(find.text('2時間'), findsOneWidget);
 
     final uploadRect = tester.getRect(find.text('アップロード済み'));
     final ratioRect = tester.getRect(find.text('共有率'));
@@ -5588,7 +5592,7 @@ void main() {
     expect(tester.widget<TaskProgressBar>(fourthProgress).value, 0.125);
     final retryIcon = find.byKey(const ValueKey('http-connection-status-1'));
     final retryTooltip = find.descendant(of: retryIcon, matching: find.byType(AppTooltip));
-    expect(tester.widget<AppTooltip>(retryTooltip).message, 'Retrying · 2 retries');
+    expect(tester.widget<AppTooltip>(retryTooltip).message, '再試行中 · 2回目');
     final failedIcon = find.byKey(const ValueKey('http-connection-status-3'));
     expect(find.descendant(of: failedIcon, matching: find.byType(AppTooltip)), findsOneWidget);
 
@@ -5597,7 +5601,7 @@ void main() {
     await mouse.moveTo(tester.getCenter(retryIcon));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Retrying · 2 retries'), findsOneWidget);
+    expect(find.text('再試行中 · 2回目'), findsOneWidget);
     await mouse.removePointer();
     expect(
       tester.getRect(firstProgress).left - tester.getRect(find.byKey(const ValueKey('http-connection-status-0'))).right,
@@ -5878,8 +5882,8 @@ void main() {
 
     await tester.tap(find.text('Open delete dialog'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete 2 tasks?'), findsOneWidget);
-    expect(find.text('Only remove the task record from Gopeed'), findsNothing);
+    expect(find.text('2件のタスクを削除しますか？'), findsOneWidget);
+    expect(find.text('Tidespeedからタスクの記録だけを削除します'), findsNothing);
     expect(find.byKey(const ValueKey('task-delete-dialog-icon')), findsOneWidget);
     expect(find.byKey(const ValueKey('task-delete-files-option')), findsOneWidget);
     final deleteFilesSwitch = find.byKey(const ValueKey('task-delete-files-switch'));
@@ -5917,7 +5921,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('URL更新待ちのタスクが見つかりました'), findsOneWidget);
     expect(
-      find.text('Task "archive.zip" is waiting for URL update. Do you want to update it with the new URL?'),
+      find.text('タスク「archive.zip」はURLの更新を待っています。新しいURLで更新しますか？'),
       findsOneWidget,
     );
     expect(find.text('キャンセル'), findsOneWidget);

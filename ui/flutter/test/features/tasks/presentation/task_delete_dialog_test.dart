@@ -35,7 +35,7 @@ void main() {
       );
       await tester.tap(find.text('Open delete dialog'));
       await tester.pumpAndSettle();
-      expect(find.text('Affects 65 downloads and 65 files.'), findsOneWidget);
+      expect(find.text('65件のダウンロードと65件のファイルが対象です。'), findsOneWidget);
       final dialogContext = tester.element(find.byType(shad.AlertDialog));
       final route = ModalRoute.of(dialogContext)!;
       expect(route.barrierColor, (dark ? AppPalette.dark : AppPalette.light).dialogBackdrop);

@@ -381,6 +381,22 @@ const kDefaultCategoryDirNames = <String, String>{
   'categoryImage': 'Image',
 };
 
+/// Japanese display names of the built-in categories, keyed by the i18n
+/// nameKey, matching `categoryMusic` and friends in app_ja.arb. A category
+/// the user pointed at a folder named after the category itself (音楽 and
+/// the like) directly under the download directory counts as still sitting
+/// at its default folder, so [rebaseSeededBuiltinCategoryPaths] moves it
+/// along and keeps that folder name instead of leaving it behind or
+/// renaming it to the seeded English name.
+const kJapaneseCategoryDirNames = <String, String>{
+  'categoryMusic': '音楽',
+  'categoryVideo': '動画',
+  'categoryDocument': 'ドキュメント',
+  'categoryProgram': 'プログラム',
+  'categoryArchive': 'アーカイブ',
+  'categoryImage': '画像',
+};
+
 /// Rebases built-in category paths that still live under [oldDir] onto
 /// [newDir] after the default download directory changed. Categories the
 /// user moved elsewhere, and user created categories, are left alone.
@@ -412,9 +428,11 @@ void rebaseBuiltinCategoryPaths(DownloaderConfig config, {required String oldDir
 /// Moves the built-in categories that still sit at their original default
 /// folder under [oldDir] to the same folder under [newDir]. Only the Android
 /// Settings switch between App storage and `Download/Tidespeed` uses this rule:
-/// it follows the folders the backend seeded, and leaves a category the user
-/// pointed somewhere else (nested ones included) and user created categories
-/// untouched.
+/// it follows the folders the backend seeded, plus a folder named after the
+/// category in Japanese (see [kJapaneseCategoryDirNames]) that the user
+/// pointed the category at, keeping that folder name as is. A category the
+/// user pointed somewhere else (nested ones included) and user created
+/// categories are left untouched.
 void rebaseSeededBuiltinCategoryPaths(DownloaderConfig config, {required String oldDir, required String newDir}) {
   if (oldDir.trim().isEmpty || newDir.trim().isEmpty) {
     return;
@@ -432,10 +450,15 @@ void rebaseSeededBuiltinCategoryPaths(DownloaderConfig config, {required String 
     if (dirName == null) {
       continue;
     }
-    if (!path.equals(_forwardSlash(category.path), path.join(from, dirName))) {
-      continue;
+    // Keep whichever default folder name the category actually uses, so a
+    // manually chosen 音楽 folder stays 音楽 under the new directory instead
+    // of being left behind or renamed to the seeded Music.
+    for (final candidate in [dirName, kJapaneseCategoryDirNames[category.nameKey]]) {
+      if (candidate != null && path.equals(_forwardSlash(category.path), path.join(from, candidate))) {
+        category.path = path.join(to, candidate);
+        break;
+      }
     }
-    category.path = path.join(to, dirName);
   }
 }
 

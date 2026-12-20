@@ -32,7 +32,7 @@ import 'package:gopeed/shared/theme/app_palette.dart';
 import 'package:gopeed/shared/theme/app_theme.dart';
 import 'package:gopeed/shared/widgets/app_loading_button.dart';
 import 'package:gopeed/shared/widgets/app_tooltip.dart';
-import 'package:gopeed/l10n/app_localizations.dart';
+import 'package:gopeed/l10n/l10n.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 
 void main() {
@@ -1075,7 +1075,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: shad.ShadcnApp.router(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light(),
           materialTheme: AppTheme.materialLight(),
@@ -1236,7 +1236,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: shad.ShadcnApp.router(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light(),
           materialTheme: AppTheme.materialLight(),
@@ -1287,7 +1287,7 @@ void main() {
       ProviderScope(
         overrides: [appCapabilitiesProvider.overrideWithValue(AppCapabilities(LocalCapabilityInvoker(registry)))],
         child: shad.ShadcnApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light(),
           materialTheme: AppTheme.materialLight(),
