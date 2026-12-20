@@ -100,6 +100,29 @@ jobs:
             exit 1
           fi
           echo "upload_url=$upload_url" >> "$GITHUB_OUTPUT"
+      # Ship the signed Chrome extension CRX with every release. The CRX is
+      # built and signed locally (the signing key never enters the repo);
+      # this step only uploads the committed file, replacing any older one.
+      - name: Upload Chrome extension CRX
+        if: ${{ !inputs.test }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          upload_url="${{ steps.get-release.outputs.upload_url }}"
+          base="${upload_url%%\{*}"
+          for name in tidespeed-chrome-extension.crx tidespeed-chrome-extension.zip; do
+            existing=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq "[.[] | select(.tag_name == \"v${{ steps.get-release.outputs.version }}\")][0].assets[]? | select(.name == \"$name\") | .id" | head -n1)
+            if [ -n "$existing" ]; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$existing"
+            fi
+            curl -fsSL -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary "@browser-extension/$name" \
+              "$base?name=$name" > /dev/null
+            echo "uploaded $name"
+          done
 
   build-windows:
     if: ${{ github.event.inputs.platform == 'all' || github.event.inputs.platform == 'windows' }}
