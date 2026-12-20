@@ -662,6 +662,8 @@ func (fm *FetcherManager) initClient(cfg *config) (*goed2k.Client, error) {
 	}
 
 	settings := goed2k.NewSettings()
+	settings.ClientName = "Tidespeed"
+	settings.ModName = "Tidespeed"
 	settings.ListenPort = cfg.ListenPort
 	settings.UDPPort = cfg.UDPPort
 	settings.EnableDHT = true
