@@ -1,0 +1,12 @@
+name: 機能追加のお願い
+description: Tidespeedに欲しい機能を提案する
+title: "[機能追加] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: body
+    attributes:
+      label: 欲しい機能
+      description: どんな場面で、どうなってほしいか
+    validations:
+      required: true

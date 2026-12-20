@@ -137,6 +137,37 @@
     <p>拡張の通信先は同じPCのTidespeed本体だけです。データが外部サーバーへ送られることはありません。</p>
   </div>
 
+
+  <h2>レビューを送る</h2>
+  <p>使ってみた感想を送ってください。掲載してよいと書かれたレビューだけ、ホームページに載せます。</p>
+  <form id="review-form" class="feedback">
+    <label>評価
+      <select id="review-rating" required>
+        <option value="5">5（とても良い）</option>
+        <option value="4">4（良い）</option>
+        <option value="3">3（ふつう）</option>
+        <option value="2">2（いまいち）</option>
+        <option value="1">1（悪い）</option>
+      </select>
+    </label>
+    <label>レビュー本文
+      <textarea id="review-body" rows="4" required placeholder="良かったところ、気になったところなど"></textarea>
+    </label>
+    <label class="check"><input type="checkbox" id="review-publish"> ホームページにレビューとして掲載してよい</label>
+    <button type="submit">レビューを送る</button>
+    <p class="hint">送信先はGitHubのIssueです。GitHubアカウントが必要です。</p>
+  </form>
+
+  <h2>機能追加のお願い</h2>
+  <p>欲しい機能があれば、レビューとは別にこちらからどうぞ。</p>
+  <form id="request-form" class="feedback">
+    <label>欲しい機能
+      <textarea id="request-body" rows="4" required placeholder="どんな場面で、どうなってほしいか"></textarea>
+    </label>
+    <button type="submit">機能追加をお願いする</button>
+    <p class="hint">送信先はGitHubのIssueです。GitHubアカウントが必要です。</p>
+  </form>
+
   <h2>原作について</h2>
   <p>Tidespeedは <a href="https://github.com/GopeedLab/gopeed">Gopeed</a>（GopeedLab）のフォークで、GPL-3.0で公開しています。原作の開発者の皆さんに感謝します。Tidespeedの名前とアイコンはGPL-3.0の対象外です。</p>
 </main>
@@ -146,5 +177,28 @@
     <p>Tidespeed（コードネーム: seaspeed）— <a href="https://github.com/seasea1010/gopeed">github.com/seasea1010/gopeed</a></p>
   </div>
 </footer>
+
+<script>
+  function openIssue(template, title, body) {
+    const url = 'https://github.com/seasea1010/gopeed/issues/new'
+      + '?template=' + encodeURIComponent(template)
+      + '&title=' + encodeURIComponent(title)
+      + '&body=' + encodeURIComponent(body);
+    window.open(url, '_blank', 'noopener');
+  }
+  document.getElementById('review-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const rating = document.getElementById('review-rating').value;
+    const body = document.getElementById('review-body').value.trim();
+    const publish = document.getElementById('review-publish').checked;
+    openIssue('review.yml', '[レビュー] 評価' + rating,
+      '評価: ' + rating + '\n\n' + body + '\n\n掲載可否: ' + (publish ? '掲載してよい' : '掲載しないでください'));
+  });
+  document.getElementById('request-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const body = document.getElementById('request-body').value.trim();
+    openIssue('feature-request.yml', '[機能追加] ', body);
+  });
+</script>
 </body>
 </html>

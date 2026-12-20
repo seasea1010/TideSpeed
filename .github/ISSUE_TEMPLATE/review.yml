@@ -1,0 +1,30 @@
+name: レビュー
+description: Tidespeedのレビュー・感想を送る
+title: "[レビュー] "
+labels: ["review"]
+body:
+  - type: dropdown
+    id: rating
+    attributes:
+      label: 評価
+      options:
+        - "5"
+        - "4"
+        - "3"
+        - "2"
+        - "1"
+    validations:
+      required: true
+  - type: textarea
+    id: body
+    attributes:
+      label: レビュー本文
+      description: 良かったところ、気になったところなど
+    validations:
+      required: true
+  - type: checkboxes
+    id: publish
+    attributes:
+      label: ホームページへの掲載
+      options:
+        - label: ホームページにレビューとして掲載してよい
