@@ -2,13 +2,13 @@
 
 Firstly, thank you for your interest in contributing to Tidespeed, a fork of Gopeed. This guide will
 help you better participate in the development of Tidespeed. The repository is
-[seasea1010/gopeed](https://github.com/seasea1010/gopeed).
+[seasea1010/TideSpeed](https://github.com/seasea1010/TideSpeed).
 
 ## Branch description
 
 This project only has one main branch, namely the `main` branch. If you want to participate in the
-development of Tidespeed, please fork this repository (seasea1010/gopeed) first, and then develop in
-your fork. After development is completed, submit a PR to seasea1010/gopeed to merge it into the
+development of Tidespeed, please fork this repository (seasea1010/TideSpeed) first, and then develop in
+your fork. After development is completed, submit a PR to seasea1010/TideSpeed to merge it into the
 `main` branch.
 
 ## Local development

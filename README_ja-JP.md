@@ -2,13 +2,13 @@
 
 ホームページ: https://tidespeed.pages.dev
 
-# [![](_docs/img/banner.svg)](https://github.com/seasea1010/gopeed)
+# [![](_docs/img/banner.svg)](https://github.com/seasea1010/TideSpeed)
 
-[![Test Status](https://github.com/seasea1010/gopeed/workflows/test/badge.svg)](https://github.com/seasea1010/gopeed/actions?query=workflow%3Atest)
-[![Release](https://img.shields.io/github/release/seasea1010/gopeed.svg)](https://github.com/seasea1010/gopeed/releases)
-[![Download](https://img.shields.io/github/downloads/seasea1010/gopeed/total.svg)](https://github.com/seasea1010/gopeed/releases)
+[![Test Status](https://github.com/seasea1010/TideSpeed/workflows/test/badge.svg)](https://github.com/seasea1010/TideSpeed/actions?query=workflow%3Atest)
+[![Release](https://img.shields.io/github/release/seasea1010/TideSpeed.svg)](https://github.com/seasea1010/TideSpeed/releases)
+[![Download](https://img.shields.io/github/downloads/seasea1010/TideSpeed/total.svg)](https://github.com/seasea1010/TideSpeed/releases)
 
-[ダウンロード](https://github.com/seasea1010/gopeed/releases)&nbsp;|&ensp;[English](/README.md)&nbsp;· [中文](/README_zh-CN.md)&nbsp;· **日本語**&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
+[ダウンロード](https://github.com/seasea1010/TideSpeed/releases)&nbsp;|&ensp;[English](/README.md)&nbsp;· [中文](/README_zh-CN.md)&nbsp;· **日本語**&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
 
 ## 🚀 はじめに
 
@@ -61,7 +61,7 @@ Tidespeed を AI Agent と連携すると、自然言語でダウンロードを
 
 ## ⬇️ インストール
 
-- [GitHub Releases](https://github.com/seasea1010/gopeed/releases)
+- [GitHub Releases](https://github.com/seasea1010/TideSpeed/releases)
 
 ### 🛠️ コマンドラインツール
 
@@ -90,7 +90,7 @@ Flutter アプリは `ui/flutter` にあります。Windows、macOS、Linux で�
 ### 📋 クローン
 
 ```bash
-git clone git@github.com:seasea1010/gopeed.git
+git clone git@github.com:seasea1010/TideSpeed.git
 ```
 
 ### 🤝 コントリビュート

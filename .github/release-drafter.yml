@@ -1,4 +1,4 @@
-# Tidespeed (seasea1010/gopeed fork) release draft configuration.
+# Tidespeed (seasea1010/TideSpeed fork) release draft configuration.
 # Schema follows release-drafter v5 (the version pinned in actions.lock).
 name-template: "Tidespeed $NEXT_PATCH_VERSION 🌊"
 tag-template: "v$NEXT_PATCH_VERSION"

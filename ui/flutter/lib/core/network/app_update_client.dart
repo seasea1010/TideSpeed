@@ -26,7 +26,7 @@ class AppUpdateClient {
           client ??
           Dio(BaseOptions(connectTimeout: const Duration(seconds: 10), receiveTimeout: const Duration(seconds: 30)));
 
-  static const releasesUrl = 'https://api.github.com/repos/seasea1010/gopeed/releases?per_page=10';
+  static const releasesUrl = 'https://api.github.com/repos/seasea1010/TideSpeed/releases?per_page=10';
   final Dio _client;
 
   Future<List<_Release>> _fetchGithubReleases() async {
@@ -64,7 +64,7 @@ class AppUpdateClient {
       changeLog: selected.body,
       assetSha256: Map.unmodifiable(selected.assetSha256),
       releaseUrl: selected.url.isEmpty
-          ? 'https://github.com/seasea1010/gopeed/releases/tag/${selected.tag}'
+          ? 'https://github.com/seasea1010/TideSpeed/releases/tag/${selected.tag}'
           : selected.url,
     );
   }

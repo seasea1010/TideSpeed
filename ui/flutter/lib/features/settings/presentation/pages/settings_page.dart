@@ -375,7 +375,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       label: 'CRX',
                       onPressed: () => unawaited(
                         _openExternalUri(
-                          Uri.parse('https://github.com/seasea1010/gopeed/raw/main/browser-extension/tidespeed-chrome-extension.crx'),
+                          Uri.parse('https://github.com/seasea1010/TideSpeed/raw/main/browser-extension/tidespeed-chrome-extension.crx'),
                         ),
                       ),
                     ),
@@ -454,8 +454,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     title: 'GitHub',
                     child: _ExternalTextLink(
                       key: const ValueKey('tidespeed-github'),
-                      label: 'github.com/seasea1010/gopeed',
-                      onPressed: () => unawaited(_openExternalUri(Uri.parse('https://github.com/seasea1010/gopeed'))),
+                      label: 'github.com/seasea1010/TideSpeed',
+                      onPressed: () => unawaited(_openExternalUri(Uri.parse('https://github.com/seasea1010/TideSpeed'))),
                     ),
                   ),
                   SettingsItem(

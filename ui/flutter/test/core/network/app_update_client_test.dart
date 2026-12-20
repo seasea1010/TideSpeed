@@ -34,7 +34,7 @@ void main() {
     final info = await updates.check('1.0.0');
     expect(info!.version, '2.0.0');
     expect(info.changeLog, 'notes');
-    expect(info.releaseUrl, 'https://github.com/seasea1010/gopeed/releases/tag/v2.0.0');
+    expect(info.releaseUrl, 'https://github.com/seasea1010/TideSpeed/releases/tag/v2.0.0');
     expect(adapter.requests.single.uri.toString(), AppUpdateClient.releasesUrl);
   });
 
@@ -94,7 +94,7 @@ void main() {
       adapter.reply = (_, _) async => _json(releases);
       expect(await updates.check('1.0.0'), isNull);
       expect(adapter.requests.single.uri.host, 'api.github.com');
-      expect(adapter.requests.single.uri.path, '/repos/seasea1010/gopeed/releases');
+      expect(adapter.requests.single.uri.path, '/repos/seasea1010/TideSpeed/releases');
     }
   });
 

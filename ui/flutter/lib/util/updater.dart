@@ -112,7 +112,7 @@ Future<void> updateApp(
     assetPath = path.join((await getTemporaryDirectory()).path, assetName);
     final urls = await service.getMirrorCandidates(
       'github',
-      'https://github.com/seasea1010/gopeed/releases/download/v${versionInfo.version}/$assetName',
+      'https://github.com/seasea1010/TideSpeed/releases/download/v${versionInfo.version}/$assetName',
     );
     await downloadFromCandidates(urls, assetPath, expectedSha256: expectedSha256, onReceiveProgress: onProgress);
   }

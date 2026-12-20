@@ -2,12 +2,12 @@
 
 まず最初に、Tidespeed（Gopeed のフォーク）への貢献に興味を持っていただきありがとうございます。このガイドは、
 あなたが Tidespeed の開発に参加するための手助けとなるでしょう。リポジトリは
-[seasea1010/gopeed](https://github.com/seasea1010/gopeed) です。
+[seasea1010/TideSpeed](https://github.com/seasea1010/TideSpeed) です。
 
 ## ブランチの説明
 
 このプロジェクトのメインブランチは `main` ブランチのみです。Tidespeed の開発に参加したい場合は、
-まずこのリポジトリ（seasea1010/gopeed）をフォークし、フォークしたリポジトリで開発を行ってください。
+まずこのリポジトリ（seasea1010/TideSpeed）をフォークし、フォークしたリポジトリで開発を行ってください。
 開発が完了したら、このリポジトリに PR を提出し、`main` ブランチにマージしてください。
 
 ## ローカル開発

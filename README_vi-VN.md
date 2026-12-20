@@ -1,12 +1,12 @@
 > **Tidespeed** (tên mã: seaspeed) là bản fork của [Gopeed](https://github.com/GopeedLab/gopeed) của GopeedLab, với giao diện tiếng Nhật được sửa toàn diện, chủ đề giao diện được làm mới và các giá trị mặc định khi tải xuống được tăng cường. Ghi công cho Gopeed gốc và giấy phép GPL-3.0 vẫn được giữ nguyên bên dưới. Tên và biểu tượng Tidespeed không thuộc phạm vi GPL-3.0; vui lòng không sử dụng cho sản phẩm hoặc bản phân phối khác khi chưa được phép. Khi phân phối lại, phải giữ thông báo ghi nguồn trong [NOTICE.md](NOTICE.md).
 
-# [![](_docs/img/banner.svg)](https://github.com/seasea1010/gopeed)
+# [![](_docs/img/banner.svg)](https://github.com/seasea1010/TideSpeed)
 
-[![Trạng thái kiểm tra](https://github.com/seasea1010/gopeed/workflows/test/badge.svg)](https://github.com/seasea1010/gopeed/actions?query=workflow%3Atest)
-[![Phiên bản](https://img.shields.io/github/release/seasea1010/gopeed.svg)](https://github.com/seasea1010/gopeed/releases)
-[![Tải về](https://img.shields.io/github/downloads/seasea1010/gopeed/total.svg)](https://github.com/seasea1010/gopeed/releases)
+[![Trạng thái kiểm tra](https://github.com/seasea1010/TideSpeed/workflows/test/badge.svg)](https://github.com/seasea1010/TideSpeed/actions?query=workflow%3Atest)
+[![Phiên bản](https://img.shields.io/github/release/seasea1010/TideSpeed.svg)](https://github.com/seasea1010/TideSpeed/releases)
+[![Tải về](https://img.shields.io/github/downloads/seasea1010/TideSpeed/total.svg)](https://github.com/seasea1010/TideSpeed/releases)
 
-[Tải&nbsp;xuống](https://github.com/seasea1010/gopeed/releases)&nbsp;|&ensp;[English](/README.md)&nbsp;· [中文](/README_zh-CN.md)&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· **Tiếng&nbsp;Việt**
+[Tải&nbsp;xuống](https://github.com/seasea1010/TideSpeed/releases)&nbsp;|&ensp;[English](/README.md)&nbsp;· [中文](/README_zh-CN.md)&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· **Tiếng&nbsp;Việt**
 
 ## 🚀 Giới thiệu
 
@@ -59,7 +59,7 @@ Sau khi cài đặt, dùng mã định danh vừa nhận để gọi `get_extens
 
 ## ⬇️ Tải về
 
-- [GitHub Releases](https://github.com/seasea1010/gopeed/releases)
+- [GitHub Releases](https://github.com/seasea1010/TideSpeed/releases)
 
 ### 🛠️ Công cụ dòng lệnh
 
@@ -88,7 +88,7 @@ Dùng `--proxy http://127.0.0.1:7890` để đặt proxy cho cả quá trình ph
 ### 📋 Sao chép kho mã nguồn
 
 ```bash
-git clone git@github.com:seasea1010/gopeed.git
+git clone git@github.com:seasea1010/TideSpeed.git
 ```
 
 ### 🤝 Đóng góp

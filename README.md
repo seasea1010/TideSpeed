@@ -2,13 +2,13 @@
 
 Homepage: https://tidespeed.pages.dev
 
-# [![](_docs/img/banner.svg)](https://github.com/seasea1010/gopeed)
+# [![](_docs/img/banner.svg)](https://github.com/seasea1010/TideSpeed)
 
-[![Test Status](https://github.com/seasea1010/gopeed/workflows/test/badge.svg)](https://github.com/seasea1010/gopeed/actions?query=workflow%3Atest)
-[![Release](https://img.shields.io/github/release/seasea1010/gopeed.svg)](https://github.com/seasea1010/gopeed/releases)
-[![Download](https://img.shields.io/github/downloads/seasea1010/gopeed/total.svg)](https://github.com/seasea1010/gopeed/releases)
+[![Test Status](https://github.com/seasea1010/TideSpeed/workflows/test/badge.svg)](https://github.com/seasea1010/TideSpeed/actions?query=workflow%3Atest)
+[![Release](https://img.shields.io/github/release/seasea1010/TideSpeed.svg)](https://github.com/seasea1010/TideSpeed/releases)
+[![Download](https://img.shields.io/github/downloads/seasea1010/TideSpeed/total.svg)](https://github.com/seasea1010/TideSpeed/releases)
 
-[Download](https://github.com/seasea1010/gopeed/releases)&nbsp;|&ensp;**English**&nbsp;· [中文](/README_zh-CN.md)&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
+[Download](https://github.com/seasea1010/TideSpeed/releases)&nbsp;|&ensp;**English**&nbsp;· [中文](/README_zh-CN.md)&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
 
 ## 🚀 Introduction
 
@@ -80,7 +80,7 @@ After installation, use the returned identity with `get_extension`. For a resolv
 
 ## ⬇️ Download
 
-- [GitHub Releases](https://github.com/seasea1010/gopeed/releases)
+- [GitHub Releases](https://github.com/seasea1010/TideSpeed/releases)
 
 ### 🛠️ Command-line tool
 
@@ -113,7 +113,7 @@ The Flutter app lives in `ui/flutter`. Windows, macOS, and Linux call the Go cor
 ### 📋 Clone
 
 ```bash
-git clone git@github.com:seasea1010/gopeed.git
+git clone git@github.com:seasea1010/TideSpeed.git
 ```
 
 ### 🤝 Contributing

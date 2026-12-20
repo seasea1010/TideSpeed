@@ -1,12 +1,12 @@
 > **Tidespeed**（代号：seaspeed）是 GopeedLab 的 [Gopeed](https://github.com/GopeedLab/gopeed) 的分支版本，全面修正了日语界面、刷新了主题，并强化了下载默认设置。原作 Gopeed 的致谢与 GPL-3.0 许可证保留如下。Tidespeed 的名称与图标不在 GPL-3.0 适用范围内，未经许可请勿用于其他产品或分发。重新分发时须保留 [NOTICE.md](NOTICE.md) 中的出处声明。
 
-# [![](_docs/img/banner.svg)](https://github.com/seasea1010/gopeed)
+# [![](_docs/img/banner.svg)](https://github.com/seasea1010/TideSpeed)
 
-[![Test Status](https://github.com/seasea1010/gopeed/workflows/test/badge.svg)](https://github.com/seasea1010/gopeed/actions?query=workflow%3Atest)
-[![Release](https://img.shields.io/github/release/seasea1010/gopeed.svg)](https://github.com/seasea1010/gopeed/releases)
-[![Download](https://img.shields.io/github/downloads/seasea1010/gopeed/total.svg)](https://github.com/seasea1010/gopeed/releases)
+[![Test Status](https://github.com/seasea1010/TideSpeed/workflows/test/badge.svg)](https://github.com/seasea1010/TideSpeed/actions?query=workflow%3Atest)
+[![Release](https://img.shields.io/github/release/seasea1010/TideSpeed.svg)](https://github.com/seasea1010/TideSpeed/releases)
+[![Download](https://img.shields.io/github/downloads/seasea1010/TideSpeed/total.svg)](https://github.com/seasea1010/TideSpeed/releases)
 
-[下载](https://github.com/seasea1010/gopeed/releases)&nbsp;|&ensp;[English](/README.md)&nbsp;· **中文**&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
+[下载](https://github.com/seasea1010/TideSpeed/releases)&nbsp;|&ensp;[English](/README.md)&nbsp;· **中文**&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
 
 ## 🚀 介绍
 
@@ -78,7 +78,7 @@ await fetch(`${baseUrl}/api/v1/tasks/batch`, {
 
 ## ⬇️ 下载
 
-- [GitHub Releases](https://github.com/seasea1010/gopeed/releases)
+- [GitHub Releases](https://github.com/seasea1010/TideSpeed/releases)
 
 ### 🛠️ 命令行工具
 
@@ -111,7 +111,7 @@ Flutter 应用位于 `ui/flutter`。Windows、macOS 和 Linux 通过 Dart FFI �
 ### 📋 克隆项目
 
 ```bash
-git clone git@github.com:seasea1010/gopeed.git
+git clone git@github.com:seasea1010/TideSpeed.git
 ```
 
 ### 🤝 贡献代码

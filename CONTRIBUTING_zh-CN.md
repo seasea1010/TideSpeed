@@ -1,11 +1,11 @@
 # Tidespeed 贡献指南
 
 首先感谢您对贡献代码感兴趣。Tidespeed 是 Gopeed 的一个 fork，这份指南将帮助您更好的参与到 Tidespeed 的开发中来。本仓库为
-[seasea1010/gopeed](https://github.com/seasea1010/gopeed)。
+[seasea1010/TideSpeed](https://github.com/seasea1010/TideSpeed)。
 
 ## 分支说明
 
-本项目只有一个主分支，即 `main` 分支，如果您想要参与到 Tidespeed 的开发中来，请先 fork 本仓库（seasea1010/gopeed），然后在您的 fork 中进行开发，开发完成后再向本仓库提交
+本项目只有一个主分支，即 `main` 分支，如果您想要参与到 Tidespeed 的开发中来，请先 fork 本仓库（seasea1010/TideSpeed），然后在您的 fork 中进行开发，开发完成后再向本仓库提交
 PR，合并到 `main` 分支。
 
 ## 本地开发

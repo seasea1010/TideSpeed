@@ -2,13 +2,13 @@
 
 Trước tiên, cảm ơn bạn đã quan tâm đến việc đóng góp cho Tidespeed, một bản fork của Gopeed. Hướng
 dẫn này sẽ giúp bạn tham gia phát triển Tidespeed một cách tốt hơn. Kho lưu trữ là
-[seasea1010/gopeed](https://github.com/seasea1010/gopeed).
+[seasea1010/TideSpeed](https://github.com/seasea1010/TideSpeed).
 
 ## Mô tả nhánh
 
 Dự án này chỉ có một nhánh chính duy nhất, đó là nhánh `main`. Nếu bạn muốn tham gia vào
-phát triển Tidespeed, hãy fork kho lưu trữ này (seasea1010/gopeed) trước, sau đó phát triển trong
-bản fork của bạn. Sau khi hoàn thành phát triển, gửi một PR đến seasea1010/gopeed để merge vào
+phát triển Tidespeed, hãy fork kho lưu trữ này (seasea1010/TideSpeed) trước, sau đó phát triển trong
+bản fork của bạn. Sau khi hoàn thành phát triển, gửi một PR đến seasea1010/TideSpeed để merge vào
 nhánh `main`.
 
 ## Phát triển cục bộ

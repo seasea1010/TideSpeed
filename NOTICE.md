@@ -1,7 +1,7 @@
 # Attribution notice
 
 Tidespeed is a fork of Gopeed (https://github.com/GopeedLab/gopeed) by
-GopeedLab, maintained at https://github.com/seasea1010/gopeed.
+GopeedLab, maintained at https://github.com/seasea1010/TideSpeed.
 
 Under section 7(b) of the GNU General Public License version 3, this
 attribution notice must be preserved in redistributions of this work,

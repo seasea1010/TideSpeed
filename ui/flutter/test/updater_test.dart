@@ -136,7 +136,7 @@ void main() {
                 versionInfo: const VersionInfo(
                   version: '2.0.0',
                   changeLog: '',
-                  releaseUrl: 'https://github.com/seasea1010/gopeed/releases/tag/v2.0.0',
+                  releaseUrl: 'https://github.com/seasea1010/TideSpeed/releases/tag/v2.0.0',
                 ),
                 onUpdate: (_, progress) async {
                   attempts++;

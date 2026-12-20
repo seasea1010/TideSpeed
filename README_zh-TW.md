@@ -1,12 +1,12 @@
 > **Tidespeed**（代號：seaspeed）是 GopeedLab 的 [Gopeed](https://github.com/GopeedLab/gopeed) 的分支版本，全面修正了日文介面、更新了主題，並強化了下載預設值。原作 Gopeed 的致謝與 GPL-3.0 授權保留如下。Tidespeed 的名稱與圖示不在 GPL-3.0 適用範圍內，未經許可請勿用於其他產品或散布。重新散布時須保留 [NOTICE.md](NOTICE.md) 中的出處聲明。
 
-# [![](_docs/img/banner.svg)](https://github.com/seasea1010/gopeed)
+# [![](_docs/img/banner.svg)](https://github.com/seasea1010/TideSpeed)
 
-[![Test Status](https://github.com/seasea1010/gopeed/workflows/test/badge.svg)](https://github.com/seasea1010/gopeed/actions?query=workflow%3Atest)
-[![Release](https://img.shields.io/github/release/seasea1010/gopeed.svg)](https://github.com/seasea1010/gopeed/releases)
-[![Download](https://img.shields.io/github/downloads/seasea1010/gopeed/total.svg)](https://github.com/seasea1010/gopeed/releases)
+[![Test Status](https://github.com/seasea1010/TideSpeed/workflows/test/badge.svg)](https://github.com/seasea1010/TideSpeed/actions?query=workflow%3Atest)
+[![Release](https://img.shields.io/github/release/seasea1010/TideSpeed.svg)](https://github.com/seasea1010/TideSpeed/releases)
+[![Download](https://img.shields.io/github/downloads/seasea1010/TideSpeed/total.svg)](https://github.com/seasea1010/TideSpeed/releases)
 
-[下載](https://github.com/seasea1010/gopeed/releases)&nbsp;|&ensp;[English](/README.md)&nbsp;· [中文](/README_zh-CN.md)&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· **正體中文**&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
+[下載](https://github.com/seasea1010/TideSpeed/releases)&nbsp;|&ensp;[English](/README.md)&nbsp;· [中文](/README_zh-CN.md)&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· **正體中文**&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
 
 ## 🚀 簡介
 
@@ -59,7 +59,7 @@
 
 ## ⬇️ 下載
 
-- [GitHub Releases](https://github.com/seasea1010/gopeed/releases)
+- [GitHub Releases](https://github.com/seasea1010/TideSpeed/releases)
 
 ### 🛠️ 命令列工具
 
@@ -88,7 +88,7 @@ Flutter 應用程式位於 `ui/flutter`。Windows、macOS 和 Linux 透過 Dart 
 ### 📋 克隆項目
 
 ```bash
-git clone git@github.com:seasea1010/gopeed.git
+git clone git@github.com:seasea1010/TideSpeed.git
 ```
 
 ### 🤝 協助開發

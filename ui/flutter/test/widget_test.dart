@@ -1594,7 +1594,7 @@ void main() {
     expect(aboutOrder, orderedEquals([...aboutOrder]..sort()));
     for (final (key, label) in [
       ('tidespeed-homepage', 'tidespeed.pages.dev'),
-      ('tidespeed-github', 'github.com/seasea1010/gopeed'),
+      ('tidespeed-github', 'github.com/seasea1010/TideSpeed'),
       ('tidespeed-contributors', 'View contributors'),
     ]) {
       final link = find.byKey(ValueKey(key));
