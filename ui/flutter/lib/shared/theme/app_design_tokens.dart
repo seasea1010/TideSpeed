@@ -15,9 +15,13 @@ class AppDesignTokens {
   static const double filterSidebarWidth = 192;
   static const double contentHeaderHeight = 48;
   static const double taskRowHeight = 72;
-  static const double controlRadius = 4;
+  static const double controlRadius = 8;
+  static const double cardRadius = 14;
+  static const double glassRadius = 18;
+  // Modest blur: floating surfaces only, never the whole screen.
+  static const double glassBlur = 14;
   static const double dialogActionMinWidth = 100;
-  static const double dialogBackdropBlur = 5;
+  static const double dialogBackdropBlur = 8;
   static const double checkboxSize = 18;
   static const double checkboxLabelGap = 10;
   static const double taskDetailsDrawerMinWidth = 440;

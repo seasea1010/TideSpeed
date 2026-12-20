@@ -218,6 +218,11 @@ class ExtraConfig {
   /// `AppUiScaleLevels.values`. 100 means the platform density.
   int uiScalePercent;
 
+  /// Liquid Glass surfaces (translucent blurred rail, menus, dialogs).
+  /// On by default; off restores the plain opaque look and is cheaper
+  /// on low-end GPUs.
+  bool liquidGlass;
+
   /// Font family applied to the whole UI. Empty means the system default
   /// (the platform Japanese-first fallback chain).
   String fontFamily;
@@ -246,6 +251,7 @@ class ExtraConfig {
   Map<String, String> bookmarks;
   List<String> createHistory;
   bool runAsMenubarApp;
+
   /// Null until the user picks one, see [resolveStartupWindowMode].
   @JsonKey(unknownEnumValue: StartupWindowMode.normal, includeIfNull: false)
   StartupWindowMode? startupWindowMode;
@@ -261,6 +267,7 @@ class ExtraConfig {
     this.themeMode = '',
     this.themeColor = 'green',
     this.uiScalePercent = 100,
+    this.liquidGlass = true,
     this.fontFamily = '',
     this.fontSource = '',
     this.fontFile = '',

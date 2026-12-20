@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/window/app_window_chrome.dart';
 import '../../../../shared/theme/app_design_tokens.dart';
 import '../../../../shared/theme/app_palette.dart';
+import '../../../../shared/widgets/app_glass.dart';
 import '../../../../shared/widgets/app_tooltip.dart';
 import '../../../../shared/widgets/gopeed_app_mark.dart';
 import '../../../../l10n/l10n.dart';
@@ -19,62 +20,66 @@ class PrimaryRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
 
-    return Container(
-      width: AppDesignTokens.railWidth,
+    return AppGlassSurface(
       color: palette.railBg,
-      padding: EdgeInsets.only(top: AppWindowChrome.reservesHeaderInset ? AppDesignTokens.windowHeaderHeight : 0),
-      child: Column(
-        children: [
-          SizedBox(
-            height: AppDesignTokens.contentHeaderHeight,
-            child: Center(
-              child: AppTooltip(
-                message: context.l10n.task,
-                child: Semantics(
-                  label: context.l10n.task,
-                  button: true,
-                  child: GhostButton(
-                    key: const ValueKey('primary-rail-home-button'),
-                    density: ButtonDensity.icon,
-                    onPressed: () => context.go('/'),
-                    child: const ExcludeSemantics(child: TidespeedAppMark(key: ValueKey('primary-rail-app-mark'))),
+      shadow: false,
+      border: Border(right: BorderSide(color: palette.border.withValues(alpha: 0.6))),
+      child: Container(
+        width: AppDesignTokens.railWidth,
+        padding: EdgeInsets.only(top: AppWindowChrome.reservesHeaderInset ? AppDesignTokens.windowHeaderHeight : 0),
+        child: Column(
+          children: [
+            SizedBox(
+              height: AppDesignTokens.contentHeaderHeight,
+              child: Center(
+                child: AppTooltip(
+                  message: context.l10n.task,
+                  child: Semantics(
+                    label: context.l10n.task,
+                    button: true,
+                    child: GhostButton(
+                      key: const ValueKey('primary-rail-home-button'),
+                      density: ButtonDensity.icon,
+                      onPressed: () => context.go('/'),
+                      child: const ExcludeSemantics(child: TidespeedAppMark(key: ValueKey('primary-rail-app-mark'))),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: AppDesignTokens.space8),
-          _RailItem(
-            key: const ValueKey('primary-rail-tasks-item'),
-            icon: Icons.download_rounded,
-            label: context.l10n.task,
-            active: activeSection == RailSection.tasks,
-            onTap: () => context.go('/'),
-          ),
-          const SizedBox(height: 28),
-          _RailItem(
-            key: const ValueKey('primary-rail-browser-item'),
-            icon: Icons.language_rounded,
-            label: context.l10n.browser,
-            active: activeSection == RailSection.browser,
-            onTap: () => context.go('/browser'),
-          ),
-          const SizedBox(height: 28),
-          _RailItem(
-            icon: Icons.extension_outlined,
-            label: context.l10n.extensions,
-            active: activeSection == RailSection.extensions,
-            onTap: () => context.go('/extensions'),
-          ),
-          const SizedBox(height: 28),
-          _RailItem(
-            icon: Icons.settings_outlined,
-            label: context.l10n.setting,
-            active: activeSection == RailSection.settings,
-            onTap: () => context.go('/settings'),
-          ),
-          const Spacer(),
-        ],
+            const SizedBox(height: AppDesignTokens.space8),
+            _RailItem(
+              key: const ValueKey('primary-rail-tasks-item'),
+              icon: Icons.download_rounded,
+              label: context.l10n.task,
+              active: activeSection == RailSection.tasks,
+              onTap: () => context.go('/'),
+            ),
+            const SizedBox(height: 28),
+            _RailItem(
+              key: const ValueKey('primary-rail-browser-item'),
+              icon: Icons.language_rounded,
+              label: context.l10n.browser,
+              active: activeSection == RailSection.browser,
+              onTap: () => context.go('/browser'),
+            ),
+            const SizedBox(height: 28),
+            _RailItem(
+              icon: Icons.extension_outlined,
+              label: context.l10n.extensions,
+              active: activeSection == RailSection.extensions,
+              onTap: () => context.go('/extensions'),
+            ),
+            const SizedBox(height: 28),
+            _RailItem(
+              icon: Icons.settings_outlined,
+              label: context.l10n.setting,
+              active: activeSection == RailSection.settings,
+              onTap: () => context.go('/settings'),
+            ),
+            const Spacer(),
+          ],
+        ),
       ),
     );
   }
@@ -88,11 +93,9 @@ class PrimaryBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.railBg,
-        border: Border(top: BorderSide(color: palette.border)),
-      ),
+    return AppGlassSurface(
+      color: palette.railBg,
+      border: Border(top: BorderSide(color: palette.border.withValues(alpha: 0.6))),
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -170,12 +173,24 @@ class _RailItem extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: Container(
                       key: const ValueKey('primary-rail-active-indicator'),
-                      width: 2,
+                      width: 3,
                       height: 24,
-                      color: palette.textPrimary,
+                      decoration: BoxDecoration(color: palette.brand, borderRadius: BorderRadius.circular(999)),
                     ),
                   ),
-                Center(child: Icon(icon, size: 18, color: active ? palette.textPrimary : palette.textMuted)),
+                Center(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    width: 40,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: active ? palette.itemActiveBg : const Color(0x00000000),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Icon(icon, size: 18, color: active ? palette.textPrimary : palette.textMuted),
+                  ),
+                ),
               ],
             ),
           ),
@@ -206,7 +221,16 @@ class _BottomNavItem extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 19, color: active ? palette.textPrimary : palette.textMuted),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                decoration: BoxDecoration(
+                  color: active ? palette.itemActiveBg : const Color(0x00000000),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Icon(icon, size: 19, color: active ? palette.textPrimary : palette.textMuted),
+              ),
               const SizedBox(height: 4),
               Text(
                 label,

@@ -768,5 +768,7 @@
   "browserForward": "進む",
   "browserReload": "再読み込み",
   "browserAddressHint": "URLまたは検索語を入力",
-  "browserUnsupported": "この環境ではブラウザを使えません"
+  "browserUnsupported": "この環境ではブラウザを使えません",
+  "liquidGlass": "Liquid Glass",
+  "liquidGlassDescription": "サイドバーやメニューを半透明のガラス質感にします。重い場合はオフにしてください"
 }

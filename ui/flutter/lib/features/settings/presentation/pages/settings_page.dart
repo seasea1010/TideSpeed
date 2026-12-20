@@ -397,6 +397,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         },
                       ),
                     ),
+                  SettingsItem(
+                    title: context.l10n.liquidGlass,
+                    subtitle: context.l10n.liquidGlassDescription,
+                    child: shad.Switch(
+                      key: const ValueKey('liquid-glass-switch'),
+                      value: ref.watch(appAppearanceControllerProvider).liquidGlass,
+                      onChanged: (enabled) {
+                        ref.read(appAppearanceControllerProvider.notifier).setLiquidGlass(enabled);
+                        _mutateConfig((next) => next.extra.liquidGlass = enabled);
+                      },
+                    ),
+                  ),
                 ],
               ),
             ),

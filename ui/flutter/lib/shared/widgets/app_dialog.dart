@@ -4,6 +4,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../theme/app_design_tokens.dart';
 import '../theme/app_palette.dart';
+import 'app_glass.dart';
 
 OverlayCompleter<T> showAppDialog<T>({
   required BuildContext context,
@@ -57,6 +58,11 @@ class AppDialogRoute<T> extends DialogRoute<T> {
   Color get barrierColor => AppPalette.of(navigator!.context).dialogBackdrop;
 
   @override
-  ImageFilter get filter =>
-      ImageFilter.blur(sigmaX: AppDesignTokens.dialogBackdropBlur, sigmaY: AppDesignTokens.dialogBackdropBlur);
+  ImageFilter get filter {
+    // Liquid Glass off: no backdrop blur, just the dimmed barrier.
+    final context = navigator?.context;
+    final glass = context == null || AppGlassScope.of(context);
+    final sigma = glass ? AppDesignTokens.dialogBackdropBlur : 0.0;
+    return ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
+  }
 }

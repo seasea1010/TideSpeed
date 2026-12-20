@@ -28,6 +28,7 @@ class AppAppearanceState {
     this.fontSource = '',
     this.fontFile = '',
     this.fontLabel = '',
+    this.liquidGlass = true,
   });
 
   final AppThemeMode themeMode;
@@ -48,6 +49,9 @@ class AppAppearanceState {
   /// Display name for settings.
   final String fontLabel;
 
+  /// Liquid Glass floating surfaces; on by default.
+  final bool liquidGlass;
+
   bool resolveIsLight(Brightness systemBrightness) {
     return switch (themeMode) {
       AppThemeMode.system => systemBrightness == Brightness.light,
@@ -64,6 +68,7 @@ class AppAppearanceState {
     String? fontSource,
     String? fontFile,
     String? fontLabel,
+    bool? liquidGlass,
   }) {
     return AppAppearanceState(
       themeMode: themeMode ?? this.themeMode,
@@ -73,6 +78,7 @@ class AppAppearanceState {
       fontSource: fontSource ?? this.fontSource,
       fontFile: fontFile ?? this.fontFile,
       fontLabel: fontLabel ?? this.fontLabel,
+      liquidGlass: liquidGlass ?? this.liquidGlass,
     );
   }
 }
@@ -98,6 +104,7 @@ class AppAppearanceController extends Notifier<AppAppearanceState> {
       fontSource: config.fontSource.trim(),
       fontFile: config.fontFile.trim(),
       fontLabel: config.fontLabel.trim(),
+      liquidGlass: config.liquidGlass,
     );
   }
 
@@ -119,6 +126,11 @@ class AppAppearanceController extends Notifier<AppAppearanceState> {
       fontFile: fontFile.trim(),
       fontLabel: fontLabel.trim(),
     );
+  }
+
+  void setLiquidGlass(bool enabled) {
+    _initialized = true;
+    state = state.copyWith(liquidGlass: enabled);
   }
 
   void setUiScalePercent(int percent) {

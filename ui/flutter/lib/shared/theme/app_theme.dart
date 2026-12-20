@@ -77,18 +77,37 @@ class AppTheme {
     );
   }
 
-  static shad.ThemeData light([AppThemeColor themeColor = AppThemeColor.green, String fontFamily = '']) {
-    return _buildTheme(palette: AppPalette.lightFor(themeColor), brightness: Brightness.light, fontFamily: fontFamily);
+  static shad.ThemeData light([
+    AppThemeColor themeColor = AppThemeColor.green,
+    String fontFamily = '',
+    bool liquidGlass = true,
+  ]) {
+    return _buildTheme(
+      palette: AppPalette.lightFor(themeColor),
+      brightness: Brightness.light,
+      fontFamily: fontFamily,
+      liquidGlass: liquidGlass,
+    );
   }
 
-  static shad.ThemeData dark([AppThemeColor themeColor = AppThemeColor.green, String fontFamily = '']) {
-    return _buildTheme(palette: AppPalette.darkFor(themeColor), brightness: Brightness.dark, fontFamily: fontFamily);
+  static shad.ThemeData dark([
+    AppThemeColor themeColor = AppThemeColor.green,
+    String fontFamily = '',
+    bool liquidGlass = true,
+  ]) {
+    return _buildTheme(
+      palette: AppPalette.darkFor(themeColor),
+      brightness: Brightness.dark,
+      fontFamily: fontFamily,
+      liquidGlass: liquidGlass,
+    );
   }
 
   static shad.ThemeData _buildTheme({
     required AppPalette palette,
     required Brightness brightness,
     String fontFamily = '',
+    bool liquidGlass = true,
   }) {
     return shad.ThemeData(
       colorScheme: shad.ColorScheme.fromColors(
@@ -121,10 +140,13 @@ class AppTheme {
         },
       ),
       typography: _typography(fontFamily),
-      radius: 0.5,
+      radius: 0.65,
       scaling: 1,
-      surfaceBlur: 0,
-      surfaceOpacity: 1,
+      // Liquid Glass for floating shadcn surfaces (menus, popovers,
+      // dialogs): translucent with a modest blur. Off restores the
+      // plain opaque surfaces.
+      surfaceBlur: liquidGlass ? 14 : 0,
+      surfaceOpacity: liquidGlass ? 0.82 : 1,
       platform: defaultTargetPlatform,
     );
   }

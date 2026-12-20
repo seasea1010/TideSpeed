@@ -368,8 +368,10 @@ void main() {
       closeTo(tester.getRect(find.byType(TasksTopBar)).right - AppDesignTokens.space32, 0.01),
     );
     expect(
-      tester.widget<Container>(find.byKey(const ValueKey('primary-rail-active-indicator'))).color,
-      AppPalette.light.textPrimary,
+      (tester.widget<Container>(find.byKey(const ValueKey('primary-rail-active-indicator'))).decoration
+              as BoxDecoration)
+          .color,
+      AppPalette.light.brand,
     );
     expect(
       tester
@@ -1511,6 +1513,7 @@ void main() {
       final toggle = find.byKey(const ValueKey('download-progress-window-switch'));
       expect(tester.widget<shad.Switch>(toggle).value, isTrue);
       await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
       await tester.tap(toggle);
       await tester.pumpAndSettle();
       expect(tester.widget<shad.Switch>(toggle).value, isFalse);

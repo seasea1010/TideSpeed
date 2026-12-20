@@ -14,6 +14,7 @@ import '../l10n/l10n.dart';
 import '../shared/theme/app_component_themes.dart';
 import '../shared/theme/app_theme.dart';
 import '../shared/theme/font_service.dart';
+import '../shared/widgets/app_glass.dart';
 import '../shared/widgets/app_ui_scale.dart';
 import '../features/auth/application/web_auth_controller.dart';
 import 'application/app_appearance_controller.dart';
@@ -111,8 +112,8 @@ class _GopeedAppState extends ConsumerState<GopeedApp> with WidgetsBindingObserv
       debugShowCheckedModeBanner: false,
       disableBrowserContextMenu: false,
       title: 'Tidespeed',
-      theme: AppTheme.light(themeColor, appearance.fontFamily),
-      darkTheme: AppTheme.dark(themeColor, appearance.fontFamily),
+      theme: AppTheme.light(themeColor, appearance.fontFamily, appearance.liquidGlass),
+      darkTheme: AppTheme.dark(themeColor, appearance.fontFamily, appearance.liquidGlass),
       materialTheme: isLightTheme
           ? AppTheme.materialLight(themeColor, appearance.fontFamily)
           : AppTheme.materialDark(themeColor, appearance.fontFamily),
@@ -132,7 +133,10 @@ class _GopeedAppState extends ConsumerState<GopeedApp> with WidgetsBindingObserv
             : content;
         // Scale the whole window root, so routes, dialogs, menus and the custom
         // title bar share one scale.
-        return AppUiScale(percent: appearance.uiScalePercent, child: window);
+        return AppGlassScope(
+          enabled: appearance.liquidGlass,
+          child: AppUiScale(percent: appearance.uiScalePercent, child: window),
+        );
       },
       routerConfig: _router,
     );

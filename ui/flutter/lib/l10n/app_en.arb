@@ -735,5 +735,7 @@
     }
   },
   "runInBackground": "Background",
-  "downloadBackgroundHint": "Closing this window keeps the download running."
+  "downloadBackgroundHint": "Closing this window keeps the download running.",
+  "liquidGlass": "Liquid Glass",
+  "liquidGlassDescription": "Translucent glass surfaces for the sidebar and menus. Turn off if it feels heavy"
 }
