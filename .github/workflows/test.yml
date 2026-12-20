@@ -171,7 +171,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOCKET_PATH="$HOME/Library/Application Support/com.gopeed.gopeed/gopeed_webview.sock"
+          SOCKET_PATH="$HOME/Library/Application Support/com.seasea1010.tidespeed/tidespeed_webview.sock"
           LOG_PATH="$RUNNER_TEMP/gopeed-webview-rpc.log"
           rm -f "$SOCKET_PATH"
 
@@ -384,7 +384,7 @@ jobs:
           cd ../../
           rm -rf cmd/web/dist
           cp -r ui/flutter/build/web cmd/web/dist
-          docker build -t gopeed .
+          docker build -t tidespeed .
 
   build-cli:
     name: Build CLI check
