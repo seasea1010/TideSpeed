@@ -5,7 +5,7 @@
 //
 // Build (see .github/workflows/build.yml):
 //   csc.exe /target:winexe /platform:anycpu /optimize+
-//     /resource:payload.zip,payload.zip
+//     /resource:payload.zip,payload.zip /resource:LICENSE,license.txt
 //     /win32icon:..\ui\flutter\assets\icon\icon.ico
 //     /reference:System.IO.Compression.dll
 //     /reference:System.IO.Compression.FileSystem.dll
@@ -168,31 +168,6 @@ namespace TidespeedInstaller
     }
 
     // ------------------------------------------------------------- controls
-
-    internal sealed class CardPanel : Panel
-    {
-        private readonly Theme _theme;
-        public CardPanel(Theme theme)
-        {
-            _theme = theme;
-            DoubleBuffered = true;
-            BackColor = Color.Transparent;
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            RectangleF rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
-            using (GraphicsPath path = Ui.RoundedRect(rect, 10f))
-            using (SolidBrush fill = new SolidBrush(_theme.Card))
-            using (Pen border = new Pen(_theme.CardBorder))
-            {
-                e.Graphics.FillPath(fill, path);
-                e.Graphics.DrawPath(border, path);
-            }
-            base.OnPaint(e);
-        }
-    }
 
     internal sealed class FluentButton : Control
     {
@@ -495,124 +470,6 @@ namespace TidespeedInstaller
         }
     }
 
-    // Step list for the progress page: done steps get a check, the active
-    // step gets a rotating arc, upcoming steps stay quiet.
-    internal sealed class StepIndicator : Control
-    {
-        private readonly Theme _theme;
-        private readonly System.Windows.Forms.Timer _timer;
-        private string[] _steps = new string[0];
-        private int _current;
-        private float _spin;
-
-        public StepIndicator(Theme theme)
-        {
-            _theme = theme;
-            DoubleBuffered = true;
-            Font = Ui.Font(10f, false);
-            _timer = new System.Windows.Forms.Timer();
-            _timer.Interval = 40;
-            _timer.Tick += delegate
-            {
-                _spin += 14f;
-                if (_spin >= 360f) _spin -= 360f;
-                if (_current < _steps.Length) Invalidate();
-            };
-            _timer.Start();
-        }
-
-        public void SetSteps(string[] steps)
-        {
-            _steps = steps != null ? steps : new string[0];
-            _current = 0;
-            Height = Math.Max(1, _steps.Length) * 30;
-            Invalidate();
-        }
-
-        // index == steps.Length means everything is done.
-        public void SetCurrent(int index)
-        {
-            if (index < 0) index = 0;
-            if (index > _steps.Length) index = _steps.Length;
-            if (_current == index) return;
-            _current = index;
-            Invalidate();
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) _timer.Dispose();
-            base.Dispose(disposing);
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            e.Graphics.TextRenderingHint =
-                System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-            for (int i = 0; i < _steps.Length; i++)
-            {
-                int cy = i * 30 + 15;
-                RectangleF circle = new RectangleF(2f, cy - 10f, 20f, 20f);
-                bool done = i < _current;
-                bool active = i == _current;
-                if (done)
-                {
-                    using (SolidBrush brush = new SolidBrush(Theme.Cyan))
-                        e.Graphics.FillEllipse(brush, circle);
-                    using (Pen pen = new Pen(Color.FromArgb(0x06, 0x2A, 0x33), 2.2f))
-                    {
-                        pen.StartCap = LineCap.Round;
-                        pen.EndCap = LineCap.Round;
-                        e.Graphics.DrawLines(pen, new[]
-                        {
-                            new PointF(7.5f, cy + 0.5f),
-                            new PointF(11f, cy + 4f),
-                            new PointF(17f, cy - 4.5f)
-                        });
-                    }
-                }
-                else if (active)
-                {
-                    using (Pen track = new Pen(_theme.TrackBackground, 2.6f))
-                        e.Graphics.DrawEllipse(track, circle);
-                    using (Pen arc = new Pen(Theme.Cyan, 2.6f))
-                    {
-                        arc.StartCap = LineCap.Round;
-                        arc.EndCap = LineCap.Round;
-                        e.Graphics.DrawArc(arc, circle, _spin, 110f);
-                    }
-                    using (SolidBrush brush = new SolidBrush(Theme.CyanDark))
-                        e.Graphics.FillEllipse(brush,
-                            new RectangleF(9f, cy - 3f, 6f, 6f));
-                }
-                else
-                {
-                    using (Pen pen = new Pen(_theme.CardBorder, 1.6f))
-                        e.Graphics.DrawEllipse(pen, circle);
-                }
-
-                if (i < _steps.Length - 1)
-                {
-                    using (Pen pen = new Pen(
-                        done ? Theme.Cyan : _theme.CardBorder, 1.6f))
-                    {
-                        e.Graphics.DrawLine(pen, 12f, cy + 12f, 12f, cy + 18f);
-                    }
-                }
-
-                Font font = active ? Ui.Font(10f, true) : Font;
-                Color color = active ? _theme.Text
-                    : (done ? _theme.Text : _theme.Muted);
-                TextRenderer.DrawText(e.Graphics, _steps[i], font,
-                    new Rectangle(36, cy - 14, Width - 36, 28), color,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
-                    TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
-                if (active) font.Dispose();
-            }
-        }
-    }
-
     // ----------------------------------------------------------------- form
 
     internal sealed class InstallerForm : Form
@@ -621,6 +478,7 @@ namespace TidespeedInstaller
         private readonly bool _uninstallMode;
 
         private Panel _pageHost;
+        private Panel _footer;
         private Panel _currentPage;
         private Panel _incomingPage;
         private readonly System.Windows.Forms.Timer _slideTimer;
@@ -641,11 +499,10 @@ namespace TidespeedInstaller
         private Label _progressLabel;
         private Label _progressDetail;
         private Label _progressPercent;
-        private StepIndicator _steps;
         private string _errorMessage;
 
-        private const int PageWidth = 712;
-        private const int PageHeight = 356;
+        private const int PageWidth = 652;
+        private const int PageHeight = 330;
 
         public InstallerForm(bool uninstallMode)
         {
@@ -667,7 +524,7 @@ namespace TidespeedInstaller
 
             Text = uninstallMode ? "Tidespeed アンインストール"
                 : (_updateMode ? "Tidespeed を更新" : "Tidespeed セットアップ");
-            ClientSize = new Size(760, 560);
+            ClientSize = new Size(700, 520);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -769,20 +626,24 @@ namespace TidespeedInstaller
 
         private void BuildChrome()
         {
+            // Classic wizard chrome: calm header, content, footer with
+            // buttons right-aligned. Fluent only in colors and shapes.
             Panel header = new Panel();
             header.Dock = DockStyle.Top;
-            header.Height = 132;
-            header.BackColor = Theme.Navy;
+            header.Height = 88;
+            header.BackColor = _theme.Dark
+                ? Color.FromArgb(0x20, 0x20, 0x25)
+                : Color.FromArgb(0xFB, 0xFC, 0xFC);
             header.Paint += PaintHeader;
             Controls.Add(header);
 
             Label title = new Label();
-            title.Text = _uninstallMode ? "Tidespeed をアンインストール"
-                : (_updateMode ? "Tidespeed を更新" : "Tidespeed セットアップ");
-            title.Font = Ui.Font(19f, true);
-            title.ForeColor = Color.White;
+            title.Text = _uninstallMode ? "Tidespeed アンインストール"
+                : (_updateMode ? "Tidespeed の更新" : "Tidespeed セットアップ");
+            title.Font = Ui.Font(15f, true);
+            title.ForeColor = _theme.Text;
             title.BackColor = Color.Transparent;
-            title.Location = new Point(108, 34);
+            title.Location = new Point(84, 18);
             title.AutoSize = true;
             header.Controls.Add(title);
 
@@ -792,30 +653,41 @@ namespace TidespeedInstaller
                 : (_updateMode
                     ? (_sameVersion
                         ? "バージョン " + Program.DisplayVersion + "（最新版）"
-                        : "バージョン " + ExistingVersionLabel() + "  →  " +
+                        : "バージョン " + ExistingVersionLabel() + "  \u2192  " +
                           Program.DisplayVersion)
                     : "高速で、シンプルなダウンロードマネージャー。  バージョン " +
                       Program.DisplayVersion);
-            subtitle.Font = Ui.Font(10f, false);
-            subtitle.ForeColor = Color.FromArgb(0xC7, 0xDE, 0xE6);
+            subtitle.Font = Ui.Font(9.5f, false);
+            subtitle.ForeColor = _theme.Muted;
             subtitle.BackColor = Color.Transparent;
-            subtitle.Location = new Point(110, 76);
+            subtitle.Location = new Point(86, 50);
             subtitle.AutoSize = true;
             header.Controls.Add(subtitle);
 
             _pageHost = new Panel();
-            _pageHost.Location = new Point(24, 156);
+            _pageHost.Location = new Point(24, 104);
             _pageHost.Size = new Size(PageWidth, PageHeight);
             _pageHost.BackColor = Color.Transparent;
             Controls.Add(_pageHost);
 
-            Label footer = new Label();
-            footer.Text = "インストール先は現在のユーザーのみです。管理者権限は不要です。";
-            footer.Font = Ui.Font(8.5f, false);
-            footer.ForeColor = _theme.Muted;
-            footer.Location = new Point(24, 528);
-            footer.AutoSize = true;
-            Controls.Add(footer);
+            _footer = new Panel();
+            _footer.Dock = DockStyle.Bottom;
+            _footer.Height = 64;
+            _footer.BackColor = Color.Transparent;
+            _footer.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                using (Pen pen = new Pen(_theme.CardBorder))
+                    e.Graphics.DrawLine(pen, 0, 0, _footer.Width, 0);
+            };
+            Controls.Add(_footer);
+
+            Label note = new Label();
+            note.Text = "管理者権限は不要です。";
+            note.Font = Ui.Font(8.5f, false);
+            note.ForeColor = _theme.Muted;
+            note.Location = new Point(24, 24);
+            note.AutoSize = true;
+            _footer.Controls.Add(note);
         }
 
         private void PaintHeader(object sender, PaintEventArgs e)
@@ -824,43 +696,38 @@ namespace TidespeedInstaller
             g.SmoothingMode = SmoothingMode.AntiAlias;
             Panel header = (Panel)sender;
 
-            // App mark: rounded square, waves, down arrow (flat, no glow).
-            RectangleF mark = new RectangleF(32, 30, 64, 64);
-            using (GraphicsPath path = Ui.RoundedRect(mark, 14f))
-            using (SolidBrush fill = new SolidBrush(Color.FromArgb(0x10, 0x3D, 0x54)))
-            using (Pen border = new Pen(Color.FromArgb(0x1E, 0x55, 0x6E)))
+            // Small app mark: navy rounded square, waves, down arrow.
+            RectangleF mark = new RectangleF(24, 20, 48, 48);
+            using (GraphicsPath path = Ui.RoundedRect(mark, 10f))
+            using (SolidBrush fill = new SolidBrush(Theme.Navy))
             {
                 g.FillPath(fill, path);
-                g.DrawPath(border, path);
             }
-            using (GraphicsPath clip = Ui.RoundedRect(mark, 14f))
+            using (GraphicsPath clip = Ui.RoundedRect(mark, 10f))
             {
                 Region old = g.Clip;
                 g.SetClip(clip);
-                DrawWave(g, mark, 50f, Theme.CyanDark, 5f);
-                DrawWave(g, mark, 60f, Theme.Cyan, 5f);
+                DrawWave(g, mark, 44f, Theme.CyanDark, 4f);
+                DrawWave(g, mark, 51f, Theme.Cyan, 4f);
                 g.Clip = old;
             }
-            using (Pen pen = new Pen(Color.White, 6f))
+            using (Pen pen = new Pen(Color.White, 4.5f))
             {
                 pen.StartCap = LineCap.Round;
                 pen.EndCap = LineCap.Round;
                 pen.LineJoin = LineJoin.Round;
                 g.DrawLines(pen, new[]
                 {
-                    new PointF(64, 42),
-                    new PointF(64, 66),
-                    new PointF(52, 55),
-                    new PointF(64, 68),
-                    new PointF(76, 55)
+                    new PointF(48, 30),
+                    new PointF(48, 47),
+                    new PointF(39, 39),
+                    new PointF(48, 49),
+                    new PointF(57, 39)
                 });
             }
 
-            // Quiet wave lines along the bottom edge of the header.
-            DrawWave(g, new RectangleF(0, 0, header.Width, header.Height),
-                header.Height - 16f, Color.FromArgb(0x14, 0x4A, 0x61), 3f);
-            DrawWave(g, new RectangleF(0, 0, header.Width, header.Height),
-                header.Height - 7f, Color.FromArgb(0x17, 0x5C, 0x75), 3f);
+            using (Pen pen = new Pen(_theme.CardBorder))
+                g.DrawLine(pen, 0, header.Height - 1, header.Width, header.Height - 1);
         }
 
         private static void DrawWave(Graphics g, RectangleF area, float baseY, Color color, float width)
@@ -869,7 +736,7 @@ namespace TidespeedInstaller
             for (float x = area.X - 4; x <= area.Right + 4; x += 4f)
             {
                 double phase = (x - area.X) / Math.Max(24f, area.Width) * Math.PI * 2.0;
-                float y = baseY + (float)Math.Sin(phase) * 4f;
+                float y = baseY + (float)Math.Sin(phase) * 3f;
                 points.Add(new PointF(x, y));
             }
             using (Pen pen = new Pen(color, width))
@@ -915,14 +782,41 @@ namespace TidespeedInstaller
             return label;
         }
 
-        private FluentButton Button(Panel page, string text, bool primary, int x, int y,
+        // Buttons live in the footer, right-aligned in the order they
+        // were added (classic wizard: Back / Next / Cancel).
+        private FluentButton Button(Panel page, string text, bool primary,
             EventHandler onClick)
         {
             FluentButton button = new FluentButton(_theme, text, primary);
-            button.Location = new Point(x, y);
             button.Click += onClick;
-            page.Controls.Add(button);
+            List<FluentButton> buttons = page.Tag as List<FluentButton>;
+            if (buttons == null)
+            {
+                buttons = new List<FluentButton>();
+                page.Tag = buttons;
+            }
+            buttons.Add(button);
             return button;
+        }
+
+        private void LayoutFooterButtons(Panel page)
+        {
+            List<Control> old = new List<Control>();
+            foreach (Control control in _footer.Controls)
+                if (control is FluentButton) old.Add(control);
+            foreach (Control control in old) _footer.Controls.Remove(control);
+
+            List<FluentButton> buttons = page.Tag as List<FluentButton>;
+            if (buttons == null) return;
+            int total = 0;
+            foreach (FluentButton button in buttons) total += button.Width + 10;
+            int x = _footer.Width - 24 - total + 10;
+            foreach (FluentButton button in buttons)
+            {
+                button.Location = new Point(x, 13);
+                _footer.Controls.Add(button);
+                x += button.Width + 10;
+            }
         }
 
         private void ShowPage(Panel page, int direction)
@@ -938,13 +832,15 @@ namespace TidespeedInstaller
                 page.Location = new Point(0, 0);
                 _pageHost.Controls.Add(page);
                 page.BringToFront();
+                LayoutFooterButtons(page);
                 FocusFirst(page);
                 return;
             }
 
+            LayoutFooterButtons(page);
             _slideDirection = direction;
             _incomingPage = page;
-            page.Location = new Point(direction * 56, 0);
+            page.Location = new Point(direction * 14, 0);
             _pageHost.Controls.Add(page);
             page.BringToFront();
             _slideStart = DateTime.UtcNow;
@@ -953,7 +849,7 @@ namespace TidespeedInstaller
 
         private void OnSlideTick(object sender, EventArgs e)
         {
-            const double durationMs = 260.0;
+            const double durationMs = 150.0;
             double t = (DateTime.UtcNow - _slideStart).TotalMilliseconds / durationMs;
             if (t >= 1.0)
             {
@@ -972,19 +868,20 @@ namespace TidespeedInstaller
             }
 
             double eased = Ui.EaseOutCubic(t);
-            int offset = (int)Math.Round(56 * (1.0 - eased));
+            int offset = (int)Math.Round(14 * (1.0 - eased));
             if (_incomingPage != null)
                 _incomingPage.Location = new Point(_slideDirection * offset, 0);
             if (_currentPage != null)
-                _currentPage.Location = new Point(-_slideDirection * (56 - offset) / 2, 0);
+                _currentPage.Location = new Point(-_slideDirection * (14 - offset) / 2, 0);
         }
 
         private static void FocusFirst(Panel page)
         {
-            foreach (Control control in page.Controls)
+            List<FluentButton> buttons = page.Tag as List<FluentButton>;
+            if (buttons == null) return;
+            foreach (FluentButton button in buttons)
             {
-                FluentButton button = control as FluentButton;
-                if (button != null && button.Primary && button.Enabled)
+                if (button.Primary && button.Enabled)
                 {
                     button.Focus();
                     return;
@@ -1024,17 +921,16 @@ namespace TidespeedInstaller
                     "調子が悪いときは、同じバージョンを再インストールできます。
 " +
                     "設定とダウンロード履歴はそのまま残ります。",
-                    4, 44, 680);
+                    4, 44, PageWidth - 8);
                 AddInfoCard(page, "現在のインストール",
                     "・ バージョン: " + ExistingVersionLabel() + "
 " +
                     "・ インストール先: " + _installDir + "
 " +
                     "・ ショートカットはそのまま使えます");
-                Button(page, "閉じる", false, PageWidth - 272, PageHeight - 48,
+                Button(page, "閉じる", false,
                     delegate { Close(); });
                 FluentButton reinstall = Button(page, "再インストール", true,
-                    PageWidth - 164, PageHeight - 48,
                     delegate { StartUpdate(); });
                 reinstall.Width = 160;
                 return page;
@@ -1047,7 +943,7 @@ namespace TidespeedInstaller
                     "新しいバージョンへ更新します。インストール先やショートカットは
 " +
                     "今のままです。設定とダウンロード履歴もそのまま残ります。",
-                    4, 44, 680);
+                    4, 44, PageWidth - 8);
                 AddInfoCard(page, "更新内容",
                     "・ バージョン: " + ExistingVersionLabel() + "  →  " +
                         Program.DisplayVersion + "
@@ -1055,10 +951,10 @@ namespace TidespeedInstaller
                     "・ インストール先: " + _installDir + "（変更なし）
 " +
                     "・ ショートカットはそのまま使えます");
-                Button(page, "キャンセル", false, PageWidth - 272, PageHeight - 48,
-                    delegate { Close(); });
-                Button(page, "更新する", true, PageWidth - 132, PageHeight - 48,
+                Button(page, "更新する", true,
                     delegate { StartUpdate(); });
+                Button(page, "キャンセル", false,
+                    delegate { Close(); });
                 return page;
             }
 
@@ -1067,42 +963,105 @@ namespace TidespeedInstaller
                 "Tidespeed をこのPCにインストールします。
 " +
                 "日本語UI、同時ダウンロード強化、Chrome拡張連携つきです。",
-                4, 44, 640);
+                4, 44, PageWidth - 8);
             AddInfoCard(page, "インストール内容",
                 "・ アプリ本体（現在のユーザーのみ、管理者権限不要）
 " +
                 "・ スタートメニューとデスクトップのショートカット（次の画面で選択）
 " +
                 "・ アンインストーラーは「設定 → アプリ」から実行できます");
-            Button(page, "キャンセル", false, PageWidth - 272, PageHeight - 48,
+            Button(page, "次へ", true,
+                delegate { ShowPage(BuildLicensePage(), 1); });
+            Button(page, "キャンセル", false,
                 delegate { Close(); });
-            Button(page, "次へ", true, PageWidth - 132, PageHeight - 48,
-                delegate { ShowPage(BuildOptionsPage(), 1); });
             return page;
         }
 
         private void AddInfoCard(Panel page, string title, string body)
         {
-            CardPanel card = new CardPanel(_theme);
-            card.Location = new Point(0, 122);
-            card.Size = new Size(PageWidth, 118);
-            page.Controls.Add(card);
+            Label infoTitle = new Label();
+            infoTitle.Text = title;
+            infoTitle.Font = Ui.Font(10.5f, true);
+            infoTitle.ForeColor = _theme.Text;
+            infoTitle.Location = new Point(4, 128);
+            infoTitle.AutoSize = true;
+            page.Controls.Add(infoTitle);
 
-            Label cardTitle = new Label();
-            cardTitle.Text = title;
-            cardTitle.Font = Ui.Font(10.5f, true);
-            cardTitle.ForeColor = _theme.Text;
-            cardTitle.Location = new Point(20, 16);
-            cardTitle.AutoSize = true;
-            card.Controls.Add(cardTitle);
+            Label infoBody = new Label();
+            infoBody.Text = body;
+            infoBody.Font = Ui.Font(10f, false);
+            infoBody.ForeColor = _theme.Muted;
+            infoBody.Location = new Point(4, 156);
+            infoBody.Size = new Size(PageWidth - 8, 110);
+            page.Controls.Add(infoBody);
+        }
 
-            Label cardBody = new Label();
-            cardBody.Text = body;
-            cardBody.Font = Ui.Font(10f, false);
-            cardBody.ForeColor = _theme.Muted;
-            cardBody.Location = new Point(20, 44);
-            cardBody.Size = new Size(660, 64);
-            card.Controls.Add(cardBody);
+        // License agreement (install only; updates skip it). The GPL-3.0
+        // text is embedded as the "license.txt" resource by the build.
+        private Panel BuildLicensePage()
+        {
+            Panel page = NewPage();
+            Heading(page, "利用規約", 6);
+            Body(page,
+                "Tidespeed は GNU General Public License v3.0（GPL-3.0）で提供されます。" +
+                "内容を確認し、同意する場合のみ次へ進んでください。",
+                4, 40, PageWidth - 8);
+
+            TextBox license = new TextBox();
+            license.Multiline = true;
+            license.ReadOnly = true;
+            license.ScrollBars = ScrollBars.Vertical;
+            license.WordWrap = false;
+            license.Font = new Font("Consolas", 9f);
+            license.BackColor = _theme.InputBackground;
+            license.ForeColor = _theme.Text;
+            license.BorderStyle = BorderStyle.FixedSingle;
+            license.Location = new Point(4, 92);
+            license.Size = new Size(PageWidth - 8, 168);
+            license.Text = LicenseText();
+            license.SelectionStart = 0;
+            page.Controls.Add(license);
+
+            FluentCheckBox agree = new FluentCheckBox(_theme,
+                "利用規約に同意する", false);
+            agree.Location = new Point(4, 272);
+            agree.Width = 420;
+            page.Controls.Add(agree);
+
+            Button(page, "戻る", false,
+                delegate { ShowPage(BuildWelcomePage(), -1); });
+            FluentButton next = Button(page, "次へ", true,
+                delegate { ShowPage(BuildOptionsPage(), 1); });
+            next.Enabled = false;
+            Button(page, "キャンセル", false,
+                delegate { Close(); });
+
+            agree.CheckedChanged += delegate { next.Enabled = agree.Checked; };
+            return page;
+        }
+
+        private static string LicenseText()
+        {
+            try
+            {
+                Assembly assembly = Assembly.GetExecutingAssembly();
+                using (Stream stream = assembly.GetManifestResourceStream("license.txt"))
+                {
+                    if (stream != null)
+                    {
+                        using (StreamReader reader = new StreamReader(stream))
+                        {
+                            string text = reader.ReadToEnd();
+                            if (!string.IsNullOrEmpty(text))
+                                return text.Replace("\r\n", "\n").Replace("\n", "\r\n");
+                        }
+                    }
+                }
+            }
+            catch { }
+            return "GNU GENERAL PUBLIC LICENSE\r\nVersion 3, 29 June 2007\r\n\r\n" +
+                "ライセンス本文を読み込めませんでした。全文は次のURLで確認できます:\r\n" +
+                "https://www.gnu.org/licenses/gpl-3.0.txt";
         }
 
         private Panel BuildOptionsPage()
@@ -1143,76 +1102,61 @@ namespace TidespeedInstaller
             };
             page.Controls.Add(browse);
 
-            CardPanel card = new CardPanel(_theme);
-            card.Location = new Point(0, 132);
-            card.Size = new Size(PageWidth, 112);
-            page.Controls.Add(card);
-
             _desktopCheck = new FluentCheckBox(_theme, "デスクトップにショートカットを作成する", true);
-            _desktopCheck.Location = new Point(20, 18);
-            _desktopCheck.Width = 500;
-            card.Controls.Add(_desktopCheck);
+            _desktopCheck.Location = new Point(4, 140);
+            _desktopCheck.Width = 520;
+            page.Controls.Add(_desktopCheck);
 
             _startMenuCheck = new FluentCheckBox(_theme, "スタートメニューにショートカットを作成する", true);
-            _startMenuCheck.Location = new Point(20, 58);
-            _startMenuCheck.Width = 500;
-            card.Controls.Add(_startMenuCheck);
+            _startMenuCheck.Location = new Point(4, 180);
+            _startMenuCheck.Width = 520;
+            page.Controls.Add(_startMenuCheck);
 
-            Button(page, "戻る", false, PageWidth - 412, PageHeight - 48,
-                delegate { ShowPage(BuildWelcomePage(), -1); });
-            Button(page, "キャンセル", false, PageWidth - 272, PageHeight - 48,
-                delegate { Close(); });
-            Button(page, "インストール", true, PageWidth - 132, PageHeight - 48,
+            Button(page, "戻る", false,
+                delegate { ShowPage(BuildLicensePage(), -1); });
+            Button(page, "インストール", true,
                 delegate { StartInstall(); });
+            Button(page, "キャンセル", false,
+                delegate { Close(); });
             return page;
         }
 
-        private Panel BuildProgressPage(string heading, string initialLabel, string[] steps)
+        private Panel BuildProgressPage(string heading, string initialLabel)
         {
             Panel page = NewPage();
             Heading(page, heading, 6);
 
-            CardPanel card = new CardPanel(_theme);
-            card.Location = new Point(0, 52);
-            card.Size = new Size(PageWidth, 108);
-            page.Controls.Add(card);
-
             _progressLabel = new Label();
             _progressLabel.Text = initialLabel;
-            _progressLabel.Font = Ui.Font(10.5f, true);
+            _progressLabel.Font = Ui.Font(10.5f, false);
             _progressLabel.ForeColor = _theme.Text;
-            _progressLabel.Location = new Point(20, 16);
-            _progressLabel.Size = new Size(560, 28);
-            card.Controls.Add(_progressLabel);
+            _progressLabel.Location = new Point(4, 64);
+            _progressLabel.Size = new Size(PageWidth - 104, 28);
+            _progressLabel.AutoEllipsis = true;
+            page.Controls.Add(_progressLabel);
 
             _progressPercent = new Label();
             _progressPercent.Text = "0%";
-            _progressPercent.Font = Ui.Font(13f, true);
+            _progressPercent.Font = Ui.Font(11f, true);
             _progressPercent.ForeColor = Theme.CyanDark;
-            _progressPercent.Location = new Point(PageWidth - 100, 12);
+            _progressPercent.Location = new Point(PageWidth - 84, 60);
             _progressPercent.Size = new Size(80, 32);
             _progressPercent.TextAlign = ContentAlignment.MiddleRight;
-            card.Controls.Add(_progressPercent);
+            page.Controls.Add(_progressPercent);
 
             _progress = new FluentProgressBar(_theme);
-            _progress.Location = new Point(20, 54);
-            _progress.Width = PageWidth - 40;
-            card.Controls.Add(_progress);
+            _progress.Location = new Point(4, 104);
+            _progress.Width = PageWidth - 8;
+            page.Controls.Add(_progress);
 
             _progressDetail = new Label();
             _progressDetail.Text = "";
             _progressDetail.Font = Ui.Font(9f, false);
             _progressDetail.ForeColor = _theme.Muted;
-            _progressDetail.Location = new Point(20, 76);
-            _progressDetail.Size = new Size(PageWidth - 40, 26);
+            _progressDetail.Location = new Point(4, 128);
+            _progressDetail.Size = new Size(PageWidth - 8, 26);
             _progressDetail.AutoEllipsis = true;
-            card.Controls.Add(_progressDetail);
-
-            _steps = new StepIndicator(_theme);
-            _steps.Location = new Point(8, 172);
-            _steps.Width = PageWidth - 16;
-            _steps.SetSteps(steps);
-            page.Controls.Add(_steps);
+            page.Controls.Add(_progressDetail);
 
             Label note = new Label();
             note.Text = "このウィンドウを閉じないでください。";
@@ -1238,7 +1182,7 @@ namespace TidespeedInstaller
                           "しました。\nインストール先: " + _installDir
                         : "Tidespeed を " + _installDir + " にインストールしました。")
                     : _errorMessage,
-                4, 44, 680);
+                4, 44, PageWidth - 8);
 
             if (_errorMessage == null)
             {
@@ -1248,7 +1192,7 @@ namespace TidespeedInstaller
                 page.Controls.Add(_launchCheck);
             }
 
-            Button(page, "完了", true, PageWidth - 132, PageHeight - 48, delegate
+            Button(page, "完了", true, delegate
             {
                 if (_errorMessage == null && _launchCheck != null && _launchCheck.Checked)
                 {
@@ -1283,16 +1227,6 @@ namespace TidespeedInstaller
                 _progressPercent.Text = ((int)Math.Round(value * 100)).ToString() + "%";
             if (_progressLabel != null && label != null)
                 _progressLabel.Text = label;
-        }
-
-        private void SetStep(int index)
-        {
-            if (InvokeRequired)
-            {
-                BeginInvoke(new Action<int>(SetStep), index);
-                return;
-            }
-            if (_steps != null) _steps.SetCurrent(index);
         }
 
         private void SetDetail(string text)
@@ -1358,49 +1292,28 @@ namespace TidespeedInstaller
                 if (result != DialogResult.Yes) return;
             }
 
-            string[] steps = _updateMode
-                ? new[]
-                {
-                    "アプリを終了しています",
-                    "ファイルを" + verb + "しています",
-                    "登録しています",
-                    "完了"
-                }
-                : new[]
-                {
-                    "アプリを終了しています",
-                    "ファイルを展開しています",
-                    "ショートカットを作成しています",
-                    "登録しています",
-                    "完了"
-                };
 
             _errorMessage = null;
             _busy = true;
             ShowPage(BuildProgressPage(verb + "中",
-                "アプリを終了しています...", steps), 1);
+                "アプリを終了しています..."), 1);
 
             Thread thread = new Thread(delegate ()
             {
                 try
                 {
-                    SetStep(0);
                     SetProgress(0.01, "アプリを終了しています...");
                     SetDetail(IsAppRunning(dir)
                         ? "実行中の Tidespeed を閉じています"
                         : "実行中のアプリはありません");
                     CloseRunningApp(dir);
-
-                    SetStep(1);
                     SetProgress(0.05, _updateMode
                         ? "ファイルを" + verb + "しています..."
                         : "ファイルを展開しています...");
                     ExtractPayload(dir);
 
-                    int step = 2;
                     if (!_updateMode)
                     {
-                        SetStep(step++);
                         SetProgress(0.92, "ショートカットを作成しています...");
                         SetDetail(desktop || startMenu
                             ? "デスクトップとスタートメニューに作成しています"
@@ -1408,14 +1321,10 @@ namespace TidespeedInstaller
                         if (desktop) CreateShortcut(DesktopShortcutPath(), dir);
                         if (startMenu) CreateShortcut(StartMenuShortcutPath(), dir);
                     }
-
-                    SetStep(step++);
                     SetProgress(0.96, "登録しています...");
                     SetDetail("アンインストーラーとバージョン情報を登録しています");
                     InstallUninstaller(dir);
                     RegisterUninstall(dir);
-
-                    SetStep(steps.Length);
                     SetProgress(1.0, "完了しました");
                     SetDetail("Tidespeed " + Program.DisplayVersion);
                     Thread.Sleep(600);
@@ -1649,16 +1558,14 @@ namespace TidespeedInstaller
                 "Tidespeed をこのPCから削除します。\n" +
                 "インストール先: " + dir + "\n\n" +
                 "アプリ本体とショートカットが削除されます。ダウンロードしたファイルは残ります。",
-                4, 44, 680);
+                4, 44, PageWidth - 8);
 
-            FluentButton cancel = Button(page, "キャンセル", false,
-                PageWidth - 272, PageHeight - 48, delegate { Close(); });
-            FluentButton uninstall = new FluentButton(_theme, "アンインストール", false);
+            FluentButton uninstall = Button(page, "アンインストール", false,
+                delegate { StartUninstall(dir); });
             uninstall.Danger = true;
             uninstall.Width = 160;
-            uninstall.Location = new Point(PageWidth - 164, PageHeight - 48);
-            uninstall.Click += delegate { StartUninstall(dir); };
-            page.Controls.Add(uninstall);
+            FluentButton cancel = Button(page, "キャンセル", false,
+                delegate { Close(); });
             cancel.Focus();
             return page;
         }
@@ -1672,8 +1579,8 @@ namespace TidespeedInstaller
                 _errorMessage == null
                     ? "Tidespeed を削除しました。ご利用ありがとうございました。"
                     : _errorMessage,
-                4, 44, 680);
-            Button(page, "完了", true, PageWidth - 132, PageHeight - 48,
+                4, 44, PageWidth - 8);
+            Button(page, "完了", true,
                 delegate { Close(); });
             return page;
         }
@@ -1690,36 +1597,24 @@ namespace TidespeedInstaller
 
             _errorMessage = null;
             _busy = true;
-            string[] steps = new[]
-            {
-                "アプリを終了しています",
-                "ファイルを削除しています",
-                "ショートカットを削除しています",
-                "登録を削除しています",
-                "完了"
-            };
             ShowPage(BuildProgressPage("アンインストール中",
-                "アプリを終了しています...", steps), 1);
+                "アプリを終了しています..."), 1);
 
             Thread thread = new Thread(delegate ()
             {
                 try
                 {
-                    SetStep(0);
                     SetProgress(0.05, "アプリを終了しています...");
                     SetDetail(IsAppRunning(dir)
                         ? "実行中の Tidespeed を閉じています"
                         : "実行中のアプリはありません");
                     CloseRunningApp(dir);
-                    SetStep(1);
                     SetProgress(0.2, "ファイルを削除しています...");
                     DeleteInstallFiles(dir);
-                    SetStep(2);
                     SetProgress(0.7, "ショートカットを削除しています...");
                     SetDetail("デスクトップとスタートメニューから削除しています");
                     TryDeleteFile(DesktopShortcutPath());
                     TryDeleteFile(StartMenuShortcutPath());
-                    SetStep(3);
                     SetProgress(0.85, "登録を削除しています...");
                     SetDetail("「設定 → アプリ」の一覧から削除しています");
                     try
@@ -1727,7 +1622,6 @@ namespace TidespeedInstaller
                         Registry.CurrentUser.DeleteSubKeyTree(Program.UninstallKeyPath, false);
                     }
                     catch { }
-                    SetStep(steps.Length);
                     SetProgress(1.0, "完了しました");
                     SetDetail("");
                     ScheduleSelfDelete(dir);
