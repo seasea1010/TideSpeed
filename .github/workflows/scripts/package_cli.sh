@@ -10,10 +10,10 @@ mkdir -p "$dist"
 
 for os in linux darwin windows; do
   platform=$os
-  binary=gopeed
+  binary=tidespeed
   case "$os" in
     darwin) platform=macos ;;
-    windows) binary=gopeed.exe ;;
+    windows) binary=tidespeed.exe ;;
   esac
 
   for arch in amd64 arm64; do
@@ -35,13 +35,13 @@ done
 # Run the packaged Linux executable on the build runner and in a minimal image.
 name="tidespeed-cli-v${version}-linux-amd64"
 unzip -q "$dist/$name.zip" -d "$stage/check"
-cli="$stage/check/$name/gopeed"
+cli="$stage/check/$name/tidespeed"
 "$cli" ext eval --format json -e 'gopeed.host.env.version' | jq -e --arg version "$version" '. == $version'
 "$cli" ext eval --format json -e 'gopeed.runtime.webview.isAvailable()' | jq -e '. == false'
 docker run --rm -v "$stage/check/$name:/cli:ro" busybox:1.37 sh -eu -c '
   mkdir -p /tmp/www /tmp/out
   echo "portable CLI" > /tmp/www/file.txt
   httpd -p 127.0.0.1:8080 -h /tmp/www
-  /cli/gopeed -D /tmp/out http://127.0.0.1:8080/file.txt
+  /cli/tidespeed -D /tmp/out http://127.0.0.1:8080/file.txt
   cmp /tmp/www/file.txt /tmp/out/file.txt
 '
