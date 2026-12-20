@@ -6,8 +6,10 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 
-	"github.com/GopeedLab/gopeed/internal/webview/rpcprovider"
+	"	"github.com/GopeedLab/gopeed/internal/logger"
+	"github.com/GopeedLab/gopeed/internal/webview/rpcprovider""
 	"github.com/GopeedLab/gopeed/pkg/base"
 	"github.com/GopeedLab/gopeed/pkg/download"
 	enginewebview "github.com/GopeedLab/gopeed/pkg/download/engine/webview"
@@ -24,9 +26,9 @@ func newDownloader(cmd commandOptions, coreLogs, extensionLogs io.Writer) (*down
 		return nil, err
 	}
 	d := download.NewDownloader(&download.DownloaderConfig{WebViewProvider: provider})
-	writer := zerolog.ConsoleWriter{Out: coreLogs, TimeFormat: "2006-01-02 15:04:05", NoColor: true}
+	writer := zerolog.ConsoleWriter{Out: logger.RedactingWriter(coreLogs), TimeFormat: "2006-01-02 15:04:05", NoColor: true}
 	d.Logger.Logger = d.Logger.Output(writer)
-	writer.Out = extensionLogs
+	writer.Out = logger.RedactingWriter(extensionLogs)
 	d.ExtensionLogger.Logger = d.ExtensionLogger.Output(writer)
 	if err := d.Setup(); err != nil {
 		return nil, err
@@ -128,10 +130,18 @@ func resolveRPCConfig(cfg webViewConfig) (enginewebview.RPCConfig, error) {
 	if network == "" || address == "" {
 		return enginewebview.RPCConfig{}, fmt.Errorf("webview rpc requires both network and address")
 	}
+	token := cfg.token
+	if token == "" && network == "unix" {
+		// The app publishes its per-launch token beside the socket
+		// (owner-only), so same-user tooling needs no manual flag.
+		if data, err := os.ReadFile(filepath.Join(filepath.Dir(address), "tidespeed_webview.token")); err == nil {
+			token = strings.TrimSpace(string(data))
+		}
+	}
 	return enginewebview.RPCConfig{
 		Network: network,
 		Address: address,
-		Token:   cfg.token,
+		Token:   token,
 	}, nil
 }
 

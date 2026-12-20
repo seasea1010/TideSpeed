@@ -1,8 +1,12 @@
 package rest
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -94,5 +98,131 @@ func TestProtectHandler(t *testing.T) {
 				t.Errorf("Access-Control-Allow-Origin = %q, want empty", got)
 			}
 		})
+	}
+}
+
+func TestLimitRequestBody(t *testing.T) {
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			writeBodyReadError(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(body)
+	})
+	handler := limitRequestBody(next)
+
+	// Known oversized length is rejected before the handler runs.
+	oversized := strings.NewReader(strings.Repeat("x", int(maxRequestBodyBytes("/api/web/login"))+1))
+	req := httptest.NewRequest(http.MethodPost, "http://placeholder/api/web/login", oversized)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, req)
+	if recorder.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized login body status = %d, want 413", recorder.Code)
+	}
+
+	// Unknown (chunked) length is capped while reading.
+	req = httptest.NewRequest(http.MethodPost, "http://placeholder/api/web/login",
+		strings.NewReader(strings.Repeat("x", int(maxRequestBodyBytes("/api/web/login"))+1)))
+	req.ContentLength = -1
+	recorder = httptest.NewRecorder()
+	handler.ServeHTTP(recorder, req)
+	if recorder.Code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("chunked oversized body status = %d, want 413", recorder.Code)
+	}
+
+	// A normal body passes through untouched.
+	req = httptest.NewRequest(http.MethodPost, "http://placeholder/api/web/login",
+		strings.NewReader(`{"username":"a","password":"b"}`))
+	recorder = httptest.NewRecorder()
+	handler.ServeHTTP(recorder, req)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("normal body status = %d, want 200", recorder.Code)
+	}
+
+	// Batch creation gets a much larger budget than login.
+	if maxRequestBodyBytes("/api/v1/tasks/batch") <= maxRequestBodyBytes("/api/web/login") {
+		t.Fatal("batch endpoint should allow larger bodies than login")
+	}
+}
+
+func TestOpenWithinRoot(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "file.txt"), []byte("inside"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "sub", "nested.txt"), []byte("nested"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(outside, "secret.txt"), []byte("secret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "secret.txt"), filepath.Join(root, "escape.txt")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if err := os.Symlink(outside, filepath.Join(root, "escape-dir")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if err := os.Symlink(filepath.Join(root, "file.txt"), filepath.Join(root, "inside-link.txt")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+
+	read := func(relPath string) (string, error) {
+		file, err := openWithinRoot(root, relPath)
+		if err != nil {
+			return "", err
+		}
+		defer file.Close()
+		data, err := io.ReadAll(file)
+		return string(data), err
+	}
+
+	if data, err := read("file.txt"); err != nil || data != "inside" {
+		t.Fatalf("plain file = %q, %v", data, err)
+	}
+	if data, err := read("sub/nested.txt"); err != nil || data != "nested" {
+		t.Fatalf("nested file = %q, %v", data, err)
+	}
+	if data, err := read("inside-link.txt"); err != nil || data != "inside" {
+		t.Fatalf("symlink staying inside root = %q, %v", data, err)
+	}
+	for _, relPath := range []string{
+		"escape.txt",            // symlink to a file outside the root
+		"escape-dir/secret.txt", // symlink to a directory outside the root
+		"../secret.txt",         // traversal
+		"sub/../../secret.txt",
+		"sub", // directory: no listing, no index.html
+		"",
+		".",
+		"missing.txt",
+	} {
+		if data, err := read(relPath); err == nil {
+			t.Errorf("openWithinRoot(%q) = %q, want error", relPath, data)
+		}
+	}
+}
+
+func TestWebFileHandlerHeaders(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "page.html"), []byte("<script>alert(1)</script>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	handler := webFileHandler(http.Dir(root))
+	req := httptest.NewRequest(http.MethodGet, "http://placeholder/page.html", nil)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, req)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", recorder.Code)
+	}
+	if got := recorder.Header().Get("Content-Security-Policy"); !strings.Contains(got, "sandbox") {
+		t.Fatalf("Content-Security-Policy = %q, want sandbox", got)
+	}
+	if got := recorder.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Fatalf("X-Content-Type-Options = %q, want nosniff", got)
 	}
 }

@@ -391,6 +391,10 @@ func writeError(w http.ResponseWriter, msg string) {
 
 func getServerConfig() *base.DownloaderStoreConfig {
 	cfg, _ := Downloader.GetConfig()
+	// HTTP callers never receive the API token or proxy password in
+	// plain text; a masked value sent back in a PUT keeps the stored
+	// secret (see base.SecretMask).
+	cfg.MaskSecrets()
 	return cfg
 }
 

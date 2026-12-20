@@ -33,15 +33,20 @@ type Response struct {
 	Message string `json:"message,omitempty"`
 }
 
+// check reports whether the desktop app is up *and* accepts our token, so
+// wakeup keeps waiting until a freshly launched app has published its token
+// instead of racing ahead with a stale one.
 func check(ctx context.Context) (data bool, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	conn, err := Dial(ctx)
+	resp, err := postToFlutter(ctx, "/ping", []byte("{}"), nil, 2*time.Second)
 	if err != nil {
 		return false, err
 	}
-	defer conn.Close()
-	return true, nil
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	// 404: an older desktop without /ping is still running.
+	return resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusNotFound, nil
 }
 
 var wakeupMu sync.Mutex
@@ -85,9 +90,14 @@ var desktopTransport = &http.Transport{
 	IdleConnTimeout: 30 * time.Second,
 }
 
-// postToFlutter sends a POST request to the desktop IPC socket.
-func postToFlutter(ctx context.Context, path string, body []byte, headers map[string]string, timeout time.Duration) (*http.Response, error) {
-	client := &http.Client{Transport: desktopTransport, Timeout: timeout}
+// newDesktopRequest builds an authenticated POST to the desktop IPC socket.
+// The token is read per request so an app restart (which rotates it) is
+// picked up by this long-lived host process.
+func newDesktopRequest(ctx context.Context, path string, body []byte, headers map[string]string) (*http.Request, error) {
+	token, err := readHostToken()
+	if err != nil {
+		return nil, err
+	}
 	req, err := http.NewRequestWithContext(ctx, "POST", "http://127.0.0.1"+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
@@ -95,6 +105,18 @@ func postToFlutter(ctx context.Context, path string, body []byte, headers map[st
 	req.Header.Set("Content-Type", "application/json")
 	for k, v := range headers {
 		req.Header.Set(k, v)
+	}
+	// Set last so caller headers can never replace the credential.
+	req.Header.Set(hostTokenHeader, token)
+	return req, nil
+}
+
+// postToFlutter sends a POST request to the desktop IPC socket.
+func postToFlutter(ctx context.Context, path string, body []byte, headers map[string]string, timeout time.Duration) (*http.Response, error) {
+	client := &http.Client{Transport: desktopTransport, Timeout: timeout}
+	req, err := newDesktopRequest(ctx, path, body, headers)
+	if err != nil {
+		return nil, err
 	}
 	return client.Do(req)
 }

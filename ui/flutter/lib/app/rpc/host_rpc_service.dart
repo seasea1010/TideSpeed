@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import '../../api/model/create_task.dart';
 import '../../api/model/result.dart';
 import '../../core/window/app_window_payload.dart';
+import 'rpc_token.dart';
 import 'server.dart';
 
 typedef HostCreateHandler = Future<bool> Function(CreateTask createTask, bool silent, BrowserPanel? panel);
@@ -20,6 +21,7 @@ class HostRpcService {
   static final HostRpcService instance = HostRpcService._();
 
   RpcServerHandle? _server;
+  String? _publishedToken;
   final _panels = <String, StreamController<Map<String, dynamic>>>{};
 
   bool sendPanelEvent(String id, String event, {Object? data}) {
@@ -30,17 +32,28 @@ class HostRpcService {
     return true;
   }
 
+  /// Starts the authenticated host RPC. A fresh token is generated per start
+  /// and, for the default (production) binding, published to the per-user
+  /// token file the native host reads. An explicit [binding] (tests) skips
+  /// publishing; pass [authToken] there to know the credential.
   Future<RpcBinding> start({
     required HostCreateHandler onCreate,
     required HostForwardHandler onForward,
     RpcBinding? binding,
+    String? authToken,
   }) async {
     if (_server != null) {
       return _server!.binding;
     }
+    final token = authToken ?? generateRpcToken();
     _server = await startRpcServer(
       binding: binding,
+      authToken: token,
       routes: {
+        // Authenticated liveness probe for the native host's ping/wakeup.
+        '/ping': (ctx) async {
+          await ctx.writeJSON({'code': 0});
+        },
         '/create': (ctx) async {
           final meta = ctx.request.headers['X-Tidespeed-Host-Meta']?.firstOrNull ?? '{}';
           final jsonMeta = jsonDecode(meta);
@@ -115,6 +128,21 @@ class HostRpcService {
         },
       },
     );
+    if (binding == null) {
+      // Publish only after the pipe/socket is ours: rotating the token file
+      // before a failed bind would break the instance that is actually
+      // running. Until the file lands, nobody knows the new token, and the
+      // host re-reads the file on every attempt while waking us up.
+      try {
+        await publishHostRpcToken(token);
+        _publishedToken = token;
+      } catch (_) {
+        final server = _server;
+        _server = null;
+        await server?.close();
+        rethrow;
+      }
+    }
     return _server!.binding;
   }
 
@@ -126,6 +154,11 @@ class HostRpcService {
     _server = null;
     if (server != null) {
       await server.close();
+    }
+    final publishedToken = _publishedToken;
+    _publishedToken = null;
+    if (publishedToken != null) {
+      await removeHostRpcToken(publishedToken);
     }
   }
 

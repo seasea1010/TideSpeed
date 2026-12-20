@@ -233,9 +233,12 @@ class ExtraConfig {
   /// Null until the user picks one, see [resolveStartupWindowMode].
   @JsonKey(unknownEnumValue: StartupWindowMode.normal, includeIfNull: false)
   StartupWindowMode? startupWindowMode;
+
+  /// Opt-in only: usage analytics stays off until the user enables it.
   bool analyticsEnabled;
 
-  /// Persisted UUID fallback; IDs returned by platform APIs are not stored here.
+  /// Random UUID used as the analytics client ID when the user opts in.
+  /// Never a hardware or platform identifier.
   String deviceId;
 
   ExtraConfig({
@@ -256,7 +259,7 @@ class ExtraConfig {
     this.createHistory = const [],
     this.runAsMenubarApp = false,
     this.startupWindowMode,
-    this.analyticsEnabled = true,
+    this.analyticsEnabled = false,
     this.deviceId = '',
   }) : windowState = windowState ?? WindowStateConfig();
 

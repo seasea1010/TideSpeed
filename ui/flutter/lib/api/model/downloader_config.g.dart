@@ -208,7 +208,7 @@ ExtraConfig _$ExtraConfigFromJson(Map<String, dynamic> json) => ExtraConfig(
     json['startupWindowMode'],
     unknownValue: StartupWindowMode.normal,
   ),
-  analyticsEnabled: json['analyticsEnabled'] as bool? ?? true,
+  analyticsEnabled: json['analyticsEnabled'] as bool? ?? false,
   deviceId: json['deviceId'] as String? ?? '',
 );
 

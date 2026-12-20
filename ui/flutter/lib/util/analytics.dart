@@ -1,7 +1,5 @@
 import 'dart:io';
 
-import 'package:android_id/android_id.dart';
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
@@ -10,6 +8,9 @@ import 'log_util.dart';
 import 'package_info.dart';
 
 /// GA4 Measurement Protocol configuration supplied by the release build.
+///
+/// Official builds do not embed these values, so analytics stays inert
+/// unless a build explicitly provides them *and* the user opts in.
 class AnalyticsConfig {
   const AnalyticsConfig._();
 
@@ -19,8 +20,13 @@ class AnalyticsConfig {
   static bool get isConfigured => measurementId.isNotEmpty && apiSecret.isNotEmpty;
 }
 
-/// Sends only anonymous application events. Its preference and fallback
-/// client ID are persisted by the Go downloader configuration.
+/// Opt-in usage analytics.
+///
+/// Only a single `app_open` event is ever sent, carrying the platform name
+/// and app version. URLs, file names, task names, and hardware identifiers
+/// are never collected: the client ID is a random UUID generated on this
+/// device and persisted by the caller, so it cannot be tied back to the
+/// hardware or to any other app.
 class Analytics {
   Analytics._();
 
@@ -33,14 +39,11 @@ class Analytics {
 
   String get clientId => _initialized ? _clientId : '';
 
-  /// Returns a newly generated fallback ID for the caller to persist, if any.
+  /// Returns a newly generated client ID for the caller to persist, if any.
   Future<String?> init({String fallbackClientId = ''}) async {
     if (_initialized || !AnalyticsConfig.isConfigured) return null;
-    final deviceId = await _getDeviceId();
     String? generatedClientId;
-    if (deviceId != null && deviceId.isNotEmpty) {
-      _clientId = deviceId;
-    } else if (fallbackClientId.isNotEmpty) {
+    if (fallbackClientId.isNotEmpty) {
       _clientId = fallbackClientId;
     } else {
       _clientId = const Uuid().v4();
@@ -52,22 +55,19 @@ class Analytics {
     return generatedClientId;
   }
 
-  Future<void> logAppOpen() => logEvent('app_open');
-
-  Future<void> logEvent(String name, [Map<String, dynamic>? params]) async {
+  Future<void> logAppOpen() async {
     if (!_initialized) return;
     final payload = {
       'client_id': _clientId,
       'timestamp_micros': DateTime.now().microsecondsSinceEpoch,
       'events': [
         {
-          'name': name,
+          'name': 'app_open',
           'params': {
             'session_id': _sessionId.toString(),
             'engagement_time_msec': 100,
             'platform': _platformName(),
             'app_version': appVersion,
-            ...?params,
           },
         },
       ],
@@ -79,32 +79,10 @@ class Analytics {
         data: payload,
       );
     } catch (error) {
-      logger.w('GA4Analytics: failed to send event "$name": $error');
+      // Never log the error object itself: a DioException stringifies the
+      // request URI, which carries the api_secret query parameter.
+      logger.w('GA4Analytics: failed to send app_open (${error.runtimeType})');
     }
-  }
-
-  Future<String?> _getDeviceId() async {
-    if (kIsWeb) return null;
-
-    String? deviceId;
-    try {
-      final info = DeviceInfoPlugin();
-      if (Platform.isAndroid) {
-        deviceId = await const AndroidId().getId();
-      } else if (Platform.isIOS) {
-        deviceId = (await info.iosInfo).identifierForVendor;
-      } else if (Platform.isMacOS) {
-        deviceId = (await info.macOsInfo).systemGUID;
-      } else if (Platform.isWindows) {
-        deviceId = (await info.windowsInfo).deviceId;
-      } else if (Platform.isLinux) {
-        deviceId = (await info.linuxInfo).machineId;
-      }
-    } catch (error) {
-      logger.w('GA4Analytics: failed to read device id: $error');
-    }
-
-    return deviceId;
   }
 
   String _platformName() {

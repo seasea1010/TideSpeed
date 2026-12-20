@@ -44,7 +44,12 @@ void main() {
     final backend = DownloaderConfig()
       ..extra.windowState = WindowStateConfig(isMaximized: true, width: 1200, height: 800)
       ..extra.createHistory = ['https://example.com/existing.zip']
-      ..extra.deviceId = 'existing-client';
+      ..extra.lastDeleteTaskKeep = false
+      ..extra.deviceId = 'existing-client'
+      ..api = ApiServerConfig(enable: true, address: '127.0.0.1:4321', token: 'current-token')
+      ..protocolConfig.bt.state.trackerSources = {
+        'https://example.com/list': ['udp://fresh.example:80/announce'],
+      };
     DownloaderConfig? saved;
     final registry = CapabilityRegistry(createAppCapabilityCodecs())
       ..bind(GopeedMethods.getConfig, (_) => DownloaderConfig.fromJson(backend.toJson()))
@@ -62,12 +67,21 @@ void main() {
 
     final controller = container.read(settingsControllerProvider.notifier);
     await container.read(settingsControllerProvider.future);
-    await controller.save(DownloaderConfig(downloadDir: 'E:/New'));
+    await controller.save(DownloaderConfig(downloadDir: 'E:/New')..extra.analyticsEnabled = true);
 
     expect(saved?.downloadDir, 'E:/New');
     expect(saved?.extra.windowState.isMaximized, isTrue);
     expect(saved?.extra.createHistory, ['https://example.com/existing.zip']);
     expect(saved?.extra.deviceId, 'existing-client');
+    expect(saved?.extra.lastDeleteTaskKeep, isFalse);
+    // A stale settings snapshot must not roll back the API server section
+    // (saved through its own draft) or backend-owned tracker state.
+    expect(saved?.api.enable, isTrue);
+    expect(saved?.api.address, '127.0.0.1:4321');
+    expect(saved?.api.token, 'current-token');
+    expect(saved?.protocolConfig.bt.state.trackerSources['https://example.com/list'], [
+      'udp://fresh.example:80/announce',
+    ]);
   });
 
   test('protocol edits use a single full PUT and reload backend-owned tracker results', () async {

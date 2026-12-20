@@ -130,6 +130,13 @@ void main() {
     expect(ExtraConfig.fromJson(config.toJson()).uiScalePercent, 150);
   });
 
+  test('usage analytics is opt-in and defaults off', () {
+    expect(DownloaderConfig().extra.analyticsEnabled, isFalse);
+    expect(ExtraConfig.fromJson(null).analyticsEnabled, isFalse);
+    expect(ExtraConfig.fromJson({}).analyticsEnabled, isFalse);
+    expect(ExtraConfig.fromJson({'analyticsEnabled': true}).analyticsEnabled, isTrue);
+  });
+
   test('legacy analytics client IDs are ignored without migration', () {
     final config = ExtraConfig.fromJson({'analyticsClientId': 'AP3A.241105.008'});
 

@@ -10,6 +10,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../../core/common/start_config.dart';
 import '../../util/log_util.dart';
 import '../../util/util.dart';
+import 'rpc_token.dart';
 import 'server.dart';
 import 'webview_event_script.dart';
 
@@ -78,6 +79,7 @@ class WebViewRpcService {
   final Completer<void> _overlayReady = Completer<void>();
 
   RpcServerHandle? _server;
+  String? _authToken;
   int _pageSeq = 0;
 
   bool get supported => Util.isMobile() || Util.isMacos();
@@ -96,7 +98,24 @@ class WebViewRpcService {
       return _toConfig(_server!.binding);
     }
     final binding = await defaultWebViewRpcBinding();
-    _server = await startRpcServer(binding: binding, routes: {'/webview': _handleWebViewRequest});
+    // This RPC can execute JS and read/write cookies, so it gets the same
+    // per-launch token as the host RPC. The token only travels in the start
+    // config to the in-process Go core, which already sends it as a Bearer
+    // header (internal/webview/rpcprovider).
+    _authToken = generateRpcToken();
+    _server = await startRpcServer(
+      binding: binding,
+      authToken: _authToken!,
+      routes: {'/webview': _handleWebViewRequest},
+    );
+    if (binding.network == 'unix') {
+      // Same-user tooling (CLI ext command, integration tests) connects to
+      // this socket directly; publish the token beside it, owner-only, like
+      // the host RPC token. Failure only breaks that tooling, not the app.
+      try {
+        await publishRpcTokenFile(await Util.homePathJoin('tidespeed_webview.token'), _authToken!);
+      } catch (_) {}
+    }
     return _toConfig(_server!.binding);
   }
 
@@ -108,8 +127,13 @@ class WebViewRpcService {
     pages.value = const [];
     final server = _server;
     _server = null;
+    final authToken = _authToken;
+    _authToken = null;
     if (server != null) {
       await server.close();
+    }
+    if (authToken != null && server?.binding.network == 'unix') {
+      await removeRpcTokenFile(await Util.homePathJoin('tidespeed_webview.token'), authToken);
     }
   }
 
@@ -313,7 +337,8 @@ class WebViewRpcService {
   WebViewRpcConfig _toConfig(RpcBinding binding) {
     final config = WebViewRpcConfig()
       ..network = binding.network
-      ..address = binding.address;
+      ..address = binding.address
+      ..token = _authToken;
     return config;
   }
 

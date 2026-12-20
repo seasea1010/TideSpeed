@@ -81,7 +81,7 @@
   "locale": "Language",
   "notifyWhenNewVersion": "Notify for updates",
   "analyticsEnabled": "Usage Analytics",
-  "analyticsEnabledDesc": "Share anonymous usage data to help us improve",
+  "analyticsEnabledDesc": "Off by default. When on, only an app-open event with platform and version is sent; no URLs or file names",
   "about": "About",
   "homepage": "Homepage",
   "version": "Version",

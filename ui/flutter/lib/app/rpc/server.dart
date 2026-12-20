@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dart_ipc/dart_ipc.dart';
 
 import '../../util/util.dart';
+import 'rpc_token.dart';
 
 class RpcContext {
   final HttpRequest request;
@@ -83,7 +84,17 @@ Future<RpcBinding> defaultWebViewRpcBinding() async {
   return const RpcBinding(network: 'tcp', address: '127.0.0.1:0');
 }
 
-Future<RpcServerHandle> startRpcServer({RpcBinding? binding, Map<String, RouteHandler>? routes}) async {
+/// Starts the local RPC HTTP server. Every request must present [authToken]
+/// (see [_isAuthorized]): the pipe/socket names are fixed and reachable by
+/// other local processes, so the transport alone is not authentication.
+Future<RpcServerHandle> startRpcServer({
+  RpcBinding? binding,
+  Map<String, RouteHandler>? routes,
+  required String authToken,
+}) async {
+  if (authToken.isEmpty) {
+    throw ArgumentError('rpc auth token must not be empty');
+  }
   final rpcBinding = binding ?? await defaultHostRpcBinding();
   Future<void> Function()? cleanup;
   late final HttpServer httpServer;
@@ -101,6 +112,12 @@ Future<RpcServerHandle> startRpcServer({RpcBinding? binding, Map<String, RouteHa
         } catch (_) {}
       }
       final serverSocket = await bind(rpcBinding.address);
+      // Owner-only socket: other local users must not even connect. Best
+      // effort (e.g. Android may lack a chmod binary); the token check below
+      // is the actual authentication.
+      try {
+        await Process.run('chmod', ['600', rpcBinding.address]);
+      } catch (_) {}
       httpServer = HttpServer.listenOn(serverSocket);
       cleanup = () async {
         if (await socketFile.exists()) {
@@ -129,6 +146,10 @@ Future<RpcServerHandle> startRpcServer({RpcBinding? binding, Map<String, RouteHa
   httpServer.forEach((request) async {
     final ctx = RpcContext(request, request.response);
     try {
+      if (!_isAuthorized(request, authToken)) {
+        await ctx.writeError('unauthorized', 401);
+        return;
+      }
       final handler = registry.getHandler(request.uri.path);
       if (handler != null) {
         await handler(ctx);
@@ -151,4 +172,32 @@ Future<RpcServerHandle> startRpcServer({RpcBinding? binding, Map<String, RouteHa
   }
 
   return RpcServerHandle(binding: resolvedBinding, server: httpServer, cleanup: cleanup);
+}
+
+/// Accepts the token as `X-Tidespeed-Host-Token` (native host) or
+/// `Authorization: Bearer` (Go WebView RPC client).
+bool _isAuthorized(HttpRequest request, String authToken) {
+  final headerToken = request.headers.value(hostRpcTokenHeader);
+  if (headerToken != null && _constantTimeEquals(headerToken.trim(), authToken)) {
+    return true;
+  }
+  final authorization = request.headers.value(HttpHeaders.authorizationHeader);
+  if (authorization != null) {
+    final parts = authorization.trim().split(RegExp(r'\s+'));
+    if (parts.length == 2 && parts[0].toLowerCase() == 'bearer' && _constantTimeEquals(parts[1], authToken)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool _constantTimeEquals(String actual, String expected) {
+  var diff = actual.length ^ expected.length;
+  final length = actual.length > expected.length ? actual.length : expected.length;
+  for (var i = 0; i < length; i++) {
+    final a = i < actual.length ? actual.codeUnitAt(i) : 0;
+    final b = i < expected.length ? expected.codeUnitAt(i) : 0;
+    diff |= a ^ b;
+  }
+  return diff == 0;
 }

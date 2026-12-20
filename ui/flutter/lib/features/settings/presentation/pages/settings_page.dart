@@ -53,6 +53,15 @@ import '../../../../shared/widgets/app_dialog.dart';
 
 enum _SettingsSection { basic, downloads, advanced }
 
+/// Webhook URLs carry a secret token in their path, so the settings list
+/// shows only the scheme and host. The full URL is visible in the edit
+/// dialog, which the user opens deliberately.
+String _maskedWebhookUrl(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null || uri.host.isEmpty) return '••••••••';
+  return '${uri.scheme}://${uri.host}/••••••••';
+}
+
 String webApiDisplayAddress(Uri pageUri) {
   final host = pageUri.host.toLowerCase() == 'localhost' ? '127.0.0.1' : pageUri.host;
   return Uri(host: host, port: pageUri.hasPort ? pageUri.port : null).authority;
@@ -474,7 +483,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     subtitle: context.l10n.analyticsEnabledDesc,
                     child: shad.Switch(
                       value: config.extra.analyticsEnabled,
-                      onChanged: (value) => _mutateConfig((next) => next.extra.analyticsEnabled = value),
+                      onChanged: (value) => _mutateConfig((next) {
+                        next.extra.analyticsEnabled = value;
+                        // Opting out also forgets the analytics client ID.
+                        if (!value) next.extra.deviceId = '';
+                      }),
                     ),
                   ),
                   SettingsItem(
@@ -1035,7 +1048,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     child: SettingsListEditor(
                       entries: [
                         for (final entry in config.webhook.urls.indexed)
-                          SettingsListEntry(id: 'webhook-${entry.$1}', title: entry.$2),
+                          SettingsListEntry(id: 'webhook-${entry.$1}', title: _maskedWebhookUrl(entry.$2)),
                       ],
                       onAdd: () => unawaited(_editWebhook()),
                       onEdit: (index) => unawaited(_editWebhook(index)),
@@ -2095,8 +2108,17 @@ class _TextSettingControl extends StatelessWidget {
         key: fieldKey,
         controller: controller,
         hintText: hintText,
-        keyboardType: minLines > 1 ? TextInputType.multiline : null,
+        keyboardType: obscureText
+            ? TextInputType.visiblePassword
+            : minLines > 1
+            ? TextInputType.multiline
+            : null,
         obscureText: obscureText,
+        autocorrect: !obscureText,
+        enableSuggestions: !obscureText,
+        features: obscureText
+            ? const [shad.InputPasswordToggleFeature(mode: shad.PasswordPeekMode.toggle)]
+            : const [],
         enabled: enabled,
         minLines: minLines,
         maxLines: minLines == 1 ? 1 : minLines,

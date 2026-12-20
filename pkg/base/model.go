@@ -498,6 +498,53 @@ func (cfg *DownloaderStoreConfig) Merge(beforeCfg *DownloaderStoreConfig) *Downl
 	return cfg
 }
 
+// SecretMask replaces secret config values (the API token and the proxy
+// password) in config responses sent over HTTP, so reading the config
+// never discloses them. A config update that sends SecretMask back for
+// one of those fields means "keep the stored value": PutConfig restores
+// it instead of storing the mask. Sending an empty string still clears
+// the value. The mask itself therefore cannot be used as a real token
+// or proxy password.
+const SecretMask = "********"
+
+// MaskSecrets replaces the secret fields of the config with SecretMask
+// in place. Empty secrets stay empty so callers can tell "not set" apart
+// from "set but hidden".
+func (cfg *DownloaderStoreConfig) MaskSecrets() {
+	if cfg == nil {
+		return
+	}
+	if cfg.API != nil && cfg.API.Token != "" {
+		cfg.API.Token = SecretMask
+	}
+	if cfg.Proxy != nil && cfg.Proxy.Pwd != "" {
+		cfg.Proxy.Pwd = SecretMask
+	}
+}
+
+// RestoreMaskedSecrets replaces any secret field that still carries
+// SecretMask with the value from the stored config, so a client that
+// round-trips a masked config response does not overwrite the real
+// secret with the mask. When nothing is stored the field is cleared
+// rather than persisting the mask as a literal value.
+func (cfg *DownloaderStoreConfig) RestoreMaskedSecrets(stored *DownloaderStoreConfig) {
+	if cfg == nil {
+		return
+	}
+	if cfg.API != nil && cfg.API.Token == SecretMask {
+		cfg.API.Token = ""
+		if stored != nil && stored.API != nil {
+			cfg.API.Token = stored.API.Token
+		}
+	}
+	if cfg.Proxy != nil && cfg.Proxy.Pwd == SecretMask {
+		cfg.Proxy.Pwd = ""
+		if stored != nil && stored.Proxy != nil {
+			cfg.Proxy.Pwd = stored.Proxy.Pwd
+		}
+	}
+}
+
 type APIServerConfig struct {
 	Enable    bool   `json:"enable"`
 	MCPEnable bool   `json:"mcpEnable"`

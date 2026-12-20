@@ -4,13 +4,17 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gopeed/app/rpc/host_rpc_service.dart';
+import 'package:gopeed/app/rpc/rpc_token.dart';
 import 'package:gopeed/app/rpc/server.dart';
+
+const _testToken = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
 void main() {
   test('create ACK precedes panel events, and events stop with their own panel', () async {
     final host = HostRpcService.instance;
     final binding = await host.start(
       binding: const RpcBinding(network: 'tcp', address: '127.0.0.1:0'),
+      authToken: _testToken,
       onCreate: (_, _, panel) async {
         if (panel?.events == true) {
           // A fast child window can emit an event before the handler returns.
@@ -25,6 +29,7 @@ void main() {
     addTearDown(() => client.close(force: true));
     Future<HttpClientResponse> open(String id, {required bool events}) async {
       final req = await client.postUrl(Uri.parse('http://${binding.address}/create'));
+      req.headers.set(hostRpcTokenHeader, _testToken);
       req.headers.set('X-Tidespeed-Host-Meta', jsonEncode({'_id': id, if (events) 'events': true}));
       if (events) req.headers.set('Accept', 'application/x-ndjson');
       req.write(jsonEncode(base64Encode(utf8.encode('{"req":{"url":"https://example.org/a"}}'))));
@@ -56,6 +61,7 @@ void main() {
     final host = HostRpcService.instance;
     final binding = await host.start(
       binding: const RpcBinding(network: 'tcp', address: '127.0.0.1:0'),
+      authToken: _testToken,
       onCreate: (_, _, _) async => false,
       onForward: ({required path, required method, data, query}) async {
         calls.add(method);
@@ -69,6 +75,7 @@ void main() {
     addTearDown(() => client.close(force: true));
     Future<HttpClientResponse> forward(String path) async {
       final req = await client.postUrl(Uri.parse('http://${binding.address}/forward'));
+      req.headers.set(hostRpcTokenHeader, _testToken);
       req.add(
         utf8.encode(
           jsonEncode({
@@ -90,5 +97,46 @@ void main() {
       await failure.drain<void>();
     }
     expect(calls, ['PUT']);
+  });
+
+  test('requests without the host token are rejected before routing', () async {
+    var handlerCalls = 0;
+    final host = HostRpcService.instance;
+    final binding = await host.start(
+      binding: const RpcBinding(network: 'tcp', address: '127.0.0.1:0'),
+      authToken: _testToken,
+      onCreate: (_, _, _) async {
+        handlerCalls++;
+        return false;
+      },
+      onForward: ({required path, required method, data, query}) async {
+        handlerCalls++;
+        return null;
+      },
+    );
+    addTearDown(host.stop);
+    final client = HttpClient();
+    addTearDown(() => client.close(force: true));
+    Future<int> post(String path, {String? token, bool bearer = false}) async {
+      final req = await client.postUrl(Uri.parse('http://${binding.address}$path'));
+      if (token != null) {
+        req.headers.set(
+          bearer ? HttpHeaders.authorizationHeader : hostRpcTokenHeader,
+          bearer ? 'Bearer $token' : token,
+        );
+      }
+      req.write('{}');
+      final response = await req.close();
+      await response.drain<void>();
+      return response.statusCode;
+    }
+
+    for (final path in ['/ping', '/create', '/forward', '/nope']) {
+      expect(await post(path), 401, reason: '$path without token');
+      expect(await post(path, token: 'wrong'), 401, reason: '$path with wrong token');
+    }
+    expect(handlerCalls, 0);
+    expect(await post('/ping', token: _testToken), 200);
+    expect(await post('/ping', token: _testToken, bearer: true), 200);
   });
 }

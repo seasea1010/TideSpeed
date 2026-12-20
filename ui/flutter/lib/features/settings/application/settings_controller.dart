@@ -73,8 +73,17 @@ class SettingsController extends AsyncNotifier<SettingsState> {
         ..windowState = latest.extra.windowState
         ..bookmarks = latest.extra.bookmarks
         ..createHistory = latest.extra.createHistory
+        ..lastDeleteTaskKeep = latest.extra.lastDeleteTaskKeep
         ..runAsMenubarApp = latest.extra.runAsMenubarApp
-        ..deviceId = latest.extra.deviceId;
+        // Keep the generated client ID while opted in; an explicit opt-out
+        // clears it and must not be undone by this preservation.
+        ..deviceId = config.extra.analyticsEnabled ? latest.extra.deviceId : config.extra.deviceId;
+      // The API server section saves through its own draft, and the tracker
+      // state is backend-owned: a settings snapshot taken before either
+      // changed must not roll them back (lost update), least of all the
+      // API token.
+      config.api = latest.api;
+      config.protocolConfig.bt.state = latest.protocolConfig.bt.state;
       // The backend preserves protocol-owned results and validates the whole PUT.
       await service.putConfig(config);
       final saved = await service.getConfig();

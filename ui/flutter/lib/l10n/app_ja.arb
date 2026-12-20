@@ -74,7 +74,7 @@
   "locale": "言語",
   "notifyWhenNewVersion": "更新を通知する",
   "analyticsEnabled": "利用状況の送信",
-  "analyticsEnabledDesc": "匿名の利用状況データを送信し、アプリの改善に役立てます",
+  "analyticsEnabledDesc": "既定ではオフです。オンにすると、プラットフォームとバージョンを含む起動イベントのみを送信します（URLやファイル名は送信しません）",
   "about": "このアプリについて",
   "homepage": "ホームページ",
   "version": "バージョン",

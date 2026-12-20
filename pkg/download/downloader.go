@@ -2016,6 +2016,9 @@ func (d *Downloader) PutConfig(v *base.DownloaderStoreConfig) error {
 		return errors.New("downloader is closed")
 	}
 	next.Merge(util.DeepClone(d.cfg.DownloaderStoreConfig))
+	// A masked secret sent back by a client that read the config over
+	// HTTP means "unchanged", never store the mask itself.
+	next.RestoreMaskedSecrets(d.cfg.DownloaderStoreConfig)
 	next.MaxRunning = base.ClampMaxRunning(next.MaxRunning)
 	if next.GithubMirror == nil {
 		next.GithubMirror = util.DeepClone(d.cfg.GithubMirror)

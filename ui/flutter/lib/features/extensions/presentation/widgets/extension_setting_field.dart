@@ -72,9 +72,21 @@ class ExtensionSettingField extends StatelessWidget {
     }
 
     final isNumber = setting.type == SettingType.number;
+    // Extension settings have no password type, but cookies, tokens, and
+    // API keys are common values: mask fields whose name or title says so,
+    // with the usual show/hide toggle.
+    final isSecret = !isNumber && _secretSettingPattern.hasMatch('${setting.name} ${setting.title}');
     return AppTextField(
       controller: controller,
-      keyboardType: isNumber ? const TextInputType.numberWithOptions(decimal: true, signed: true) : TextInputType.text,
+      keyboardType: isSecret
+          ? TextInputType.visiblePassword
+          : isNumber
+          ? const TextInputType.numberWithOptions(decimal: true, signed: true)
+          : TextInputType.text,
+      obscureText: isSecret,
+      autocorrect: !isSecret,
+      enableSuggestions: !isSecret,
+      features: isSecret ? const [InputPasswordToggleFeature(mode: PasswordPeekMode.toggle)] : const [],
       inputFormatters: isNumber
           ? [
               TextInputFormatter.withFunction(
@@ -85,3 +97,8 @@ class ExtensionSettingField extends StatelessWidget {
     );
   }
 }
+
+final _secretSettingPattern = RegExp(
+  r'password|passwd|secret|token|cookie|api[_ -]?key|access[_ -]?key|private[_ -]?key',
+  caseSensitive: false,
+);

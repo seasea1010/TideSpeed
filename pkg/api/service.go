@@ -23,6 +23,11 @@ type Context struct {
 	Body       []byte
 	Headers    http.Header
 	PathParams map[string]string
+	// InProcess marks a request that arrived through Dispatch from the
+	// embedded desktop UI instead of over HTTP. Only in-process callers
+	// may read secret config values back; HTTP responses mask them (see
+	// base.SecretMask).
+	InProcess bool
 }
 
 func (c *Context) PathParam(name string) string {
@@ -114,6 +119,7 @@ func (s *Service) Dispatch(method, rawPath string, query url.Values, body []byte
 			Body:       body,
 			Headers:    headers,
 			PathParams: pathParams,
+			InProcess:  true,
 		})
 	}
 	return newStatusResponse(http.StatusNotFound, restmodel.NewErrorResult("not found"))
@@ -336,10 +342,17 @@ func (s *Service) mirrorCandidates(ctx *Context) *Response {
 	return newOKResponse(&restmodel.MirrorCandidatesResp{URLs: urls})
 }
 
-func (s *Service) getConfig(_ *Context) *Response {
+func (s *Service) getConfig(ctx *Context) *Response {
 	config, err := s.Downloader.GetConfig()
 	if err != nil {
 		return newErrorResponse(err.Error())
+	}
+	if ctx == nil || !ctx.InProcess {
+		// Over HTTP the API token and proxy password are never returned
+		// in plain text. They come back as base.SecretMask when set and
+		// as "" when unset; sending the mask back in a PUT keeps the
+		// stored value (see Downloader.PutConfig).
+		config.MaskSecrets()
 	}
 	return newOKResponse(config)
 }

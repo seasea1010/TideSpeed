@@ -1930,9 +1930,14 @@ class _WindowTextField extends StatelessWidget {
     return AppTextField(
       controller: controller,
       hintText: hintText,
-      keyboardType: keyboardType,
+      keyboardType: obscureText ? TextInputType.visiblePassword : keyboardType,
       inputFormatters: inputFormatters,
       obscureText: obscureText,
+      autocorrect: !obscureText,
+      enableSuggestions: !obscureText,
+      features: obscureText
+          ? const [InputPasswordToggleFeature(mode: PasswordPeekMode.toggle)]
+          : const [],
     );
   }
 }

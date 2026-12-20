@@ -14,6 +14,7 @@ import '../../api/model/request.dart';
 import '../../core/entry/app_startup_options.dart';
 import '../../core/utils/content_uri_resolver.dart';
 import '../../features/extensions/application/pending_extension_install.dart';
+import '../../util/log_util.dart';
 import '../../util/util.dart';
 import '../router/app_router.dart';
 import 'app_runtime_controller.dart';
@@ -55,7 +56,7 @@ class AppDeepLinkController extends AsyncNotifier<AppDeepLinkState> {
         unawaited(_guarded(() => _handleUri(uri)));
       },
       onError: (Object error, StackTrace stackTrace) {
-        debugPrint('Deep link stream error: $error\n$stackTrace');
+        debugPrint(redactLogText('Deep link stream error: $error\n$stackTrace'));
       },
     );
     if (Util.isMobile()) {
@@ -65,7 +66,7 @@ class AppDeepLinkController extends AsyncNotifier<AppDeepLinkState> {
           unawaited(_guarded(() => _handleSharedMedia(media, ignoreContentUri: true)));
         },
         onError: (Object error, StackTrace stackTrace) {
-          debugPrint('Shared media stream error: $error\n$stackTrace');
+          debugPrint(redactLogText('Shared media stream error: $error\n$stackTrace'));
         },
       );
       try {
@@ -74,7 +75,7 @@ class AppDeepLinkController extends AsyncNotifier<AppDeepLinkState> {
           await _handleSharedMedia(media);
         }
       } catch (error, stackTrace) {
-        debugPrint('Initial shared media error: $error\n$stackTrace');
+        debugPrint(redactLogText('Initial shared media error: $error\n$stackTrace'));
       }
     }
     ref.onDispose(() {
@@ -150,7 +151,7 @@ class AppDeepLinkController extends AsyncNotifier<AppDeepLinkState> {
     try {
       await action();
     } catch (error, stackTrace) {
-      debugPrint('Ignoring malformed deep link: $error\n$stackTrace');
+      debugPrint(redactLogText('Ignoring malformed deep link: $error\n$stackTrace'));
     }
   }
 

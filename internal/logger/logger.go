@@ -1,11 +1,14 @@
 package logger
 
 import (
-	"github.com/GopeedLab/gopeed/pkg/util"
-	"github.com/rs/zerolog"
+	"bytes"
 	"io"
 	"os"
 	"path/filepath"
+	"sync"
+
+	"github.com/GopeedLab/gopeed/pkg/util"
+	"github.com/rs/zerolog"
 )
 
 type Logger struct {
@@ -14,7 +17,55 @@ type Logger struct {
 }
 
 func (l *Logger) CLose() {
+	if l == nil || l.logFile == nil {
+		return
+	}
 	l.logFile.Close()
+}
+
+// redactingWriter masks secrets (URL query strings, credentials,
+// cookies, tokens; see util.RedactSecrets) in log output before it
+// reaches the destination. Output is processed line by line so a secret
+// split across Write calls is still caught; log writers terminate every
+// event with a newline.
+type redactingWriter struct {
+	mu      sync.Mutex
+	out     io.Writer
+	pending []byte
+}
+
+// RedactingWriter wraps out so secrets are masked in anything written
+// through it. Every log destination should go through this.
+func RedactingWriter(out io.Writer) io.Writer {
+	if out == nil {
+		return io.Discard
+	}
+	return &redactingWriter{out: out}
+}
+
+func (w *redactingWriter) Write(data []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.pending = append(w.pending, data...)
+	for {
+		index := bytes.IndexByte(w.pending, '\n')
+		if index < 0 {
+			break
+		}
+		line := w.pending[:index+1]
+		w.pending = w.pending[index+1:]
+		if _, err := io.WriteString(w.out, util.RedactSecrets(string(line))); err != nil {
+			return len(data), err
+		}
+	}
+	// A single event without a newline must not buffer without bound.
+	if len(w.pending) > 1<<20 {
+		if _, err := io.WriteString(w.out, util.RedactSecrets(string(w.pending))); err != nil {
+			return len(data), err
+		}
+		w.pending = w.pending[:0]
+	}
+	return len(data), nil
 }
 
 // NewLogger create a new logger
@@ -45,7 +96,7 @@ func NewLogger(logFile bool, logPath string) *Logger {
 	}
 	logger.Logger = zerolog.New(zerolog.ConsoleWriter{
 		NoColor:    true,
-		Out:        out,
+		Out:        RedactingWriter(out),
 		TimeFormat: "2006-01-02 15:04:05",
 	}).With().Timestamp().Logger()
 	return logger

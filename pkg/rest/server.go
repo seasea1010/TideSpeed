@@ -1,17 +1,17 @@
 package rest
 
 import (
-	"crypto/rand"
 	"crypto/subtle"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -32,62 +32,6 @@ var (
 	Downloader *download.Downloader
 	APIService *goapi.Service
 )
-
-const (
-	webAuthCookieName = "tidespeed-session"
-	webAuthSessionTTL = 7 * 24 * time.Hour
-)
-
-type webSessionStore struct {
-	mu       sync.Mutex
-	sessions map[string]time.Time
-	now      func() time.Time
-}
-
-func newWebSessionStore() *webSessionStore {
-	return &webSessionStore{
-		sessions: make(map[string]time.Time),
-		now:      time.Now,
-	}
-}
-
-func (s *webSessionStore) create() (string, time.Time, error) {
-	rawToken := make([]byte, 32)
-	if _, err := rand.Read(rawToken); err != nil {
-		return "", time.Time{}, errors.Wrap(err, "generate web session failed")
-	}
-
-	sessionID := base64.RawURLEncoding.EncodeToString(rawToken)
-	expiresAt := s.now().Add(webAuthSessionTTL)
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for existingToken, expiry := range s.sessions {
-		if !expiry.After(s.now()) {
-			delete(s.sessions, existingToken)
-		}
-	}
-	s.sessions[sessionID] = expiresAt
-	return sessionID, expiresAt, nil
-}
-
-func (s *webSessionStore) valid(sessionID string) bool {
-	if sessionID == "" {
-		return false
-	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	expiresAt, ok := s.sessions[sessionID]
-	if !ok {
-		return false
-	}
-	if !expiresAt.After(s.now()) {
-		delete(s.sessions, sessionID)
-		return false
-	}
-	return true
-}
 
 func Start(startCfg *model.StartConfig) (port int, err error) {
 	runtimeMu.Lock()
@@ -200,7 +144,7 @@ func buildServer(startCfg *model.StartConfig, continueOnStartup bool) (*http.Ser
 		r.Methods(route.Method).Path(route.Pattern).HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			body, err := io.ReadAll(r.Body)
 			if err != nil {
-				WriteJson(w, model.NewErrorResult(err.Error()))
+				writeBodyReadError(w, err)
 				return
 			}
 			response := route.Handler(&goapi.Context{
@@ -225,35 +169,70 @@ func buildServer(startCfg *model.StartConfig, continueOnStartup bool) (*http.Ser
 	enableApiToken := startCfg.ApiToken != ""
 	enableWebAuth := startCfg.WebEnable && startCfg.WebAuth != nil
 	var webSessions *webSessionStore
+	var loginAttempts *loginLimiter
 	if enableWebAuth {
 		webSessions = newWebSessionStore()
+		loginAttempts = newLoginLimiter()
 	}
 	if enableWebAuth {
 		r.Methods(http.MethodPost).Path("/api/web/login").HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			client := clientAddress(r)
+			if retryAfter, locked := loginAttempts.retryAfter(client); locked {
+				writeLoginLocked(w, retryAfter)
+				return
+			}
 			var loginReq model.WebAuth
-			if ReadJson(r, w, &loginReq) {
-				if loginReq.Username == startCfg.WebAuth.Username && loginReq.Password == startCfg.WebAuth.Password {
-					sessionID, expiresAt, err := webSessions.create()
-					if err != nil {
-						WriteJson(w, model.NewErrorResult(err.Error()))
-						return
-					}
-					http.SetCookie(w, &http.Cookie{
-						Name:     webAuthCookieName,
-						Value:    sessionID,
-						Path:     "/",
-						MaxAge:   int(webAuthSessionTTL.Seconds()),
-						Expires:  expiresAt,
-						HttpOnly: true,
-						Secure:   requestUsesHTTPS(r),
-						SameSite: http.SameSiteLaxMode,
-					})
-
-					WriteJson(w, model.NewNilResult())
+			if !ReadJson(r, w, &loginReq) {
+				// Malformed bodies count as failures too, so the
+				// limiter cannot be bypassed by sending garbage.
+				loginAttempts.recordFailure(client)
+				return
+			}
+			if !webAuthCredentialsMatch(&loginReq, startCfg.WebAuth) {
+				if retryAfter, locked := loginAttempts.recordFailure(client); locked {
+					writeLoginLocked(w, retryAfter)
 					return
 				}
+				WriteStatusJson(w, http.StatusUnauthorized, model.NewErrorResult("unauthorized", model.CodeUnauthorized))
+				return
 			}
-			WriteStatusJson(w, http.StatusUnauthorized, model.NewErrorResult("unauthorized", model.CodeUnauthorized))
+			loginAttempts.recordSuccess(client)
+			sessionID, expiresAt, err := webSessions.create()
+			if err != nil {
+				WriteJson(w, model.NewErrorResult(err.Error()))
+				return
+			}
+			http.SetCookie(w, &http.Cookie{
+				Name:     webAuthCookieName,
+				Value:    sessionID,
+				Path:     "/",
+				MaxAge:   int(webAuthSessionTTL.Seconds()),
+				Expires:  expiresAt,
+				HttpOnly: true,
+				Secure:   requestUsesHTTPS(r),
+				SameSite: http.SameSiteLaxMode,
+			})
+			WriteJson(w, model.NewNilResult())
+		})
+		// Logout invalidates the session server-side and clears the
+		// cookie. It is exempt from the auth middleware below so an
+		// already-expired cookie can still be cleared; it only ever
+		// deletes the session named by the caller's own cookie.
+		r.Methods(http.MethodPost).Path("/api/web/logout").HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if cookie, err := r.Cookie(webAuthCookieName); err == nil {
+				webSessions.delete(cookie.Value)
+			}
+			http.SetCookie(w, &http.Cookie{
+				Name:     webAuthCookieName,
+				Value:    "",
+				Path:     "/",
+				MaxAge:   -1,
+				Expires:  time.Unix(0, 0),
+				HttpOnly: true,
+				Secure:   requestUsesHTTPS(r),
+				SameSite: http.SameSiteLaxMode,
+			})
+			WriteJson(w, model.NewNilResult())
 		})
 	}
 	// Reserve the API namespace before the web file handler, including unknown
@@ -261,8 +240,8 @@ func buildServer(startCfg *model.StartConfig, continueOnStartup bool) (*http.Ser
 	r.Path("/api").Handler(http.NotFoundHandler())
 	r.PathPrefix("/api/").Handler(http.NotFoundHandler())
 	if startCfg.WebEnable {
-		r.PathPrefix("/fs/tasks").Handler(http.FileServer(new(taskFileSystem)))
-		r.PathPrefix("/fs/extensions").Handler(http.FileServer(new(extensionFileSystem)))
+		r.PathPrefix("/fs/tasks").Handler(webFileHandler(new(taskFileSystem)))
+		r.PathPrefix("/fs/extensions").Handler(webFileHandler(new(extensionFileSystem)))
 		r.PathPrefix("/").Handler(newWebAssetsHandler(startCfg.WebFS, startCfg.WebFSImmutable))
 	}
 	if enableApiToken || enableWebAuth {
@@ -274,7 +253,7 @@ func buildServer(startCfg *model.StartConfig, continueOnStartup bool) (*http.Ser
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				protectedPath := strings.HasPrefix(r.URL.Path, "/api/") || isProtectedWebFilePath(r.URL.Path) ||
 					(startCfg.MCPEnable && isMCPPath(r.URL.Path))
-				if r.URL.Path == "/api/web/login" || !protectedPath {
+				if r.URL.Path == "/api/web/login" || r.URL.Path == "/api/web/logout" || !protectedPath {
 					h.ServeHTTP(w, r)
 					return
 				}
@@ -314,22 +293,138 @@ func buildServer(startCfg *model.StartConfig, continueOnStartup bool) (*http.Ser
 	// recover panic
 	r.Use(func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			tracked := &statusTrackingWriter{ResponseWriter: w}
 			defer func() {
 				if v := recover(); v != nil {
 					err := errors.WithStack(fmt.Errorf("%v", v))
-					Downloader.Logger.Error().Stack().Err(err).Msgf("http server panic: %s %s", r.Method, r.RequestURI)
-					WriteJson(w, model.NewErrorResult(err.Error(), model.CodeError))
+					if Downloader != nil {
+						// Path only: the query string may carry secrets.
+						Downloader.Logger.Error().Stack().Err(err).Msgf("http server panic: %s %s", r.Method, r.URL.Path)
+					}
+					if !tracked.wroteHeader {
+						WriteJson(tracked, model.NewErrorResult(err.Error(), model.CodeError))
+					}
 				}
 			}()
-			h.ServeHTTP(w, r)
+			h.ServeHTTP(tracked, r)
 		})
 	})
 
 	// No CORS headers are emitted: the web UI is served from this same
 	// origin, and non-browser API/MCP clients do not need CORS. Cross-origin
 	// browser access is rejected instead of being allowed for every origin.
-	server := &http.Server{Handler: protectHandler(startCfg.Network, startCfg.Address, r)}
+	//
+	// ReadHeaderTimeout and IdleTimeout bound slow-loris style stalls.
+	// ReadTimeout/WriteTimeout are deliberately unset: resolving,
+	// installing extensions and serving downloaded files over /fs can
+	// legitimately take far longer than any fixed whole-request budget.
+	server := &http.Server{
+		Handler:           protectHandler(startCfg.Network, startCfg.Address, r),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    1 << 20,
+	}
 	return server, listener, nil
+}
+
+// statusTrackingWriter records whether a response header was already
+// sent, so the panic handler does not write a second response.
+type statusTrackingWriter struct {
+	http.ResponseWriter
+	wroteHeader bool
+}
+
+func (w *statusTrackingWriter) WriteHeader(statusCode int) {
+	w.wroteHeader = true
+	w.ResponseWriter.WriteHeader(statusCode)
+}
+
+func (w *statusTrackingWriter) Write(data []byte) (int, error) {
+	w.wroteHeader = true
+	return w.ResponseWriter.Write(data)
+}
+
+func (w *statusTrackingWriter) Flush() {
+	w.wroteHeader = true
+	if flusher, ok := w.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+func (w *statusTrackingWriter) ReadFrom(reader io.Reader) (int64, error) {
+	w.wroteHeader = true
+	if readerFrom, ok := w.ResponseWriter.(io.ReaderFrom); ok {
+		return readerFrom.ReadFrom(reader)
+	}
+	return io.Copy(struct{ io.Writer }{w.ResponseWriter}, reader)
+}
+
+// Unwrap lets http.ResponseController reach the underlying writer
+// (flushing, deadlines) through this wrapper.
+func (w *statusTrackingWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
+}
+
+func writeLoginLocked(w http.ResponseWriter, retryAfter time.Duration) {
+	seconds := int(retryAfter.Round(time.Second).Seconds())
+	if seconds < 1 {
+		seconds = 1
+	}
+	w.Header().Set("Retry-After", strconv.Itoa(seconds))
+	WriteStatusJson(w, http.StatusTooManyRequests,
+		model.NewErrorResult("too many login attempts, try again later", model.CodeUnauthorized))
+}
+
+// maxRequestBodyBytes bounds request bodies per endpoint. The generous
+// limits cover batch task creation (many URLs with headers) and config
+// updates; everything else is small JSON. File downloads are responses,
+// not request bodies, so they are unaffected.
+func maxRequestBodyBytes(urlPath string) int64 {
+	switch {
+	case urlPath == "/api/web/login" || urlPath == "/api/web/logout":
+		return 16 << 10
+	case urlPath == "/api/v1/tasks/batch":
+		return 32 << 20
+	case urlPath == "/api/v1/tasks" || urlPath == "/api/v1/resolve" ||
+		urlPath == "/api/v1/config" || strings.HasPrefix(urlPath, "/api/v1/tasks/"):
+		// Generous: a resolve/create body can carry a .torrent file as
+		// a base64 data URI.
+		return 16 << 20
+	case isMCPPath(urlPath):
+		return 16 << 20
+	case strings.HasPrefix(urlPath, "/api/"):
+		return 4 << 20
+	default:
+		// Web assets and /fs files are GET-only in practice.
+		return 64 << 10
+	}
+}
+
+// limitRequestBody rejects oversized bodies early when the length is
+// known and caps the stream otherwise.
+func limitRequestBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		limit := maxRequestBodyBytes(r.URL.Path)
+		if r.ContentLength > limit {
+			WriteStatusJson(w, http.StatusRequestEntityTooLarge,
+				model.NewErrorResult("request body too large", model.CodeInvalidParam))
+			return
+		}
+		if r.Body != nil {
+			r.Body = http.MaxBytesReader(w, r.Body, limit)
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeBodyReadError(w http.ResponseWriter, err error) {
+	var maxBytesErr *http.MaxBytesError
+	if errors.As(err, &maxBytesErr) {
+		WriteStatusJson(w, http.StatusRequestEntityTooLarge,
+			model.NewErrorResult("request body too large", model.CodeInvalidParam))
+		return
+	}
+	WriteJson(w, model.NewErrorResult(err.Error()))
 }
 
 // protectHandler guards the whole server (REST API, MCP, web UI and file
@@ -344,7 +439,7 @@ func buildServer(startCfg *model.StartConfig, continueOnStartup bool) (*http.Ser
 //     non-browser API clients, are unaffected.
 func protectHandler(network, address string, next http.Handler) http.Handler {
 	return hostValidationHandler(network, address,
-		http.NewCrossOriginProtection().Handler(next))
+		http.NewCrossOriginProtection().Handler(limitRequestBody(next)))
 }
 
 func hostValidationHandler(network, address string, next http.Handler) http.Handler {
@@ -540,21 +635,78 @@ func resolvePath(urlPath string, prefix string) (identity string, path string, e
 	return matched[1], matched[2], nil
 }
 
+// webFileHandler serves downloaded task files and extension files.
+// The content is untrusted (it came from the network), so it is served
+// sandboxed: a downloaded HTML file must not run script in the web UI's
+// origin, where it could call the API with the session cookie.
+func webFileHandler(fileSystem http.FileSystem) http.Handler {
+	files := http.FileServer(fileSystem)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		files.ServeHTTP(w, r)
+	})
+}
+
+// openWithinRoot opens relPath (slash-separated, relative to rootDir)
+// without ever leaving rootDir: os.OpenRoot rejects ".." escapes and
+// symlinks that point outside the root, including races where a path
+// component is swapped for a symlink after a check. Directories are
+// refused so FileServer never renders a listing or an index.html from
+// inside a download.
+func openWithinRoot(rootDir, relPath string) (http.File, error) {
+	if rootDir == "" {
+		return nil, os.ErrNotExist
+	}
+	cleaned := strings.TrimPrefix(path.Clean("/"+relPath), "/")
+	if cleaned == "" || cleaned == "." {
+		return nil, os.ErrNotExist
+	}
+	root, err := os.OpenRoot(rootDir)
+	if err != nil {
+		return nil, os.ErrNotExist
+	}
+	file, err := root.Open(filepath.FromSlash(cleaned))
+	if err != nil {
+		root.Close()
+		return nil, os.ErrNotExist
+	}
+	info, err := file.Stat()
+	if err != nil || info.IsDir() || !info.Mode().IsRegular() {
+		file.Close()
+		root.Close()
+		return nil, os.ErrNotExist
+	}
+	return &rootFile{File: file, root: root}, nil
+}
+
+type rootFile struct {
+	*os.File
+	root *os.Root
+}
+
+func (f *rootFile) Close() error {
+	err := f.File.Close()
+	if rootErr := f.root.Close(); err == nil {
+		err = rootErr
+	}
+	return err
+}
+
 // handle task file resource
 type taskFileSystem struct {
 }
 
 func (e *taskFileSystem) Open(name string) (http.File, error) {
-	// get extension identity
-	identity, path, err := resolvePath(name, "/fs/tasks")
+	identity, relPath, err := resolvePath(name, "/fs/tasks")
 	if err != nil {
 		return nil, err
 	}
 	task := Downloader.GetTask(identity)
-	if task == nil {
+	if task == nil || task.Meta == nil || task.Meta.Res == nil || task.Meta.Opts == nil {
 		return nil, os.ErrNotExist
 	}
-	return os.Open(filepath.Join(task.Meta.RootDirPath(), path))
+	return openWithinRoot(task.Meta.RootDirPath(), relPath)
 }
 
 // handle extension file resource
@@ -562,8 +714,7 @@ type extensionFileSystem struct {
 }
 
 func (e *extensionFileSystem) Open(name string) (http.File, error) {
-	// get extension identity
-	identity, path, err := resolvePath(name, "/fs/extensions")
+	identity, relPath, err := resolvePath(name, "/fs/extensions")
 	if err != nil {
 		return nil, err
 	}
@@ -571,13 +722,12 @@ func (e *extensionFileSystem) Open(name string) (http.File, error) {
 	if err != nil {
 		return nil, os.ErrNotExist
 	}
-	extensionPath := Downloader.ExtensionPath(extension)
-	return os.Open(filepath.Join(extensionPath, path))
+	return openWithinRoot(Downloader.ExtensionPath(extension), relPath)
 }
 
 func ReadJson(r *http.Request, w http.ResponseWriter, v any) bool {
 	if err := json.NewDecoder(r.Body).Decode(v); err != nil {
-		WriteJson(w, model.NewErrorResult(err.Error()))
+		writeBodyReadError(w, err)
 		return false
 	}
 	return true

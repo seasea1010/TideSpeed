@@ -69,6 +69,22 @@ void main() {
     expect(controller.text, '-12.5');
   });
 
+  testWidgets('secret-looking string settings are masked with a visibility toggle', (tester) async {
+    final field = Setting(
+      name: 'apiToken',
+      title: 'API Token',
+      description: '',
+      required: false,
+      type: SettingType.string,
+    );
+    final controller = TextEditingController(text: 'secret-value');
+    addTearDown(controller.dispose);
+    await pumpField(tester, field, controller);
+    final textField = tester.widget<AppTextField>(find.byType(AppTextField));
+    expect(textField.obscureText, isTrue);
+    expect(textField.features.whereType<InputPasswordToggleFeature>(), hasLength(1));
+  });
+
   testWidgets('string with empty options remains a text field', (tester) async {
     final controller = TextEditingController(text: 'original');
     addTearDown(controller.dispose);
