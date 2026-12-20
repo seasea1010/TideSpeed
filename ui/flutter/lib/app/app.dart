@@ -13,6 +13,7 @@ import '../core/window/window_capability_transport.dart';
 import '../l10n/l10n.dart';
 import '../shared/theme/app_component_themes.dart';
 import '../shared/theme/app_theme.dart';
+import '../shared/theme/font_service.dart';
 import '../shared/widgets/app_ui_scale.dart';
 import '../features/auth/application/web_auth_controller.dart';
 import 'application/app_appearance_controller.dart';
@@ -30,6 +31,7 @@ class GopeedApp extends ConsumerStatefulWidget {
 
 class _GopeedAppState extends ConsumerState<GopeedApp> with WidgetsBindingObserver {
   late final GoRouter _router;
+  String? _loadedFontKey;
 
   @override
   void initState() {
@@ -85,16 +87,35 @@ class _GopeedAppState extends ConsumerState<GopeedApp> with WidgetsBindingObserv
         themeColor: appearance.themeColor.key,
         locale: runtime?.downloaderConfig.extra.locale ?? '',
         uiScalePercent: appearance.uiScalePercent,
+        fontFamily: appearance.fontFamily,
+        fontSource: appearance.fontSource,
+        fontFile: appearance.fontFile,
+        fontLabel: appearance.fontLabel,
       ),
     );
+    // Register a file/Google font with the engine, then rebuild so text
+    // picks it up. System fonts need no loading.
+    final fontKey = '${appearance.fontSource}:${appearance.fontFamily}:${appearance.fontFile}';
+    if (_loadedFontKey != fontKey) {
+      _loadedFontKey = fontKey;
+      unawaited(
+        FontService.instance
+            .ensureLoaded(family: appearance.fontFamily, source: appearance.fontSource, file: appearance.fontFile)
+            .then((_) {
+              if (mounted) setState(() {});
+            }),
+      );
+    }
 
     return shad.ShadcnApp.router(
       debugShowCheckedModeBanner: false,
       disableBrowserContextMenu: false,
       title: 'Tidespeed',
-      theme: AppTheme.light(themeColor),
-      darkTheme: AppTheme.dark(themeColor),
-      materialTheme: isLightTheme ? AppTheme.materialLight(themeColor) : AppTheme.materialDark(themeColor),
+      theme: AppTheme.light(themeColor, appearance.fontFamily),
+      darkTheme: AppTheme.dark(themeColor, appearance.fontFamily),
+      materialTheme: isLightTheme
+          ? AppTheme.materialLight(themeColor, appearance.fontFamily)
+          : AppTheme.materialDark(themeColor, appearance.fontFamily),
       themeMode: themeMode,
       locale: supportedLocaleFromConfig(runtime?.downloaderConfig.extra.locale ?? ''),
       localizationsDelegates: appLocalizationsDelegates,

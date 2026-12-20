@@ -24,6 +24,10 @@ class AppAppearanceState {
     this.themeMode = AppThemeMode.system,
     this.themeColor = AppThemeColor.green,
     this.uiScalePercent = AppUiScaleLevels.system,
+    this.fontFamily = '',
+    this.fontSource = '',
+    this.fontFile = '',
+    this.fontLabel = '',
   });
 
   final AppThemeMode themeMode;
@@ -31,6 +35,18 @@ class AppAppearanceState {
 
   /// Interface scale of the desktop windows, in percent.
   final int uiScalePercent;
+
+  /// Font family for the whole UI; empty means the system default.
+  final String fontFamily;
+
+  /// 'system', 'file', or 'google'; empty means 'system'.
+  final String fontSource;
+
+  /// Copied font file basename for the 'file' source.
+  final String fontFile;
+
+  /// Display name for settings.
+  final String fontLabel;
 
   bool resolveIsLight(Brightness systemBrightness) {
     return switch (themeMode) {
@@ -40,11 +56,23 @@ class AppAppearanceState {
     };
   }
 
-  AppAppearanceState copyWith({AppThemeMode? themeMode, AppThemeColor? themeColor, int? uiScalePercent}) {
+  AppAppearanceState copyWith({
+    AppThemeMode? themeMode,
+    AppThemeColor? themeColor,
+    int? uiScalePercent,
+    String? fontFamily,
+    String? fontSource,
+    String? fontFile,
+    String? fontLabel,
+  }) {
     return AppAppearanceState(
       themeMode: themeMode ?? this.themeMode,
       themeColor: themeColor ?? this.themeColor,
       uiScalePercent: uiScalePercent ?? this.uiScalePercent,
+      fontFamily: fontFamily ?? this.fontFamily,
+      fontSource: fontSource ?? this.fontSource,
+      fontFile: fontFile ?? this.fontFile,
+      fontLabel: fontLabel ?? this.fontLabel,
     );
   }
 }
@@ -66,6 +94,10 @@ class AppAppearanceController extends Notifier<AppAppearanceState> {
       themeMode: AppThemeMode.fromKey(config.themeMode),
       themeColor: AppThemeColor.fromKey(config.themeColor),
       uiScalePercent: AppUiScaleLevels.normalize(config.uiScalePercent),
+      fontFamily: config.fontFamily.trim(),
+      fontSource: config.fontSource.trim(),
+      fontFile: config.fontFile.trim(),
+      fontLabel: config.fontLabel.trim(),
     );
   }
 
@@ -77,6 +109,16 @@ class AppAppearanceController extends Notifier<AppAppearanceState> {
   void setThemeColor(AppThemeColor color) {
     _initialized = true;
     state = state.copyWith(themeColor: color);
+  }
+
+  void setFont({required String fontFamily, String fontSource = '', String fontFile = '', String fontLabel = ''}) {
+    _initialized = true;
+    state = state.copyWith(
+      fontFamily: fontFamily.trim(),
+      fontSource: fontSource.trim(),
+      fontFile: fontFile.trim(),
+      fontLabel: fontLabel.trim(),
+    );
   }
 
   void setUiScalePercent(int percent) {

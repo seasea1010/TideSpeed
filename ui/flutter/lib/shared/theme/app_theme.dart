@@ -45,7 +45,25 @@ class AppTheme {
     };
   }
 
-  static shad.Typography _typography() {
+  /// Fallback chain behind a user-chosen [fontFamily]: the current
+  /// Japanese-first platform list, without repeating the chosen family.
+  static List<String>? _fallbackBehind(String fontFamily) {
+    final fallback = _fontFamilyFallback;
+    if (fallback == null) return null;
+    final rest = fallback.where((family) => family != fontFamily).toList();
+    return rest.isEmpty ? null : rest;
+  }
+
+  static shad.Typography _typography(String fontFamily) {
+    final chosen = fontFamily.trim();
+    if (chosen.isNotEmpty) {
+      // A user-chosen font (system, file, or Google Fonts) becomes the
+      // primary family; the Japanese-first platform chain stays behind it
+      // for glyphs the chosen font does not cover.
+      return shad.Typography.geist().copyWith(
+        sans: () => TextStyle(fontFamily: chosen, fontFamilyFallback: _fallbackBehind(chosen)),
+      );
+    }
     if (defaultTargetPlatform == TargetPlatform.android) return _androidTypography;
 
     const typography = shad.Typography.geist();
@@ -59,15 +77,19 @@ class AppTheme {
     );
   }
 
-  static shad.ThemeData light([AppThemeColor themeColor = AppThemeColor.green]) {
-    return _buildTheme(palette: AppPalette.lightFor(themeColor), brightness: Brightness.light);
+  static shad.ThemeData light([AppThemeColor themeColor = AppThemeColor.green, String fontFamily = '']) {
+    return _buildTheme(palette: AppPalette.lightFor(themeColor), brightness: Brightness.light, fontFamily: fontFamily);
   }
 
-  static shad.ThemeData dark([AppThemeColor themeColor = AppThemeColor.green]) {
-    return _buildTheme(palette: AppPalette.darkFor(themeColor), brightness: Brightness.dark);
+  static shad.ThemeData dark([AppThemeColor themeColor = AppThemeColor.green, String fontFamily = '']) {
+    return _buildTheme(palette: AppPalette.darkFor(themeColor), brightness: Brightness.dark, fontFamily: fontFamily);
   }
 
-  static shad.ThemeData _buildTheme({required AppPalette palette, required Brightness brightness}) {
+  static shad.ThemeData _buildTheme({
+    required AppPalette palette,
+    required Brightness brightness,
+    String fontFamily = '',
+  }) {
     return shad.ThemeData(
       colorScheme: shad.ColorScheme.fromColors(
         brightness: brightness,
@@ -98,7 +120,7 @@ class AppTheme {
           'chart5': palette.cardHoverBg,
         },
       ),
-      typography: _typography(),
+      typography: _typography(fontFamily),
       radius: 0.5,
       scaling: 1,
       surfaceBlur: 0,
@@ -113,15 +135,27 @@ class AppTheme {
     inlineCode: material.TextStyle(fontFamily: 'monospace', fontSize: 14, fontWeight: material.FontWeight.w600),
   );
 
-  static material.ThemeData materialLight([AppThemeColor themeColor = AppThemeColor.green]) {
-    return _buildMaterialTheme(palette: AppPalette.lightFor(themeColor), brightness: Brightness.light);
+  static material.ThemeData materialLight([AppThemeColor themeColor = AppThemeColor.green, String fontFamily = '']) {
+    return _buildMaterialTheme(
+      palette: AppPalette.lightFor(themeColor),
+      brightness: Brightness.light,
+      fontFamily: fontFamily,
+    );
   }
 
-  static material.ThemeData materialDark([AppThemeColor themeColor = AppThemeColor.green]) {
-    return _buildMaterialTheme(palette: AppPalette.darkFor(themeColor), brightness: Brightness.dark);
+  static material.ThemeData materialDark([AppThemeColor themeColor = AppThemeColor.green, String fontFamily = '']) {
+    return _buildMaterialTheme(
+      palette: AppPalette.darkFor(themeColor),
+      brightness: Brightness.dark,
+      fontFamily: fontFamily,
+    );
   }
 
-  static material.ThemeData _buildMaterialTheme({required AppPalette palette, required Brightness brightness}) {
+  static material.ThemeData _buildMaterialTheme({
+    required AppPalette palette,
+    required Brightness brightness,
+    String fontFamily = '',
+  }) {
     final theme = material.ThemeData.from(
       colorScheme: material.ColorScheme.fromSeed(
         seedColor: palette.brand,
@@ -131,13 +165,17 @@ class AppTheme {
       ),
       useMaterial3: true,
     );
-    final fallback = _fontFamilyFallback;
+    final chosen = fontFamily.trim();
+    final fallback = chosen.isEmpty ? _fontFamilyFallback : _fallbackBehind(chosen);
+    material.TextTheme applyFont(material.TextTheme textTheme) {
+      if (chosen.isEmpty && fallback == null) return textTheme;
+      return textTheme.apply(fontFamily: chosen.isEmpty ? null : chosen, fontFamilyFallback: fallback);
+    }
+
     return theme.copyWith(
       extensions: <material.ThemeExtension<dynamic>>[palette],
-      textTheme: fallback != null ? theme.textTheme.apply(fontFamilyFallback: fallback) : theme.textTheme,
-      primaryTextTheme: fallback != null
-          ? theme.primaryTextTheme.apply(fontFamilyFallback: fallback)
-          : theme.primaryTextTheme,
+      textTheme: applyFont(theme.textTheme),
+      primaryTextTheme: applyFont(theme.primaryTextTheme),
     );
   }
 }

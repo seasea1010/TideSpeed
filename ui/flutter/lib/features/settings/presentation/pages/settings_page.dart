@@ -42,6 +42,7 @@ import '../../application/settings_controller.dart';
 import '../widgets/app_update_dialog.dart';
 import '../widgets/download_categories_setting.dart';
 import '../widgets/mcp_agent_setup.dart';
+import '../widgets/settings_font_control.dart';
 import '../widgets/settings_language_select.dart';
 import '../widgets/settings_startup_window_select.dart';
 import '../widgets/settings_ui_scale_select.dart';
@@ -358,6 +359,32 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   // The scale is a native desktop concern: mobile follows the
                   // system font and display size, and the web browser has its
                   // own page zoom.
+                  SettingsItem(
+                    title: context.l10n.font,
+                    subtitle: context.l10n.fontDescription,
+                    stacked: true,
+                    child: SettingsFontControl(
+                      fontFamily: ref.watch(appAppearanceControllerProvider).fontFamily,
+                      fontSource: ref.watch(appAppearanceControllerProvider).fontSource,
+                      fontLabel: ref.watch(appAppearanceControllerProvider).fontLabel,
+                      onApply: (choice) {
+                        ref
+                            .read(appAppearanceControllerProvider.notifier)
+                            .setFont(
+                              fontFamily: choice?.family ?? '',
+                              fontSource: choice?.source ?? '',
+                              fontFile: choice?.file ?? '',
+                              fontLabel: choice?.label ?? '',
+                            );
+                        _mutateConfig((next) {
+                          next.extra.fontFamily = choice?.family ?? '';
+                          next.extra.fontSource = choice?.source ?? '';
+                          next.extra.fontFile = choice?.file ?? '';
+                          next.extra.fontLabel = choice?.label ?? '';
+                        });
+                      },
+                    ),
+                  ),
                   if (AppUiScaleLevels.appliesToCurrentPlatform)
                     SettingsItem(
                       title: context.l10n.uiScale,
@@ -385,7 +412,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       label: 'CRX',
                       onPressed: () => unawaited(
                         _openExternalUri(
-                          Uri.parse('https://github.com/seasea1010/TideSpeed/raw/main/browser-extension/tidespeed-chrome-extension.crx'),
+                          Uri.parse(
+                            'https://github.com/seasea1010/TideSpeed/raw/main/browser-extension/tidespeed-chrome-extension.crx',
+                          ),
                         ),
                       ),
                     ),
@@ -465,7 +494,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     child: _ExternalTextLink(
                       key: const ValueKey('tidespeed-github'),
                       label: 'github.com/seasea1010/TideSpeed',
-                      onPressed: () => unawaited(_openExternalUri(Uri.parse('https://github.com/seasea1010/TideSpeed'))),
+                      onPressed: () =>
+                          unawaited(_openExternalUri(Uri.parse('https://github.com/seasea1010/TideSpeed'))),
                     ),
                   ),
                   SettingsItem(
@@ -2118,9 +2148,7 @@ class _TextSettingControl extends StatelessWidget {
         obscureText: obscureText,
         autocorrect: !obscureText,
         enableSuggestions: !obscureText,
-        features: obscureText
-            ? const [shad.InputPasswordToggleFeature(mode: shad.PasswordPeekMode.toggle)]
-            : const [],
+        features: obscureText ? const [shad.InputPasswordToggleFeature(mode: shad.PasswordPeekMode.toggle)] : const [],
         enabled: enabled,
         minLines: minLines,
         maxLines: minLines == 1 ? 1 : minLines,

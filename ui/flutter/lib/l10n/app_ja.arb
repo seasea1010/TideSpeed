@@ -180,6 +180,29 @@
   "startupWindowMenuBar": "メニューバーに格納した状態で起動",
   "uiScale": "画面の表示倍率",
   "uiScaleDescription": "文字・アイコン・コントロールをまとめて拡大縮小します。100%ではシステムの表示倍率に従います",
+  "font": "フォント",
+  "fontDescription": "アプリ全体の文字のフォントを変更します",
+  "fontSystemDefault": "システム標準",
+  "fontSystem": "システムフォント",
+  "fontFile": "ファイル",
+  "fontGoogle": "Google Fonts",
+  "fontSystemDefaultDescription": "OS標準のフォントを使います（日本語優先）",
+  "fontSearchPlaceholder": "フォント名で検索",
+  "fontCustomName": "フォント名を直接入力",
+  "fontPickFile": "フォントファイルを選ぶ",
+  "fontFileDescription": "選んだファイル（.ttf / .otf / .ttc）はアプリ内にコピーして保持するので、元のファイルが消えても使えます",
+  "fontCurrent": "現在: {name}",
+  "@fontCurrent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fontGoogleDescription": "Google Fontsからダウンロードしてアプリ内にキャッシュします。取得するときだけGoogle（fonts.googleapis.com / fonts.gstatic.com）へ通信します。選ばなければ何も送信しません",
+  "fontGoogleApply": "取得して適用",
+  "fontLoadFailed": "フォントを読み込めませんでした。既定のフォントに戻します",
+  "fontGoogleFailed": "Google Fontsから取得できませんでした。名前と通信環境を確認してください",
   "seedConfig": "シード設定",
   "seedKeep": "手動で停止するまでシードを続ける",
   "seedRatio": "シード共有率",

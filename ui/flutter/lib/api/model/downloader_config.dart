@@ -217,6 +217,22 @@ class ExtraConfig {
   /// Interface scale of the desktop windows, in percent, one of
   /// `AppUiScaleLevels.values`. 100 means the platform density.
   int uiScalePercent;
+
+  /// Font family applied to the whole UI. Empty means the system default
+  /// (the platform Japanese-first fallback chain).
+  String fontFamily;
+
+  /// Where [fontFamily] comes from: 'system', 'file', or 'google'.
+  /// Empty is treated as 'system'.
+  String fontSource;
+
+  /// Basename of the copied font file inside the app data fonts folder,
+  /// for the 'file' source.
+  String fontFile;
+
+  /// Human-readable name shown in settings (original file name for the
+  /// 'file' source, family name otherwise).
+  String fontLabel;
   String locale;
   bool lastDeleteTaskKeep;
   bool defaultDirectDownload;
@@ -245,6 +261,10 @@ class ExtraConfig {
     this.themeMode = '',
     this.themeColor = 'green',
     this.uiScalePercent = 100,
+    this.fontFamily = '',
+    this.fontSource = '',
+    this.fontFile = '',
+    this.fontLabel = '',
     this.locale = '',
     this.lastDeleteTaskKeep = true,
     this.defaultDirectDownload = false,

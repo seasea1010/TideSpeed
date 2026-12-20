@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 
 import '../app/application/app_appearance_controller.dart';
+import '../core/window/app_window_appearance.dart';
 import '../core/window/app_window_bootstrap.dart';
 import '../core/window/app_window_frame.dart';
 import '../core/window/app_window_payload.dart';
@@ -12,6 +13,7 @@ import '../l10n/l10n.dart';
 import '../shared/theme/app_component_themes.dart';
 import '../shared/theme/app_theme.dart';
 import '../shared/theme/app_theme_color.dart';
+import '../shared/theme/font_service.dart';
 import '../shared/widgets/app_ui_scale.dart';
 
 class ChildWindowApp extends ConsumerStatefulWidget {
@@ -45,13 +47,27 @@ class _ChildWindowAppState extends ConsumerState<ChildWindowApp> with WidgetsBin
     setState(() {});
   }
 
+  String? _loadedFontKey;
+
   void _appearanceChanged() {
     if (mounted) setState(() {});
+  }
+
+  void _ensureFontLoaded(AppWindowAppearance appearance) {
+    final fontKey = '${appearance.fontSource}:${appearance.fontFamily}:${appearance.fontFile}';
+    if (_loadedFontKey == fontKey) return;
+    _loadedFontKey = fontKey;
+    FontService.instance
+        .ensureLoaded(family: appearance.fontFamily, source: appearance.fontSource, file: appearance.fontFile)
+        .then((_) {
+          if (mounted) setState(() {});
+        });
   }
 
   @override
   Widget build(BuildContext context) {
     final appearance = widget.session.appearance.value;
+    _ensureFontLoaded(appearance);
     final themeColor = AppThemeColor.fromKey(appearance.themeColor);
     final themeMode = AppThemeMode.fromKey(appearance.themeMode);
     final isLightTheme = switch (themeMode) {
@@ -70,9 +86,11 @@ class _ChildWindowAppState extends ConsumerState<ChildWindowApp> with WidgetsBin
     return shad.ShadcnApp(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppWindowBootstrap.subWindowTitle(type, context.l10n),
-      theme: AppTheme.light(themeColor),
-      darkTheme: AppTheme.dark(themeColor),
-      materialTheme: isLightTheme ? AppTheme.materialLight(themeColor) : AppTheme.materialDark(themeColor),
+      theme: AppTheme.light(themeColor, appearance.fontFamily),
+      darkTheme: AppTheme.dark(themeColor, appearance.fontFamily),
+      materialTheme: isLightTheme
+          ? AppTheme.materialLight(themeColor, appearance.fontFamily)
+          : AppTheme.materialDark(themeColor, appearance.fontFamily),
       themeMode: shadThemeMode,
       locale: locale,
       localizationsDelegates: appLocalizationsDelegates,
