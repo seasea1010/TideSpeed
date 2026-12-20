@@ -312,7 +312,7 @@ func (d *Downloader) fetchExtensionByGit(rawURL string, handler func(string, boo
 			proxyOptions.Password, _ = proxyURL.User.Password()
 		}
 	}
-	tempDir, err := os.MkdirTemp(d.cfg.TempDir, "gopeed-extension-")
+	tempDir, err := os.MkdirTemp(d.cfg.TempDir, "tidespeed-extension-")
 	if err != nil {
 		return nil, err
 	}

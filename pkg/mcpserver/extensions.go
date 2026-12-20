@@ -15,8 +15,8 @@ type extensionID struct {
 }
 
 type installExtensionInput struct {
-	Path string `json:"path,omitempty" jsonschema:"Absolute path to a folder containing manifest.json on the Gopeed host. The extension loads from this folder in development mode."`
-	URL  string `json:"url,omitempty" jsonschema:"Git repository URL reachable from Gopeed. Append #subdirectory if the manifest is below the repository root."`
+	Path string `json:"path,omitempty" jsonschema:"Absolute path to a folder containing manifest.json on the Tidespeed host. The extension loads from this folder in development mode."`
+	URL  string `json:"url,omitempty" jsonschema:"Git repository URL reachable from Tidespeed. Append #subdirectory if the manifest is below the repository root."`
 }
 
 type extensionSummary struct {
@@ -70,7 +70,7 @@ func registerExtensionTools(server *mcp.Server, d *download.Downloader) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "list_extensions",
 		Title:       "List installed extensions",
-		Description: "List installed Gopeed extensions with identities, versions, and enabled states.",
+		Description: "List installed Tidespeed extensions with identities, versions, and enabled states.",
 		Annotations: readLocal,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, _ *struct{}) (*mcp.CallToolResult, *listExtensionsOutput, error) {
 		installed := d.GetExtensions()
@@ -121,7 +121,7 @@ func registerExtensionTools(server *mcp.Server, d *download.Downloader) {
 		switch {
 		case in.Path != "":
 			if !filepath.IsAbs(in.Path) {
-				return nil, nil, fmt.Errorf("path must be absolute on the Gopeed host")
+				return nil, nil, fmt.Errorf("path must be absolute on the Tidespeed host")
 			}
 			ext, err = d.InstallExtensionByFolder(in.Path, true)
 		case in.URL != "":
@@ -138,7 +138,7 @@ func registerExtensionTools(server *mcp.Server, d *download.Downloader) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "set_extension_enabled",
 		Title:       "Enable or disable an extension",
-		Description: "Set whether Gopeed runs this extension on matching events.",
+		Description: "Set whether Tidespeed runs this extension on matching events.",
 		Annotations: writeLocal,
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in *extensionEnabledInput) (*mcp.CallToolResult, *extensionEnabledInput, error) {
 		if err := d.SwitchExtension(in.Identity, in.Enabled); err != nil {
@@ -208,7 +208,7 @@ func registerExtensionTools(server *mcp.Server, d *download.Downloader) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "uninstall_extension",
 		Title:       "Uninstall an extension",
-		Description: "Uninstall an extension and delete its settings, extension storage, and WebView profile. Gopeed keeps development source folders.",
+		Description: "Uninstall an extension and delete its settings, extension storage, and WebView profile. Tidespeed keeps development source folders.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: new(true), OpenWorldHint: &closedWorld},
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in *extensionID) (*mcp.CallToolResult, *extensionID, error) {
 		if err := d.DeleteExtension(in.Identity); err != nil {

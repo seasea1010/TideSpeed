@@ -12,7 +12,7 @@ final class GopeedContinuedProcessingManager: NSObject {
     // MARK: - Worker / state synchronization
 
     private let workerQueue = DispatchQueue(
-        label: "com.gopeed.continued-processing",
+        label: "com.seasea1010.tidespeed.continued-processing",
         qos: .userInitiated
     )
 
@@ -1203,7 +1203,7 @@ final class GopeedContinuedProcessingManager: NSObject {
 
         let bundleID =
             Bundle.main.bundleIdentifier
-            ?? "com.gopeed.gopeed"
+            ?? "com.seasea1010.tidespeed"
 
         let safeID =
             taskID.replacingOccurrences(

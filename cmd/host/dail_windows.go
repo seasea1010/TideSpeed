@@ -8,5 +8,5 @@ import (
 )
 
 func Dial(ctx context.Context) (net.Conn, error) {
-	return winio.DialPipeContext(ctx, `\\.\pipe\gopeed_host`)
+	return winio.DialPipeContext(ctx, `\\.\pipe\tidespeed_host`)
 }

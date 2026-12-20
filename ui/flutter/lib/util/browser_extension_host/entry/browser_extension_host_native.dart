@@ -10,13 +10,16 @@ import '../browser_extension_host.dart';
 
 final _hostExecName = 'host${Platform.isWindows ? '.exe' : ''}';
 
-const _hostName = 'com.gopeed.gopeed';
+const _hostName = 'com.seasea1010.tidespeed';
 const _chromeExtensionId = 'mijpgljlfcapndmchhjffkpckknofcnd';
 const _edgeExtensionId = 'dkajnckekendchdleoaenoophcobooce';
 const _firefoxExtensionId = '{c5d69a8f-2ed0-46a7-afa4-b3a00dc58088}';
 
 List<String> get _debugExtensionIds {
-  final envValue = Platform.environment['GOPEED_DEBUG_EXTENSION_IDS'] ?? '';
+  final envValue =
+      Platform.environment['TIDESPEED_DEBUG_EXTENSION_IDS'] ??
+      Platform.environment['GOPEED_DEBUG_EXTENSION_IDS'] ??
+      '';
   if (envValue.isNotEmpty) {
     return envValue.split(',').map((id) => id.trim()).toList();
   }

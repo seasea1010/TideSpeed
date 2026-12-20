@@ -8,7 +8,7 @@
 PRODUCT_NAME = Tidespeed
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.gopeed.gopeed
+PRODUCT_BUNDLE_IDENTIFIER = com.seasea1010.tidespeed
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 GopeedLab. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 seasea1010 / GopeedLab (GPL-3.0)

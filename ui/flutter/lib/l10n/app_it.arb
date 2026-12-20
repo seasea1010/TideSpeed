@@ -377,7 +377,7 @@
   "applicationStorage": "Spazio di archiviazione dell'app",
   "applicationStorageDescription": "Spazio affidabile dell'app; i file vengono rimossi quando l'app viene disinstallata",
   "publicDownloadsDescription": "Conserva i file dopo la disinstallazione; la disponibilità dipende dal dispositivo Android",
-  "downloadsDirectoryUnavailable": "Tidespeed non può scrivere in Download/Gopeed su questo dispositivo",
+  "downloadsDirectoryUnavailable": "Tidespeed non può scrivere in Download/Tidespeed su questo dispositivo",
   "enterValue": "Valore di ingresso",
   "trackers": "Tracciatori",
   "oneTrackerPerLine": "URL di un tracker per linea",

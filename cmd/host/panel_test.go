@@ -21,7 +21,7 @@ func TestCreatePanelStream(t *testing.T) {
 			ID     string `json:"_id"`
 			Events bool
 		}
-		if err := json.Unmarshal([]byte(r.Header.Get("X-Gopeed-Host-Meta")), &meta); err != nil {
+		if err := json.Unmarshal([]byte(r.Header.Get("X-Tidespeed-Host-Meta")), &meta); err != nil {
 			t.Error(err)
 			return
 		}

@@ -1,5 +1,5 @@
 // Package proxy provides the host-owned WebView forward proxy. Browser engines
-// always use this endpoint; Gopeed decides the upstream route for each request.
+// always use this endpoint; Tidespeed decides the upstream route for each request.
 package proxy
 
 import (

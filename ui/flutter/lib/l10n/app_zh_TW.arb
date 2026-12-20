@@ -378,7 +378,7 @@
   "applicationStorage": "應用程式儲存空間",
   "applicationStorageDescription": "穩定可用；解除安裝應用程式時其中的檔案會被刪除",
   "publicDownloadsDescription": "解除安裝後仍保留檔案；是否可用取決於 Android 裝置",
-  "downloadsDirectoryUnavailable": "目前裝置不允許 Tidespeed 寫入 Download/Gopeed",
+  "downloadsDirectoryUnavailable": "目前裝置不允許 Tidespeed 寫入 Download/Tidespeed",
   "enterValue": "請輸入內容",
   "trackers": "Tracker",
   "oneTrackerPerLine": "每行一個 Tracker URL",

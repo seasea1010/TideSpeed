@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
 import 'package:tray_manager/tray_manager.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../api/api.dart' as api;
@@ -210,7 +209,7 @@ class AppPlatformController extends AsyncNotifier<AppPlatformState> with WindowL
     } else if (Util.isMacos()) {
       await trayManager.setIcon('assets/tray_icon/icon_mac.png', isTemplate: true);
     } else if (Platform.environment.containsKey('FLATPAK_ID') || Platform.environment.containsKey('SNAP')) {
-      await trayManager.setIcon('com.gopeed.Gopeed');
+      await trayManager.setIcon('com.seasea1010.tidespeed');
     } else {
       await trayManager.setIcon('assets/tray_icon/icon.png');
     }
@@ -232,10 +231,6 @@ class AppPlatformController extends AsyncNotifier<AppPlatformState> with WindowL
         MenuItem(label: locale.openFolder, onClick: (_) => _openDownloadFolder()),
         MenuItem(label: locale.setting, onClick: (_) => _go('/settings')),
         MenuItem.separator(),
-        MenuItem(
-          label: locale.donate,
-          onClick: (_) => unawaited(launchUrl(Uri.parse('https://gopeed.com/docs/donate'))),
-        ),
         MenuItem(label: version),
         MenuItem.separator(),
         MenuItem(label: locale.exit, onClick: (_) => _exit()),
@@ -282,7 +277,7 @@ class AppPlatformController extends AsyncNotifier<AppPlatformState> with WindowL
 
   Future<void> _initDesktopIntegrations() async {
     try {
-      registerUrlScheme('gopeed');
+      registerUrlScheme('tidespeed');
       final runtime = ref.read(appRuntimeControllerProvider).value;
       if (runtime?.downloaderConfig.extra.defaultBtClient == true) {
         registerDefaultTorrentClient();

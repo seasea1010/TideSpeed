@@ -89,12 +89,12 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com" "\0"
+            VALUE "CompanyName", "seasea1010" "\0"
             VALUE "FileDescription", "Tidespeed" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "gopeed" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 GopeedLab. All rights reserved." "\0"
-            VALUE "OriginalFilename", "gopeed.exe" "\0"
+            VALUE "InternalName", "tidespeed" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 seasea1010 / GopeedLab (GPL-3.0)" "\0"
+            VALUE "OriginalFilename", "tidespeed.exe" "\0"
             VALUE "ProductName", "Tidespeed" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

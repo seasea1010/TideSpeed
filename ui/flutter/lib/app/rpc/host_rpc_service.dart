@@ -42,7 +42,7 @@ class HostRpcService {
       binding: binding,
       routes: {
         '/create': (ctx) async {
-          final meta = ctx.request.headers['X-Gopeed-Host-Meta']?.firstOrNull ?? '{}';
+          final meta = ctx.request.headers['X-Tidespeed-Host-Meta']?.firstOrNull ?? '{}';
           final jsonMeta = jsonDecode(meta);
           final silent = jsonMeta['silent'] as bool? ?? false;
           final params = await ctx.readText();
@@ -94,7 +94,7 @@ class HostRpcService {
                 uri.hasAuthority ||
                 uri.hasFragment ||
                 segments.any((part) => part == '.' || part == '..' || part.contains(r'\'))) {
-              await ctx.writeError('Invalid Gopeed API request', 400);
+              await ctx.writeError('Invalid Tidespeed API request', 400);
               return;
             }
             final data = body['data'];

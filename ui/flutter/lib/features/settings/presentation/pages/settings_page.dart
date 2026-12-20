@@ -367,11 +367,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               title: context.l10n.general,
               child: _SettingsGroup(
                 children: [
-                  SettingsItem(
-                    title: context.l10n.browserExtension,
-                    subtitle: context.l10n.browserExtensionDescription,
-                    child: _BrowserExtensionLinks(onOpen: _openBrowserExtension),
-                  ),
                   if (Util.isWindows() || Util.isLinux())
                     SettingsItem(
                       title: context.l10n.launchAtStartup,
@@ -435,26 +430,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               child: _SettingsGroup(
                 children: [
                   SettingsItem(
-                    title: context.l10n.homepage,
-                    child: _ExternalTextLink(
-                      key: const ValueKey('gopeed-homepage'),
-                      label: 'gopeed.com',
-                      onPressed: () => unawaited(_openExternalUri(Uri.parse('https://gopeed.com'))),
-                    ),
-                  ),
-                  SettingsItem(
                     title: 'GitHub',
                     child: _ExternalTextLink(
-                      key: const ValueKey('gopeed-github'),
-                      label: 'github.com/GopeedLab/gopeed',
-                      onPressed: () => unawaited(_openExternalUri(Uri.parse('https://github.com/GopeedLab/gopeed'))),
+                      key: const ValueKey('tidespeed-github'),
+                      label: 'github.com/seasea1010/gopeed',
+                      onPressed: () => unawaited(_openExternalUri(Uri.parse('https://github.com/seasea1010/gopeed'))),
                     ),
                   ),
                   SettingsItem(
                     title: context.l10n.contributors,
                     subtitle: context.l10n.thanksDesc,
                     child: _ExternalTextLink(
-                      key: const ValueKey('gopeed-contributors'),
+                      key: const ValueKey('tidespeed-contributors'),
                       label: context.l10n.viewContributors,
                       onPressed: () => unawaited(
                         _openExternalUri(Uri.parse('https://github.com/GopeedLab/gopeed/graphs/contributors')),
@@ -503,7 +490,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       desktopWidth: AppDesignTokens.settingsFormControlWidth,
                       onDirectoryPicked: (picked) {
                         // The Android picker only offers App storage and
-                        // Download/Gopeed, so a pick there is that switch. The
+                        // Download/Tidespeed, so a pick there is that switch. The
                         // flag lets the save that follows use the seeded
                         // folders rule instead of the general one.
                         _androidPickedDownloadDir = DownloadDirectoryPicker.isAndroid ? picked : null;
@@ -1708,10 +1695,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 
-  Future<void> _openBrowserExtension(Uri uri) async {
-    await _openExternalUri(uri);
-  }
-
   Future<void> _openExternalUri(Uri uri) async {
     try {
       final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -2239,49 +2222,6 @@ class _ExternalTextLinkState extends State<_ExternalTextLink> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _BrowserExtensionLinks extends StatelessWidget {
-  const _BrowserExtensionLinks({required this.onOpen});
-
-  static final _links = <({String label, Uri uri})>[
-    (
-      label: 'Chrome',
-      uri: Uri.parse('https://chromewebstore.google.com/detail/gopeed/mijpgljlfcapndmchhjffkpckknofcnd'),
-    ),
-    (
-      label: 'Edge',
-      uri: Uri.parse('https://microsoftedge.microsoft.com/addons/detail/dkajnckekendchdleoaenoophcobooce'),
-    ),
-    (label: 'Firefox', uri: Uri.parse('https://addons.mozilla.org/firefox/addon/gopeed-extension/')),
-  ];
-
-  final ValueChanged<Uri> onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final desktop = MediaQuery.sizeOf(context).width >= Breakpoints.mobile;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      alignment: desktop ? WrapAlignment.end : WrapAlignment.start,
-      children: [
-        for (final link in _links)
-          shad.SecondaryButton(
-            key: ValueKey('browser-extension-${link.label.toLowerCase()}'),
-            onPressed: () => onOpen(link.uri),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.open_in_new, size: 15),
-                const SizedBox(width: AppDesignTokens.space8),
-                Flexible(child: Text(link.label, maxLines: 1, overflow: TextOverflow.ellipsis)),
-              ],
-            ),
-          ),
-      ],
     );
   }
 }

@@ -377,7 +377,7 @@
   "applicationStorage": "Bộ nhớ ứng dụng",
   "applicationStorageDescription": "Bộ nhớ ứng dụng đáng tin cậy; tệp sẽ bị xóa khi gỡ cài đặt ứng dụng",
   "publicDownloadsDescription": "Giữ lại tệp sau khi gỡ cài đặt; tính khả dụng phụ thuộc vào thiết bị Android",
-  "downloadsDirectoryUnavailable": "Tidespeed không thể ghi vào Download/Gopeed trên thiết bị này",
+  "downloadsDirectoryUnavailable": "Tidespeed không thể ghi vào Download/Tidespeed trên thiết bị này",
   "enterValue": "Nhập giá trị",
   "trackers": "Truyền:",
   "oneTrackerPerLine": "Một địa chỉ URL theo dõi trên mỗi dòng",

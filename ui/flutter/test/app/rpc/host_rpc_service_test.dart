@@ -25,7 +25,7 @@ void main() {
     addTearDown(() => client.close(force: true));
     Future<HttpClientResponse> open(String id, {required bool events}) async {
       final req = await client.postUrl(Uri.parse('http://${binding.address}/create'));
-      req.headers.set('X-Gopeed-Host-Meta', jsonEncode({'_id': id, if (events) 'events': true}));
+      req.headers.set('X-Tidespeed-Host-Meta', jsonEncode({'_id': id, if (events) 'events': true}));
       if (events) req.headers.set('Accept', 'application/x-ndjson');
       req.write(jsonEncode(base64Encode(utf8.encode('{"req":{"url":"https://example.org/a"}}'))));
       return req.close();

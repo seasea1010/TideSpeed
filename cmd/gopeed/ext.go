@@ -87,7 +87,7 @@ func loadExtension(d *download.Downloader, dir string, overrides kvFlag) error {
 
 func eval(d *download.Downloader, script, file string) (any, error) {
 	runtime, err := d.NewExtensionEngine(&download.Extension{
-		Name: "eval", Author: "gopeed", Title: "Gopeed CLI", Version: "0.0.0", DevMode: true,
+		Name: "eval", Author: "tidespeed", Title: "Tidespeed CLI", Version: "0.0.0", DevMode: true,
 	}, nil)
 	if err != nil {
 		return nil, err
@@ -140,5 +140,5 @@ func defaultWebViewRPCUnixSocket() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(homeDir, "gopeed_webview.sock"), nil
+	return filepath.Join(homeDir, "tidespeed_webview.sock"), nil
 }

@@ -24,7 +24,7 @@ func TestHostEvalFileAndRPCSelection(t *testing.T) {
 		t.Fatalf("code=%d response=%q diagnostics=%q", code, stdout.String(), stderr.String())
 	}
 	rpc, err := resolveRPCConfig(webViewConfig{token: "test"})
-	if err != nil || rpc.Network != "unix" || filepath.Base(rpc.Address) != "gopeed_webview.sock" || rpc.Token != "test" {
+	if err != nil || rpc.Network != "unix" || filepath.Base(rpc.Address) != "tidespeed_webview.sock" || rpc.Token != "test" {
 		t.Fatalf("default RPC settings: %+v %v", rpc, err)
 	}
 }

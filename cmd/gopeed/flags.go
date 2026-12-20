@@ -45,10 +45,10 @@ func (l *kvFlag) Set(pair string) error {
 }
 
 const usage = `Usage:
-  gopeed [flags] <url>
-  gopeed resolve [flags] <url>
-  gopeed ext eval [flags] -e <script>
-  gopeed ext eval [flags] <script-file>
+  tidespeed [flags] <url>
+  tidespeed resolve [flags] <url>
+  tidespeed ext eval [flags] -e <script>
+  tidespeed ext eval [flags] <script-file>
 `
 
 func parse(args []string, printers printer.Registry, help io.Writer) (cmd commandOptions, out outputOptions, err error) {
@@ -64,7 +64,7 @@ func parse(args []string, printers printer.Registry, help io.Writer) (cmd comman
 				return cmd, out, flag.ErrHelp
 			}
 			if len(args) < 2 || args[1] != "eval" {
-				return cmd, out, errors.New("expected gopeed ext eval (see gopeed --help)")
+				return cmd, out, errors.New("expected tidespeed ext eval (see tidespeed --help)")
 			}
 			cmd.command, args = "eval", args[2:]
 		}
@@ -127,7 +127,7 @@ func parse(args []string, printers printer.Registry, help io.Writer) (cmd comman
 	} else if cmd.command == "eval" {
 		return cmd, out, errors.New("eval requires -e <script> or a script file")
 	} else {
-		return cmd, out, errors.New("expected one URL (see gopeed --help)")
+		return cmd, out, errors.New("expected one URL (see tidespeed --help)")
 	}
 	return cmd, out, nil
 }

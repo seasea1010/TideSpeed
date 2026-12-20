@@ -377,7 +377,7 @@
   "applicationStorage": "Сховище застосунку",
   "applicationStorageDescription": "Надійне сховище застосунку; файли видаляються після видалення застосунку",
   "publicDownloadsDescription": "Зберігає файли після видалення застосунку; доступність залежить від пристрою Android",
-  "downloadsDirectoryUnavailable": "Tidespeed не може записувати в Download/Gopeed на цьому пристрої",
+  "downloadsDirectoryUnavailable": "Tidespeed не може записувати в Download/Tidespeed на цьому пристрої",
   "enterValue": "Ім'я користувача",
   "trackers": "Відстеження",
   "oneTrackerPerLine": "Один рядок URL-адреси для рядків",

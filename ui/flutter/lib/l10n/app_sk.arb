@@ -400,7 +400,7 @@
   "applicationStorage": "Úložisko aplikácie",
   "applicationStorageDescription": "Spoľahlivé úložisko aplikácie; súbory sa odstránia po odinštalovaní aplikácie",
   "publicDownloadsDescription": "Súbory zostanú po odinštalovaní; dostupnosť závisí od zariadenia Android",
-  "downloadsDirectoryUnavailable": "Tidespeed nemôže zapisovať do Download/Gopeed na tomto zariadení",
+  "downloadsDirectoryUnavailable": "Tidespeed nemôže zapisovať do Download/Tidespeed na tomto zariadení",
   "enterValue": "Zadajte hodnotu",
   "trackers": "Trackery",
   "oneTrackerPerLine": "Jedna URL trackeru na riadok",

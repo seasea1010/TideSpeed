@@ -105,6 +105,11 @@ func (d *Downloader) executeScriptAtPath(scriptPath string, data *ScriptData) er
 
 	// Set environment variables with task information
 	cmd.Env = append(os.Environ(),
+		fmt.Sprintf("TIDESPEED_EVENT=%s", data.Event),
+		fmt.Sprintf("TIDESPEED_TASK_ID=%s", data.Payload.Task.ID),
+		fmt.Sprintf("TIDESPEED_TASK_NAME=%s", data.Payload.TaskName),
+		fmt.Sprintf("TIDESPEED_TASK_STATUS=%s", data.Payload.Task.Status),
+		// Legacy names kept so existing user scripts keep working.
 		fmt.Sprintf("GOPEED_EVENT=%s", data.Event),
 		fmt.Sprintf("GOPEED_TASK_ID=%s", data.Payload.Task.ID),
 		fmt.Sprintf("GOPEED_TASK_NAME=%s", data.Payload.TaskName),
@@ -122,6 +127,7 @@ func (d *Downloader) executeScriptAtPath(scriptPath string, data *ScriptData) er
 			taskPath = data.Payload.Task.Meta.SingleFilepath()
 		}
 		cmd.Env = append(cmd.Env,
+			fmt.Sprintf("TIDESPEED_TASK_PATH=%s", taskPath),
 			fmt.Sprintf("GOPEED_TASK_PATH=%s", taskPath),
 		)
 	}

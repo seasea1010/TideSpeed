@@ -4,7 +4,7 @@ The SVG assets in this directory are sourced from
 [`@lobehub/icons-static-svg` 1.94.0](https://www.npmjs.com/package/@lobehub/icons-static-svg),
 published by the [Lobe Icons](https://github.com/lobehub/lobe-icons) project under the MIT License.
 
-Product mappings used by Gopeed:
+Product mappings used by Tidespeed:
 
 - `deepseek.svg` represents DeepSeek Harness.
 - `zcode.svg` is the Z.ai brand icon used for ZCode.

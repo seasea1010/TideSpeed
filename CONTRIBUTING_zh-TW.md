@@ -1,10 +1,11 @@
-# Gopeed 協助指南
+# Tidespeed 協助指南
 
-首先感謝您願意幫助我們改進並優化該項目，這份指南將會幫助您更好的參與 Gopeed 的開發。
+首先感謝您願意幫助我們改進並優化該項目。Tidespeed 是 Gopeed 的 fork，這份指南將會幫助您更好的參與 Tidespeed 的開發。本儲存庫為
+[seasea1010/gopeed](https://github.com/seasea1010/gopeed)。
 
 ## 分支說明
 
-本項目只有一個分支，即 `main` 分支，如果您想要參與 Gopeed 的開發，請先 fork 該項目，再在您自己的 fork 中進行開發，開發完成後再開啟PR，以合併至 `main` 分支。
+本項目只有一個分支，即 `main` 分支，如果您想要參與 Tidespeed 的開發，請先 fork 本儲存庫（seasea1010/gopeed），再在您自己的 fork 中進行開發，開發完成後再向本儲存庫開啟 PR，以合併至 `main` 分支。
 
 ## 離線開發
 

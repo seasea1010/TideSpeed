@@ -11,7 +11,7 @@ import (
 	"github.com/dop251/goja"
 )
 
-var ErrUnavailable = errors.New("gopeed runtime webview is unavailable")
+var ErrUnavailable = errors.New("tidespeed runtime webview is unavailable")
 
 type Opener interface {
 	Open(opts OpenOptions) (Page, error)

@@ -10,7 +10,7 @@ import (
 )
 
 func replaceAppBundle(source, target string) error {
-	staging, err := os.MkdirTemp(filepath.Dir(target), ".gopeed-update-*")
+	staging, err := os.MkdirTemp(filepath.Dir(target), ".tidespeed-update-*")
 	if err != nil {
 		return fmt.Errorf("create update staging directory: %w", err)
 	}

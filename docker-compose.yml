@@ -10,8 +10,8 @@ services:
         - UMASK=022
         # Required: the web UI/API refuses non-loopback binds without
         # authentication. Change this password before starting.
-        - GOPEED_USERNAME=tidespeed
-        - GOPEED_PASSWORD=change-me-please
+        - TIDESPEED_USERNAME=tidespeed
+        - TIDESPEED_PASSWORD=change-me-please
       volumes:
         - ~/tidespeed/Downloads:/app/Downloads # mount download path
         #- ~/tidespeed/storage:/app/storage # if you need to mount storage path, uncomment this line

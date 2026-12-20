@@ -16,5 +16,5 @@ func Dial(ctx context.Context) (net.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	return (&net.Dialer{}).DialContext(ctx, "unix", filepath.Join(filepath.Dir(exe), "gopeed_host.sock"))
+	return (&net.Dialer{}).DialContext(ctx, "unix", filepath.Join(filepath.Dir(exe), "tidespeed_host.sock"))
 }

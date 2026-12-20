@@ -381,7 +381,7 @@
   "applicationStorage": "앱 저장소",
   "applicationStorageDescription": "안정적인 앱 저장소이며 앱을 제거하면 파일도 삭제됩니다",
   "publicDownloadsDescription": "앱 제거 후에도 파일을 유지하며 사용 가능 여부는 Android 기기에 따라 다릅니다",
-  "downloadsDirectoryUnavailable": "이 기기에서는 Tidespeed가 Download/Gopeed에 쓸 수 없습니다",
+  "downloadsDirectoryUnavailable": "이 기기에서는 Tidespeed가 Download/Tidespeed에 쓸 수 없습니다",
   "enterValue": "값 입력",
   "trackers": "트래커",
   "oneTrackerPerLine": "트래커 URL을 한 줄에 하나씩 입력",

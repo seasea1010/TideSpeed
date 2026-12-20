@@ -33,11 +33,11 @@ func TestLoadCliArgsLongNames(t *testing.T) {
 		os.Args = originalArgs
 	})
 
-	flags := flag.NewFlagSet("gopeed-web-test", flag.ContinueOnError)
+	flags := flag.NewFlagSet("tidespeed-web-test", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flag.CommandLine = flags
 	os.Args = []string{
-		"gopeed-web",
+		"tidespeed-web",
 		"--address", "127.0.0.2",
 		"--port", "8080",
 		"--username", "admin",
@@ -74,7 +74,7 @@ func TestSetDefaults(t *testing.T) {
 	cliDefaults := &args{
 		Address:    stringPtr("127.0.0.1"),
 		Port:       intPtr(9999),
-		Username:   stringPtr("gopeed"),
+		Username:   stringPtr("tidespeed"),
 		Password:   stringPtr(""),
 		ApiToken:   stringPtr(""),
 		StorageDir: stringPtr(""),
@@ -93,7 +93,7 @@ func TestSetDefaults(t *testing.T) {
 			expected: &args{
 				Address:    stringPtr("127.0.0.1"),
 				Port:       intPtr(9999),
-				Username:   stringPtr("gopeed"),
+				Username:   stringPtr("tidespeed"),
 				Password:   stringPtr(""),
 				ApiToken:   stringPtr(""),
 				StorageDir: stringPtr(""),
@@ -109,7 +109,7 @@ func TestSetDefaults(t *testing.T) {
 			expected: &args{
 				Address:    stringPtr("192.168.1.1"),
 				Port:       intPtr(8080),
-				Username:   stringPtr("gopeed"),
+				Username:   stringPtr("tidespeed"),
 				Password:   stringPtr(""),
 				ApiToken:   stringPtr(""),
 				StorageDir: stringPtr(""),
@@ -721,7 +721,7 @@ func TestConfigPriority(t *testing.T) {
 	cliConfig := &args{
 		Address:    stringPtr("127.0.0.1"), // CLI default address
 		Port:       intPtr(9999),           // CLI default port
-		Username:   stringPtr("gopeed"),    // CLI default username
+		Username:   stringPtr("tidespeed"),    // CLI default username
 		Password:   stringPtr(""),          // CLI default password
 		ApiToken:   stringPtr(""),          // CLI default api token
 		StorageDir: stringPtr(""),          // CLI default storage dir
@@ -813,7 +813,7 @@ func TestCompleteConfigurationFlow(t *testing.T) {
 	cliConfig := &args{
 		Address:    stringPtr("127.0.0.1"), // CLI default address
 		Port:       intPtr(9999),           // CLI default port
-		Username:   stringPtr("gopeed"),    // CLI default username
+		Username:   stringPtr("tidespeed"),    // CLI default username
 		Password:   stringPtr(""),          // CLI default password
 		ApiToken:   stringPtr(""),          // CLI default api token
 		StorageDir: stringPtr(""),          // CLI default storage dir
@@ -1095,7 +1095,7 @@ func TestParse(t *testing.T) {
 			cliConfig := &args{
 				Address:    stringPtr("127.0.0.1"),
 				Port:       intPtr(9999),
-				Username:   stringPtr("gopeed"),
+				Username:   stringPtr("tidespeed"),
 				Password:   stringPtr("123456"),
 				ApiToken:   stringPtr(""),
 				StorageDir: stringPtr(""),
@@ -1121,7 +1121,7 @@ func TestParse(t *testing.T) {
 			if cfg.Port == nil || *cfg.Port != 9999 {
 				t.Errorf("Expected Port to be set to CLI default, got: %v", cfg.Port)
 			}
-			if cfg.Username == nil || *cfg.Username != "gopeed" {
+			if cfg.Username == nil || *cfg.Username != "tidespeed" {
 				t.Errorf("Expected Username to be set to CLI default, got: %v", cfg.Username)
 			}
 			if cfg.Password == nil || *cfg.Password != "123456" {
@@ -1150,7 +1150,7 @@ func TestParse(t *testing.T) {
 			cliConfig := &args{
 				Address:    stringPtr("127.0.0.1"),
 				Port:       intPtr(9999),
-				Username:   stringPtr("gopeed"),
+				Username:   stringPtr("tidespeed"),
 				Password:   stringPtr("123456"),
 				ApiToken:   stringPtr(""),
 				StorageDir: stringPtr(""),
@@ -1197,7 +1197,7 @@ func TestParse(t *testing.T) {
 			cliConfig := &args{
 				Address:    stringPtr("127.0.0.1"),
 				Port:       intPtr(9999),
-				Username:   stringPtr("gopeed"),
+				Username:   stringPtr("tidespeed"),
 				Password:   stringPtr("123456"),
 				ApiToken:   stringPtr(""),
 				StorageDir: stringPtr(""),
@@ -1250,7 +1250,7 @@ func TestParse(t *testing.T) {
 			cliConfig := &args{
 				Address:    stringPtr("127.0.0.1"), // CLI default
 				Port:       intPtr(9999),           // CLI default
-				Username:   stringPtr("gopeed"),    // CLI default
+				Username:   stringPtr("tidespeed"),    // CLI default
 				Password:   stringPtr("123456"),    // CLI default
 				ApiToken:   stringPtr(""),          // CLI default
 				StorageDir: stringPtr(""),          // CLI default
@@ -1333,7 +1333,7 @@ func TestParse(t *testing.T) {
 			cliConfig := &args{
 				Address:    stringPtr("127.0.0.1"),
 				Port:       intPtr(9999),
-				Username:   stringPtr("gopeed"),
+				Username:   stringPtr("tidespeed"),
 				Password:   stringPtr("123456"),
 				ApiToken:   stringPtr(""),
 				StorageDir: stringPtr(""),
@@ -1369,7 +1369,7 @@ func TestParse(t *testing.T) {
 			cliConfig := &args{
 				Address:    stringPtr("127.0.0.1"),
 				Port:       intPtr(9999),
-				Username:   stringPtr("gopeed"),
+				Username:   stringPtr("tidespeed"),
 				Password:   stringPtr("123456"),
 				ApiToken:   stringPtr(""),
 				StorageDir: stringPtr(""),
@@ -1401,10 +1401,10 @@ func TestDefaultBindAddressIsLoopback(t *testing.T) {
 		os.Args = originalArgs
 	})
 
-	flags := flag.NewFlagSet("gopeed-web-test", flag.ContinueOnError)
+	flags := flag.NewFlagSet("tidespeed-web-test", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	flag.CommandLine = flags
-	os.Args = []string{"gopeed-web"}
+	os.Args = []string{"tidespeed-web"}
 
 	cfg := loadCliArgs()
 	if *cfg.Address != "127.0.0.1" {
@@ -1453,25 +1453,25 @@ func TestValidateBindSecurity(t *testing.T) {
 		{"localhost without password", &args{Address: stringPtr("localhost")}, false},
 		{"ipv6 loopback without password", &args{Address: stringPtr("::1")}, false},
 		{"unspecified without password", &args{
-			Address: stringPtr("0.0.0.0"), Username: stringPtr("gopeed"), Password: stringPtr(""),
+			Address: stringPtr("0.0.0.0"), Username: stringPtr("tidespeed"), Password: stringPtr(""),
 		}, true},
 		{"unspecified ipv6 without password", &args{
-			Address: stringPtr("::"), Username: stringPtr("gopeed"),
+			Address: stringPtr("::"), Username: stringPtr("tidespeed"),
 		}, true},
 		{"empty address without password", &args{
-			Address: stringPtr(""), Username: stringPtr("gopeed"),
+			Address: stringPtr(""), Username: stringPtr("tidespeed"),
 		}, true},
 		{"lan address without password", &args{
-			Address: stringPtr("192.168.1.10"), Username: stringPtr("gopeed"),
+			Address: stringPtr("192.168.1.10"), Username: stringPtr("tidespeed"),
 		}, true},
 		{"hostname without password", &args{
-			Address: stringPtr("nas.local"), Username: stringPtr("gopeed"),
+			Address: stringPtr("nas.local"), Username: stringPtr("tidespeed"),
 		}, true},
 		{"password without username does not enable auth", &args{
 			Address: stringPtr("0.0.0.0"), Username: stringPtr(""), Password: stringPtr("secret"),
 		}, true},
 		{"unspecified with password", &args{
-			Address: stringPtr("0.0.0.0"), Username: stringPtr("gopeed"), Password: stringPtr("secret"),
+			Address: stringPtr("0.0.0.0"), Username: stringPtr("tidespeed"), Password: stringPtr("secret"),
 		}, false},
 		{"lan address with password", &args{
 			Address: stringPtr("192.168.1.10"), Username: stringPtr("admin"), Password: stringPtr("secret"),
@@ -1484,5 +1484,25 @@ func TestValidateBindSecurity(t *testing.T) {
 				t.Errorf("validateBindSecurity() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestLoadEnvVarsTidespeedPrefixPriority(t *testing.T) {
+	t.Setenv("GOPEED_USERNAME", "legacy-user")
+	t.Setenv("TIDESPEED_USERNAME", "tidespeed-user")
+	t.Setenv("GOPEED_API_TOKEN", "legacy-token")
+	t.Setenv("TIDESPEED_API_TOKEN", "tidespeed-token")
+	t.Setenv("GOPEED_PASSWORD", "legacy-password")
+
+	cfg := &args{}
+	loadEnvVars(cfg)
+	if cfg.Username == nil || *cfg.Username != "tidespeed-user" {
+		t.Errorf("Username = %v, want tidespeed-user (TIDESPEED_ wins)", cfg.Username)
+	}
+	if cfg.ApiToken == nil || *cfg.ApiToken != "tidespeed-token" {
+		t.Errorf("ApiToken = %v, want tidespeed-token (TIDESPEED_API_TOKEN wins)", cfg.ApiToken)
+	}
+	if cfg.Password == nil || *cfg.Password != "legacy-password" {
+		t.Errorf("Password = %v, want legacy-password (GOPEED_ fallback)", cfg.Password)
 	}
 }

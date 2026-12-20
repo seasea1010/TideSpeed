@@ -391,7 +391,7 @@
   "applicationStorage": "Tətbiq yaddaşı",
   "applicationStorageDescription": "Etibarlı tətbiq yaddaşı; tətbiq silindikdə fayllar silinir",
   "publicDownloadsDescription": "Silindikdən sonra faylları saxlayır; əlçatanlıq Android cihazından asılıdır",
-  "downloadsDirectoryUnavailable": "Tidespeed bu cihazda Download/Gopeed qovluğuna yaza bilmir",
+  "downloadsDirectoryUnavailable": "Tidespeed bu cihazda Download/Tidespeed qovluğuna yaza bilmir",
   "enterValue": "Dəyəri daxil edin",
   "trackers": "Tracker-lər",
   "oneTrackerPerLine": "Hər sətirdə bir tracker URL-i",

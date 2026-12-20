@@ -35,6 +35,10 @@ func TestExtensionHostEnv(t *testing.T) {
 	if err != nil || result != base.Version+"/1.2.3/"+runtime.GOOS+"/"+runtime.GOARCH {
 		t.Fatalf("%v %v", result, err)
 	}
+	result, err = e.RunString(`tidespeed === gopeed && tidespeed.host.env.os === gopeed.host.env.os`)
+	if err != nil || result != true {
+		t.Fatalf("tidespeed alias missing: %v %v", result, err)
+	}
 	result, err = e.RunString(`["hostVersion", "os", "arch"].some(key => key in gopeed.info)`)
 	if err != nil || result != false {
 		t.Fatalf("host metadata retained in extension info: %v %v", result, err)

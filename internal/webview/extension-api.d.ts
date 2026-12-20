@@ -7,7 +7,7 @@ export interface ExtensionInfo {
   version: string;
 }
 
-/** Available as gopeed.host. */
+/** Available as tidespeed.host (gopeed.host is kept as a compatibility alias). */
 export interface Host {
   env: HostEnv;
 }

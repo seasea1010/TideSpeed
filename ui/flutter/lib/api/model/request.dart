@@ -4,7 +4,7 @@ part 'request.g.dart';
 
 @JsonSerializable(explicitToJson: true)
 class Request {
-  static const browserCaptureLabel = 'gopeed.browserCapture';
+  static const browserCaptureLabel = 'tidespeed.browserCapture';
 
   String? rawUrl;
   String url;

@@ -96,12 +96,15 @@ void main() {
     }
   });
 
-  test('keeps the established path-style Gopeed deep-link routes', () {
+  test('keeps the established path-style deep-link routes', () {
+    expect(gopeedDeepLinkRoute(Uri.parse('tidespeed:///create')), '/create');
+    expect(gopeedDeepLinkRoute(Uri.parse('tidespeed:///extension')), '/extension');
     expect(gopeedDeepLinkRoute(Uri.parse('gopeed:///create')), '/create');
     expect(gopeedDeepLinkRoute(Uri.parse('gopeed:///extension')), '/extension');
   });
 
-  test('rejects host-style Gopeed deep-link routes', () {
+  test('rejects host-style deep-link routes', () {
+    expect(gopeedDeepLinkRoute(Uri.parse('tidespeed://create')), isEmpty);
     expect(gopeedDeepLinkRoute(Uri.parse('gopeed://create')), isEmpty);
     expect(gopeedDeepLinkRoute(Uri.parse('gopeed://extension')), isEmpty);
   });

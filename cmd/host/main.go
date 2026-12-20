@@ -57,7 +57,7 @@ func wakeup(ctx context.Context, hidden bool) error {
 		return nil
 	}
 
-	uri := "gopeed:"
+	uri := "tidespeed:"
 	if hidden {
 		uri = uri + "?hidden=true"
 	}
@@ -75,7 +75,7 @@ func wakeup(ctx context.Context, hidden bool) error {
 		case <-time.After(time.Second):
 		}
 	}
-	return fmt.Errorf("start gopeed failed")
+	return fmt.Errorf("start tidespeed failed")
 }
 
 var errForwardUnavailable = errors.New("desktop forward unavailable")
@@ -135,7 +135,7 @@ var apiMap = map[string]func(message *Message) (data any, err error){
 			return nil, err
 		}
 		if message.ID != "" && !validAPIPath(request.Path) {
-			return nil, fmt.Errorf("invalid Gopeed API path")
+			return nil, fmt.Errorf("invalid Tidespeed API path")
 		}
 		resp, err := postToFlutter(message.ctx, "/forward", message.Params, nil, 60*time.Second)
 		if err != nil {

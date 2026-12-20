@@ -377,7 +377,7 @@
   "applicationStorage": "Uygulama depolama alanı",
   "applicationStorageDescription": "Güvenilir uygulama depolama alanı; uygulama kaldırıldığında dosyalar silinir",
   "publicDownloadsDescription": "Uygulama kaldırıldıktan sonra dosyaları korur; kullanılabilirlik Android cihazına bağlıdır",
-  "downloadsDirectoryUnavailable": "Tidespeed bu cihazda Download/Gopeed klasörüne yazamıyor",
+  "downloadsDirectoryUnavailable": "Tidespeed bu cihazda Download/Tidespeed klasörüne yazamıyor",
   "enterValue": "Değer girin",
   "trackers": "İzleyiciler",
   "oneTrackerPerLine": "Bir izer URL hattı başına",

@@ -377,7 +377,7 @@
   "applicationStorage": "பயன்பாட்டு சேமிப்பகம்",
   "applicationStorageDescription": "நம்பகமான பயன்பாட்டு சேமிப்பகம்; பயன்பாட்டை நிறுவல் நீக்கும்போது கோப்புகள் நீக்கப்படும்",
   "publicDownloadsDescription": "நிறுவல் நீக்கிய பின்னும் கோப்புகளை வைத்திருக்கும்; கிடைக்கும் தன்மை Android சாதனத்தைப் பொறுத்தது",
-  "downloadsDirectoryUnavailable": "இந்தச் சாதனத்தில் Download/Gopeed-இல் Tidespeed எழுத முடியாது",
+  "downloadsDirectoryUnavailable": "இந்தச் சாதனத்தில் Download/Tidespeed-இல் Tidespeed எழுத முடியாது",
   "enterValue": "விளக்கச் சீட்டு உரையை இடு",
   "trackers": "& வெற்றிகரமான மாற்றல்",
   "oneTrackerPerLine": "ஒரு வரிக்கு ஒரு டிராக்கர் URL",

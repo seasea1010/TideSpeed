@@ -377,7 +377,7 @@
   "applicationStorage": "Pamięć aplikacji",
   "applicationStorageDescription": "Niezawodna pamięć aplikacji; pliki są usuwane po odinstalowaniu aplikacji",
   "publicDownloadsDescription": "Zachowuje pliki po odinstalowaniu; dostępność zależy od urządzenia z Androidem",
-  "downloadsDirectoryUnavailable": "Tidespeed nie może zapisywać w Download/Gopeed na tym urządzeniu",
+  "downloadsDirectoryUnavailable": "Tidespeed nie może zapisywać w Download/Tidespeed na tym urządzeniu",
   "enterValue": "Wprowadź wartość",
   "trackers": "Trackers",
   "oneTrackerPerLine": "Jeden adres URL trackera na linię",

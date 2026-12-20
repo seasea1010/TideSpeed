@@ -24,7 +24,7 @@ func install(killSignalChan chan<- any, updateChannel, packagePath, destDir stri
 // installByInstaller extracts the installer from the zip file and runs it
 func installByInstaller(killSignalChan chan<- any, packagePath, destDir string) error {
 	// Create a temp directory for extraction
-	tempDir, err := os.MkdirTemp("", "gopeed_update")
+	tempDir, err := os.MkdirTemp("", "tidespeed_update")
 	if err != nil {
 		return err
 	}

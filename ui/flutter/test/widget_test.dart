@@ -1572,21 +1572,20 @@ void main() {
     expect(find.byKey(const ValueKey('theme-color-green')), findsOneWidget);
     expect(find.byKey(const ValueKey('theme-color-purple')), findsOneWidget);
     expect(find.byKey(const ValueKey('settings-language-select')), findsOneWidget);
-    expect(find.text('Browser Extension'), findsOneWidget);
-    expect(find.byKey(const ValueKey('browser-extension-chrome')), findsOneWidget);
-    expect(find.byKey(const ValueKey('browser-extension-edge')), findsOneWidget);
-    expect(find.byKey(const ValueKey('browser-extension-firefox')), findsOneWidget);
+    expect(find.text('Browser Extension'), findsNothing);
+    expect(find.byKey(const ValueKey('browser-extension-chrome')), findsNothing);
+    expect(find.byKey(const ValueKey('browser-extension-edge')), findsNothing);
+    expect(find.byKey(const ValueKey('browser-extension-firefox')), findsNothing);
     expect(find.text('Version'), findsOneWidget);
     expect(find.text('Current version -'), findsOneWidget);
     expect(find.byKey(const ValueKey('check-app-update-button')), findsOneWidget);
     expect(find.text('Check for Updates'), findsOneWidget);
     expect(find.text('Usage Analytics'), findsOneWidget);
     expect(find.text('Contributors'), findsOneWidget);
-    expect(find.byKey(const ValueKey('gopeed-homepage')), findsOneWidget);
-    expect(find.byKey(const ValueKey('gopeed-github')), findsOneWidget);
-    expect(find.byKey(const ValueKey('gopeed-contributors')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gopeed-homepage')), findsNothing);
+    expect(find.byKey(const ValueKey('tidespeed-github')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tidespeed-contributors')), findsOneWidget);
     final aboutOrder = [
-      'Homepage',
       'GitHub',
       'Contributors',
       'Usage Analytics',
@@ -1595,9 +1594,8 @@ void main() {
     ].map((label) => tester.getTopLeft(find.text(label)).dy).toList();
     expect(aboutOrder, orderedEquals([...aboutOrder]..sort()));
     for (final (key, label) in [
-      ('gopeed-homepage', 'gopeed.com'),
-      ('gopeed-github', 'github.com/GopeedLab/gopeed'),
-      ('gopeed-contributors', 'View contributors'),
+      ('tidespeed-github', 'github.com/seasea1010/gopeed'),
+      ('tidespeed-contributors', 'View contributors'),
     ]) {
       final link = find.byKey(ValueKey(key));
       expect(find.descendant(of: link, matching: find.byType(shad.SecondaryButton)), findsNothing);
@@ -2025,8 +2023,8 @@ void main() {
     DownloadDirectoryPicker.debugAndroidLocationsLoader = () async {
       calls.add('getLocations');
       return <String, String>{
-        'application': '/storage/emulated/0/Android/data/com.gopeed.gopeed/files',
-        'downloads': '/storage/emulated/0/Download/Gopeed',
+        'application': '/storage/emulated/0/Android/data/com.seasea1010.tidespeed/files',
+        'downloads': '/storage/emulated/0/Download/Tidespeed',
       };
     };
     DownloadDirectoryPicker.debugDownloadsPreparer = (path) async {
@@ -2037,7 +2035,7 @@ void main() {
       DownloadDirectoryPicker.debugAndroidLocationsLoader = null;
       DownloadDirectoryPicker.debugDownloadsPreparer = null;
     });
-    final controller = TextEditingController(text: '/storage/emulated/0/Android/data/com.gopeed.gopeed/files');
+    final controller = TextEditingController(text: '/storage/emulated/0/Android/data/com.seasea1010.tidespeed/files');
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(
@@ -2060,11 +2058,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('android-download-directory-dialog')), findsOneWidget);
     expect(find.text('App storage'), findsOneWidget);
-    expect(find.text('Download/Gopeed'), findsOneWidget);
+    expect(find.text('Download/Tidespeed'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('android-downloads-directory-option')));
     await tester.pumpAndSettle();
-    expect(controller.text, '/storage/emulated/0/Download/Gopeed');
+    expect(controller.text, '/storage/emulated/0/Download/Tidespeed');
     expect(calls, ['getLocations', 'prepareDownloads']);
     expect(find.byKey(const ValueKey('android-download-directory-dialog')), findsNothing);
     expect(tester.takeException(), isNull);
@@ -2252,9 +2250,9 @@ void main() {
     expect(find.byTooltip('Cursor'), findsOneWidget);
     expect(find.text('Codex · MCP'), findsOneWidget);
     expect(find.textContaining('http://192.168.1.20:4321/mcp'), findsOneWidget);
-    expect(find.textContaining("GOPEED_API_TOKEN='••••••••'"), findsOneWidget);
-    expect(find.textContaining('bearer-token-env-var GOPEED_API_TOKEN'), findsOneWidget);
-    expect(find.textContaining("GOPEED_API_TOKEN='token'"), findsNothing);
+    expect(find.textContaining("TIDESPEED_API_TOKEN='••••••••'"), findsOneWidget);
+    expect(find.textContaining('bearer-token-env-var TIDESPEED_API_TOKEN'), findsOneWidget);
+    expect(find.textContaining("TIDESPEED_API_TOKEN='token'"), findsNothing);
     expect(find.textContaining('token placeholder'), findsNothing);
     final copySnippet = find.byKey(const ValueKey('copy-mcp-agent-snippet'));
     expect(tester.widget(copySnippet), isA<AppCopyIconButton>());
@@ -2265,8 +2263,8 @@ void main() {
     );
     await tester.tap(copySnippet);
     await tester.pump();
-    expect(clipboardText, contains("export GOPEED_API_TOKEN='token'"));
-    expect(clipboardText, contains('--bearer-token-env-var GOPEED_API_TOKEN'));
+    expect(clipboardText, contains("export TIDESPEED_API_TOKEN='token'"));
+    expect(clipboardText, contains('--bearer-token-env-var TIDESPEED_API_TOKEN'));
     expect(clipboardText, isNot(contains('••••••••')));
     expect(find.descendant(of: copySnippet, matching: find.byIcon(Icons.check)), findsOneWidget);
     expect(
@@ -2489,8 +2487,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('mcp-api-token-template-help')), findsOneWidget);
     expect(find.descendant(of: tokenHelp, matching: find.byIcon(Icons.help_outline)), findsOneWidget);
-    expect(find.textContaining("GOPEED_API_TOKEN='<API_TOKEN>'"), findsOneWidget);
-    expect(find.textContaining('--bearer-token-env-var GOPEED_API_TOKEN'), findsOneWidget);
+    expect(find.textContaining("TIDESPEED_API_TOKEN='<API_TOKEN>'"), findsOneWidget);
+    expect(find.textContaining('--bearer-token-env-var TIDESPEED_API_TOKEN'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('close-mcp-agent-setup')));
     await tester.pumpAndSettle();
@@ -2590,7 +2588,7 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('mcp-not-running-hint')), findsNothing);
-    expect(find.textContaining('codex mcp add gopeed --url'), findsOneWidget);
+    expect(find.textContaining('codex mcp add tidespeed --url'), findsOneWidget);
   });
 
   testWidgets('disabling the API server requires confirmation and keeps listener fields visible', (
@@ -6799,8 +6797,8 @@ class RebaseSettingsController extends FakeSettingsController {
 }
 
 class AndroidRebaseSettingsController extends FakeSettingsController {
-  static const appDir = '/storage/emulated/0/Android/data/com.gopeed.gopeed/files';
-  static const downloadsDir = '/storage/emulated/0/Download/Gopeed';
+  static const appDir = '/storage/emulated/0/Android/data/com.seasea1010.tidespeed/files';
+  static const downloadsDir = '/storage/emulated/0/Download/Tidespeed';
 
   @override
   Future<SettingsState> build() async {

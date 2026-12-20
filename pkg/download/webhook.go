@@ -116,7 +116,7 @@ func (d *Downloader) sendWebhookToUrl(url string, data *WebhookData) (int, error
 		return 0, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "Gopeed-Webhook/1.0")
+	req.Header.Set("User-Agent", "Tidespeed-Webhook/1.0")
 
 	resp, err := client.Do(req)
 	if err != nil {

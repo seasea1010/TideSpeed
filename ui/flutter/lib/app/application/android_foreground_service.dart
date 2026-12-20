@@ -17,7 +17,7 @@ class AndroidForegroundService {
 
     FlutterForegroundTask.init(
       androidNotificationOptions: AndroidNotificationOptions(
-        channelId: 'gopeed_service',
+        channelId: 'tidespeed_service',
         channelName: l10n.androidForegroundServiceChannel,
         channelImportance: NotificationChannelImportance.LOW,
         showWhen: true,

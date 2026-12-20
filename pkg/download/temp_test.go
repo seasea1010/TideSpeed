@@ -18,7 +18,7 @@ func TestTempDirInitialization(t *testing.T) {
 			if configured {
 				cfg.TempDir = root
 			}
-			existing := filepath.Join(root, "gopeed-media-existing")
+			existing := filepath.Join(root, "tidespeed-media-existing")
 			if err := os.Mkdir(existing, 0700); err != nil {
 				t.Fatal(err)
 			}
@@ -36,7 +36,7 @@ func TestTempDirInitialization(t *testing.T) {
 			if _, err := os.Stat(marker); err != nil {
 				t.Fatal("initialization removed existing data", err)
 			}
-			owned, err := os.MkdirTemp(d.cfg.TempDir, "gopeed-media-")
+			owned, err := os.MkdirTemp(d.cfg.TempDir, "tidespeed-media-")
 			if err != nil {
 				t.Fatal(err)
 			}

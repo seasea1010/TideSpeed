@@ -377,7 +377,7 @@
   "applicationStorage": "Хранилище приложения",
   "applicationStorageDescription": "Надёжное хранилище приложения; файлы удаляются при удалении приложения",
   "publicDownloadsDescription": "Сохраняет файлы после удаления приложения; доступность зависит от устройства Android",
-  "downloadsDirectoryUnavailable": "Tidespeed не может записывать в Download/Gopeed на этом устройстве",
+  "downloadsDirectoryUnavailable": "Tidespeed не может записывать в Download/Tidespeed на этом устройстве",
   "enterValue": "Ввести ценность",
   "trackers": "Следопыты",
   "oneTrackerPerLine": "Один трекер URL в строке",

@@ -377,7 +377,7 @@
   "applicationStorage": "Penyimpanan aplikasi",
   "applicationStorageDescription": "Penyimpanan aplikasi yang andal; file dihapus saat aplikasi dihapus instalasinya",
   "publicDownloadsDescription": "Menyimpan file setelah aplikasi dihapus; ketersediaan bergantung pada perangkat Android",
-  "downloadsDirectoryUnavailable": "Tidespeed tidak dapat menulis ke Download/Gopeed di perangkat ini",
+  "downloadsDirectoryUnavailable": "Tidespeed tidak dapat menulis ke Download/Tidespeed di perangkat ini",
   "enterValue": "Masukkan nilai",
   "trackers": "Pelacak",
   "oneTrackerPerLine": "Satu URL pelacak per baris",

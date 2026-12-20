@@ -381,7 +381,7 @@
   "applicationStorage": "Appens lagringsutrymme",
   "applicationStorageDescription": "Filerna sparas i appens eget lagringsutrymme och tas bort om du avinstallerar appen.",
   "publicDownloadsDescription": "Filerna finns kvar om du avinstallerar appen. Om mappen går att använda beror på din Android-enhet.",
-  "downloadsDirectoryUnavailable": "Tidespeed kan inte skriva till Download/Gopeed på den här enheten",
+  "downloadsDirectoryUnavailable": "Tidespeed kan inte skriva till Download/Tidespeed på den här enheten",
   "enterValue": "Ange ett värde",
   "trackers": "Spårare",
   "oneTrackerPerLine": "En spåraradress per rad",

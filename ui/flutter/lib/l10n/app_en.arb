@@ -412,7 +412,7 @@
   "applicationStorage": "App storage",
   "applicationStorageDescription": "Reliable app storage; files are removed when the app is uninstalled",
   "publicDownloadsDescription": "Keeps files after uninstall; availability depends on the Android device",
-  "downloadsDirectoryUnavailable": "Tidespeed cannot write to Download/Gopeed on this device",
+  "downloadsDirectoryUnavailable": "Tidespeed cannot write to Download/Tidespeed on this device",
   "enterValue": "Enter value",
   "trackers": "Trackers",
   "oneTrackerPerLine": "One tracker URL per line",

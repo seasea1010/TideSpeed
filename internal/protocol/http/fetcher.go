@@ -765,7 +765,7 @@ func (f *Fetcher) asyncPrefetch() {
 			return
 		}
 	}
-	tmpFile, err := os.CreateTemp(tempDir, "gopeed-prefetch-*")
+	tmpFile, err := os.CreateTemp(tempDir, "tidespeed-prefetch-*")
 	if err != nil {
 		f.prefetchErr = err
 		return

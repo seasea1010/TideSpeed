@@ -377,7 +377,7 @@
   "applicationStorage": "Armazenamento da aplicação",
   "applicationStorageDescription": "Armazenamento fiável da aplicação; os ficheiros são removidos ao desinstalar a aplicação",
   "publicDownloadsDescription": "Mantém os ficheiros após a desinstalação; a disponibilidade depende do dispositivo Android",
-  "downloadsDirectoryUnavailable": "O Tidespeed não consegue escrever em Download/Gopeed neste dispositivo",
+  "downloadsDirectoryUnavailable": "O Tidespeed não consegue escrever em Download/Tidespeed neste dispositivo",
   "enterValue": "Digite o valor",
   "trackers": "Rastreadores",
   "oneTrackerPerLine": "Um URL de rastreador por linha",

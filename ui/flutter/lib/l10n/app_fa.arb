@@ -377,7 +377,7 @@
   "applicationStorage": "فضای ذخیره‌سازی برنامه",
   "applicationStorageDescription": "فضای ذخیره‌سازی مطمئن برنامه؛ با حذف برنامه، فایل‌ها نیز حذف می‌شوند",
   "publicDownloadsDescription": "فایل‌ها پس از حذف برنامه باقی می‌مانند؛ دسترسی به دستگاه Android بستگی دارد",
-  "downloadsDirectoryUnavailable": "Tidespeed نمی‌تواند در این دستگاه در Download/Gopeed بنویسد",
+  "downloadsDirectoryUnavailable": "Tidespeed نمی‌تواند در این دستگاه در Download/Tidespeed بنویسد",
   "enterValue": "ارزش های وارد شده",
   "trackers": "ردیاب ها",
   "oneTrackerPerLine": "یک URL ردیاب در هر خط",

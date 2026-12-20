@@ -10,8 +10,8 @@ import (
 )
 
 func TestReplaceAppBundle(t *testing.T) {
-	source := filepath.Join(t.TempDir(), "Gopeed.app")
-	target := filepath.Join(t.TempDir(), "Gopeed.app")
+	source := filepath.Join(t.TempDir(), "Tidespeed.app")
+	target := filepath.Join(t.TempDir(), "Tidespeed.app")
 	writeBundleFixture(t, source, "new-font")
 	writeBundleFixture(t, target, "old-font")
 
@@ -31,7 +31,7 @@ func TestReplaceAppBundle(t *testing.T) {
 }
 
 func TestReplaceAppBundleCopyFailureKeepsExistingBundle(t *testing.T) {
-	target := filepath.Join(t.TempDir(), "Gopeed.app")
+	target := filepath.Join(t.TempDir(), "Tidespeed.app")
 	writeBundleFixture(t, target, "old-font")
 
 	if err := replaceAppBundle(filepath.Join(t.TempDir(), "missing.app"), target); err == nil {
@@ -43,8 +43,8 @@ func TestReplaceAppBundleCopyFailureKeepsExistingBundle(t *testing.T) {
 }
 
 func TestReplaceAppBundleRestoresExistingBundleOnInstallFailure(t *testing.T) {
-	source := filepath.Join(t.TempDir(), "Gopeed.app")
-	target := filepath.Join(t.TempDir(), "Gopeed.app")
+	source := filepath.Join(t.TempDir(), "Tidespeed.app")
+	target := filepath.Join(t.TempDir(), "Tidespeed.app")
 	writeBundleFixture(t, source, "new-font")
 	writeBundleFixture(t, target, "old-font")
 

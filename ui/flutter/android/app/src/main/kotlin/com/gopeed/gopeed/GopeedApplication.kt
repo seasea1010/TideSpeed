@@ -1,4 +1,4 @@
-package com.gopeed.gopeed
+package com.seasea1010.tidespeed
 
 import android.content.Context
 import android.os.Build
@@ -19,7 +19,7 @@ import io.flutter.app.FlutterApplication
  * the stale request is dropped here first.
  * https://developer.android.com/about/versions/15/behavior-changes-15#fgs-boot-completed
  */
-class GopeedApplication : FlutterApplication() {
+class TidespeedApplication : FlutterApplication() {
     override fun onCreate() {
         super.onCreate()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {

@@ -11,7 +11,7 @@ import (
 func injectGopeed(vm *goja.Runtime, gopeed *Instance, post func(func(*goja.Runtime)) bool) error {
 	gopeedObject := vm.NewObject()
 	if gopeed == nil {
-		return vm.Set("gopeed", gopeedObject)
+		return setExtensionGlobals(vm, gopeedObject)
 	}
 	if err := gopeedObject.Set("events", newJSEventsRuntime(vm, gopeed.Events)); err != nil {
 		return err
@@ -48,7 +48,16 @@ func injectGopeed(vm *goja.Runtime, gopeed *Instance, post func(func(*goja.Runti
 	if err := gopeedObject.Set("runtime", runtimeObject); err != nil {
 		return err
 	}
-	return vm.Set("gopeed", gopeedObject)
+	return setExtensionGlobals(vm, gopeedObject)
+}
+
+// setExtensionGlobals exposes the extension API as `tidespeed`, keeping
+// `gopeed` as a compatibility alias for existing extensions.
+func setExtensionGlobals(vm *goja.Runtime, obj *goja.Object) error {
+	if err := vm.Set("tidespeed", obj); err != nil {
+		return err
+	}
+	return vm.Set("gopeed", obj)
 }
 
 func newJSBlobRuntime(vm *goja.Runtime) *goja.Object {

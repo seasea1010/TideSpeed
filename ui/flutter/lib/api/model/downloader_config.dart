@@ -408,7 +408,7 @@ void rebaseBuiltinCategoryPaths(DownloaderConfig config, {required String oldDir
 
 /// Moves the built-in categories that still sit at their original default
 /// folder under [oldDir] to the same folder under [newDir]. Only the Android
-/// Settings switch between App storage and `Download/Gopeed` uses this rule:
+/// Settings switch between App storage and `Download/Tidespeed` uses this rule:
 /// it follows the folders the backend seeded, and leaves a category the user
 /// pointed somewhere else (nested ones included) and user created categories
 /// untouched.

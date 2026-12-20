@@ -39,7 +39,8 @@ class AppStartupOptions {
 enum StartupWindowAction { show, minimize, hide }
 
 bool isSilentGopeedWakeUri(Uri uri) {
-  if (uri.scheme.toLowerCase() != 'gopeed' || uri.queryParameters['hidden'] != 'true') {
+  final scheme = uri.scheme.toLowerCase();
+  if ((scheme != 'tidespeed' && scheme != 'gopeed') || uri.queryParameters['hidden'] != 'true') {
     return false;
   }
   return uri.path.isEmpty || uri.path == '/';

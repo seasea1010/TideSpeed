@@ -61,7 +61,7 @@ func validateBindSecurity(cfg *args) error {
 		return nil
 	}
 	return fmt.Errorf("refusing to bind non-loopback address %q without web authentication: "+
-		"set a username and password (-u/-p, config file, or GOPEED_USERNAME/GOPEED_PASSWORD), "+
+		"set a username and password (-u/-p, config file, or TIDESPEED_USERNAME/TIDESPEED_PASSWORD), "+
 		"or bind a loopback address such as 127.0.0.1", address)
 }
 
@@ -87,8 +87,8 @@ func loadCliArgs() *args {
 	flag.StringVar(cfg.Address, "address", "127.0.0.1", "Bind Address (a non-loopback address requires a web authentication password)")
 	cfg.Port = flag.Int("P", 9999, "Bind Port")
 	flag.IntVar(cfg.Port, "port", 9999, "Bind Port")
-	cfg.Username = flag.String("u", "gopeed", "Web Authentication Username")
-	flag.StringVar(cfg.Username, "username", "gopeed", "Web Authentication Username")
+	cfg.Username = flag.String("u", "tidespeed", "Web Authentication Username")
+	flag.StringVar(cfg.Username, "username", "tidespeed", "Web Authentication Username")
 	cfg.Password = flag.String("p", "", "Web Authentication Password, if no password is set, web authentication will not be enabled")
 	flag.StringVar(cfg.Password, "password", "", "Web Authentication Password, if no password is set, web authentication will not be enabled")
 	cfg.ApiToken = flag.String("T", "", "API token (requires web authentication with username and password)")
@@ -190,7 +190,8 @@ func loadConfigFile(cfg *args, configPath string) {
 	}
 }
 
-// loadEnvVars loads configuration from environment variables with prefix GOPEED_
+// loadEnvVars loads configuration from environment variables with prefix
+// TIDESPEED_, falling back to the legacy GOPEED_ prefix for compatibility.
 func loadEnvVars(cfg *args) {
 	v := reflect.ValueOf(cfg).Elem()
 	t := reflect.TypeOf(cfg).Elem()
@@ -210,9 +211,23 @@ func loadEnvVars(cfg *args) {
 			jsonTag = jsonTag[:commaIdx]
 		}
 
-		// Convert to uppercase and add GOPEED_ prefix
-		envKey := "GOPEED_" + strings.ToUpper(jsonTag)
-		envValue := os.Getenv(envKey)
+		// TIDESPEED_ takes priority; GOPEED_ remains as a compatibility
+		// fallback. The API token also accepts the *_API_TOKEN spelling
+		// used by MCP client configuration.
+		suffix := strings.ToUpper(jsonTag)
+		envKeys := []string{"TIDESPEED_" + suffix, "GOPEED_" + suffix}
+		if jsonTag == "apiToken" {
+			envKeys = []string{
+				"TIDESPEED_API_TOKEN", "TIDESPEED_APITOKEN",
+				"GOPEED_API_TOKEN", "GOPEED_APITOKEN",
+			}
+		}
+		envValue := ""
+		for _, envKey := range envKeys {
+			if envValue = os.Getenv(envKey); envValue != "" {
+				break
+			}
+		}
 
 		if envValue == "" {
 			continue

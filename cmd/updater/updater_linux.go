@@ -12,10 +12,10 @@ func install(killSignalChan chan<- any, updateChannel, packagePath, destDir stri
 	switch updateChannel {
 	case "linuxDeb":
 		return true, installByDeb(packagePath)
-	case "linuxFlathub":
-		return true, installByFlathub()
-	case "linuxSnap":
-		return true, installBySnap()
+	case "linuxFlathub", "linuxSnap":
+		// The Flathub/Snap channels publish upstream Gopeed, not Tidespeed,
+		// so they must never be used to update this build.
+		return false, fmt.Errorf("update channel %s is not supported in Tidespeed", updateChannel)
 	default:
 		return false, fmt.Errorf("unsupported update channel for Linux: %s", updateChannel)
 	}
@@ -59,14 +59,3 @@ func installByDeb(packagePath string) error {
 	return executeInTerminal(command)
 }
 
-// installByFlathub updates the application via Flathub
-func installByFlathub() error {
-	command := "flatpak update com.gopeed.Gopeed -y"
-	return executeInTerminal(command)
-}
-
-// installBySnap updates the application via Snap
-func installBySnap() error {
-	command := "sudo snap refresh gopeed"
-	return executeInTerminal(command)
-}

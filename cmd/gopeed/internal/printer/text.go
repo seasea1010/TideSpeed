@@ -30,7 +30,7 @@ func textPrinter(opts Options) Printer {
 							_, err := fmt.Fprintf(opts.Stdout, "reason: %s", failure.Error)
 							return err
 						}
-						_, err := fmt.Fprintf(opts.Stderr, "gopeed: %s\n", failure.Error)
+						_, err := fmt.Fprintf(opts.Stderr, "tidespeed: %s\n", failure.Error)
 						return err
 					}
 					return writeText(opts.Stdout, e.Value)

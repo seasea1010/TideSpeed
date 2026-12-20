@@ -377,7 +377,7 @@
   "applicationStorage": "مساحة تخزين التطبيق",
   "applicationStorageDescription": "مساحة تخزين موثوقة للتطبيق؛ تُحذف الملفات عند إلغاء تثبيت التطبيق",
   "publicDownloadsDescription": "تظل الملفات محفوظة بعد إلغاء التثبيت؛ يعتمد التوفر على جهاز Android",
-  "downloadsDirectoryUnavailable": "لا يمكن لـ Tidespeed الكتابة إلى Download/Gopeed على هذا الجهاز",
+  "downloadsDirectoryUnavailable": "لا يمكن لـ Tidespeed الكتابة إلى Download/Tidespeed على هذا الجهاز",
   "enterValue": "القيمة الدفترية",
   "trackers": "المتتبعات",
   "oneTrackerPerLine": "متعقب واحد لكل خط",

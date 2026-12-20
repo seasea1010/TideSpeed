@@ -6,7 +6,7 @@ import 'package:win32_registry/win32_registry.dart';
 import '../../util.dart';
 import '../../win32.dart';
 
-const _linuxDesktopFileName = 'com.gopeed.Gopeed.desktop';
+const _linuxDesktopFileName = 'com.seasea1010.tidespeed.desktop';
 
 void doRegisterUrlScheme(String scheme) {
   if (Util.isWindows()) {
@@ -36,7 +36,7 @@ void doUnregisterUrlScheme(String scheme) {
 }
 
 const _torrentRegKey = 'Software\\Classes\\.torrent';
-const _torrentRegValue = 'Gopeed_torrent';
+const _torrentRegValue = 'Tidespeed_torrent';
 const _torrentAppRegKey = 'Software\\Classes\\$_torrentRegValue';
 
 /// Register as the system's default torrent client
@@ -66,7 +66,11 @@ void doUnregisterDefaultTorrentClient() {
   if (Util.isWindows()) {
     doUnregisterUrlScheme("magnet");
 
-    CURRENT_USER.removeSubkey(_torrentRegKey);
+    // Only drop the .torrent association when it still points at
+    // Tidespeed; upstream Gopeed's registration must survive coexistence.
+    if (checkRegistry(_torrentRegKey, '', _torrentRegValue)) {
+      CURRENT_USER.removeSubkey(_torrentRegKey);
+    }
     CURRENT_USER.removeSubkey(_torrentAppRegKey);
     return;
   }
@@ -84,7 +88,7 @@ void _installLinuxDesktopEntry({required Set<String> mimeTypes}) {
 
   final desktopFile = File(path.join(applicationsDir, _linuxDesktopFileName));
   final existingMimeTypes = _readLinuxDesktopMimeTypes(desktopFile);
-  final allMimeTypes = <String>{'x-scheme-handler/gopeed', ...existingMimeTypes, ...mimeTypes};
+  final allMimeTypes = <String>{'x-scheme-handler/tidespeed', ...existingMimeTypes, ...mimeTypes};
 
   desktopFile.parent.createSync(recursive: true);
   desktopFile.writeAsStringSync('''
@@ -94,7 +98,7 @@ GenericName=Download Manager
 Comment=A modern download manager for all platforms
 Terminal=false
 Exec="${_quoteDesktopExecPath(Platform.resolvedExecutable)}" %U
-Icon=com.gopeed.Gopeed
+Icon=com.seasea1010.tidespeed
 Type=Application
 NoDisplay=true
 Categories=Utility;Network;

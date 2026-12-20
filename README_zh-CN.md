@@ -1,46 +1,16 @@
-# [![](_docs/img/banner.svg)](https://gopeed.com)
+> **Tidespeed**（代号：seaspeed）是 GopeedLab 的 [Gopeed](https://github.com/GopeedLab/gopeed) 的分支版本，全面修正了日语界面、刷新了主题，并强化了下载默认设置。原作 Gopeed 的致谢与 GPL-3.0 许可证保留如下。Tidespeed 的名称与图标不在 GPL-3.0 适用范围内，未经许可请勿用于其他产品或分发。重新分发时须保留 [NOTICE.md](NOTICE.md) 中的出处声明。
 
-[![Test Status](https://github.com/GopeedLab/gopeed/workflows/test/badge.svg)](https://github.com/GopeedLab/gopeed/actions?query=workflow%3Atest)
-[![Codecov](https://codecov.io/gh/GopeedLab/gopeed/branch/main/graph/badge.svg)](https://codecov.io/gh/GopeedLab/gopeed)
-[![Release](https://img.shields.io/github/release/GopeedLab/gopeed.svg)](https://github.com/GopeedLab/gopeed/releases)
-[![Download](https://img.shields.io/github/downloads/GopeedLab/gopeed/total.svg)](https://github.com/GopeedLab/gopeed/releases)
-[![Donate](https://img.shields.io/badge/%24-donate-ff69b4.svg)](https://gopeed.com/docs/donate)
-[![WeChat](https://img.shields.io/badge/%E5%BE%AE%E4%BF%A1%E5%85%AC%E4%BC%97%E5%8F%B7-07C160?logo=wechat&logoColor=white)](https://raw.githubusercontent.com/GopeedLab/gopeed/main/_docs/img/weixin.png)
-[![Discord](https://img.shields.io/discord/1037992631881449472?label=Discord&logo=discord&style=social)](https://discord.gg/ZUJqJrwCGB)
+# [![](_docs/img/banner.svg)](https://github.com/seasea1010/gopeed)
 
-<a href="https://trendshift.io/repositories/7953" target="_blank"><img src="https://trendshift.io/api/badge/repositories/7953" alt="GopeedLab%2Fgopeed | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
+[![Test Status](https://github.com/seasea1010/gopeed/workflows/test/badge.svg)](https://github.com/seasea1010/gopeed/actions?query=workflow%3Atest)
+[![Release](https://img.shields.io/github/release/seasea1010/gopeed.svg)](https://github.com/seasea1010/gopeed/releases)
+[![Download](https://img.shields.io/github/downloads/seasea1010/gopeed/total.svg)](https://github.com/seasea1010/gopeed/releases)
 
-[官方网站](https://gopeed.com)&nbsp;· [扩展商店](https://gopeed.com/store)&nbsp;· [下载地址](https://gopeed.com/#downloads)&nbsp;|&ensp;[English](/README.md)&nbsp;· **中文**&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
-
-## 企业赞助
-
-<table>
-  <thead>
-    <tr>
-      <th scope="col">Logo</th>
-      <th scope="col">介绍</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center" valign="middle" width="200">
-        <a href="https://www.swiftproxy.net/?ref=gopeed"><img src="_docs/img/sponsors/swiftproxy.png" width="180" alt="Swiftproxy"></a>
-      </td>
-      <td valign="middle">
-        Swiftproxy 在全球 220 多个地区提供 9,000 多万个干净的住宅 IP，支持轮换和静态代理，可用于跨地区下载和访问受地理限制的内容。支持灵活的地理位置定位、粘性会话以及 HTTP(S)/SOCKS5 协议。流量不过期，提供免费试用，使用优惠码 PROXY90 可享九折优惠。<br>
-        <a href="https://www.swiftproxy.net/?ref=gopeed">了解 Swiftproxy →</a>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-[Become a sponsor](SPONSORSHIP.md)
+[下载](https://github.com/seasea1010/gopeed/releases)&nbsp;|&ensp;[English](/README.md)&nbsp;· **中文**&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
 
 ## 🚀 介绍
 
-**Gopeed（够快下载器）是一款免费开源的现代化高速下载器**，适用于桌面端、移动端和 Web。支持 **HTTP、FTP、HLS、BitTorrent 种子、磁力链接和 ed2k**。
-
-![应用截图](_docs/img/ui-concept-zh-CN.webp)
+**Tidespeed 是一款免费开源的现代化高速下载器**，适用于桌面端、移动端和 Web。支持 **HTTP、FTP、HLS、BitTorrent 种子、磁力链接和 ed2k**。
 
 ## ✨ 主要特性
 
@@ -53,16 +23,16 @@
 - 🎨 **个性化主题** — 支持跟随系统、浅色、深色三种模式，以及 8 种主题强调色。
 - 📐 **响应式界面** — 任务列表、导航、设置和详情视图会针对手机、平板及可调整大小的桌面窗口自动布局。
 - 🗣️ **20+ 种界面语言** — 支持简体中文、繁体中文、英语、日语、韩语等多种语言。
-- 🌐 **浏览器接管** — 支持 Chrome、Edge、Firefox 等兼容浏览器，将下载任务直接发送到 Gopeed。
+- 🌐 **浏览器接管** — 支持 Chrome、Edge、Firefox 等兼容浏览器，将下载任务直接发送到 Tidespeed。
 - 🧩 **JavaScript 扩展** — 扩展视频网站、AI 模型站、网盘等更多下载源。
-- 🎬 **内置 FFmpeg** — JavaScript 扩展可直接调用随 Gopeed 分发的 WebAssembly 运行时，将独立视频轨与音频轨免转码合并。
-- 🤖 **AI 接入** — 开放 MCP 接口，可接入 AI Agent，通过自然语言创建、查询和管理下载任务。
+- 🎬 **内置 FFmpeg** — JavaScript 扩展可直接调用随 Tidespeed 分发的 WebAssembly 运行时，将独立视频轨与音频轨免转码合并。
+- 🤖 **AI 接入** — 开放 MCP 接口（服务器名：`tidespeed`），可接入 AI Agent，通过自然语言创建、查询和管理下载任务。
 - 🔌 **开放接口** — 通过 REST API、CLI、带身份认证的 Web UI、Webhook 和下载后脚本进行自动化。
 - 🛠️ **常用内置能力** — 自定义 Header 与 User-Agent、代理、GitHub 镜像、通知和自动解压。
 
 ## 🤖 AI 接入
 
-将 Gopeed 接入 AI Agent 后，可以通过自然语言管理下载。**收到任何受支持的下载 URL/URI，都应先调用 `resolve_task`**；该步骤会自动匹配已启用扩展的 `onResolve`。随后必须根据返回的数据形态创建任务：
+将 Tidespeed 接入 AI Agent 后，可以通过自然语言管理下载。MCP 服务器名为 `tidespeed`；如需 API 令牌，请通过环境变量 `TIDESPEED_API_TOKEN` 传入。**收到任何受支持的下载 URL/URI，都应先调用 `resolve_task`**；该步骤会自动匹配已启用扩展的 `onResolve`。随后必须根据返回的数据形态创建任务：
 
 - **返回了资源 `id`：** 将其作为 `rid` 传给 `create_task`。BT 多文件资源通过 `opts.selectFiles` 传入用户选择的原始文件索引。
 - **没有 `id`，而是返回独立的 `res.files`：** 先让用户选择文件，再对每个选中的文件调用 `create_task`，传入完整的 `file.req`，并设置 `opts: { name: file.name }`。必须原样保留 `file.req`，包括 `labels`、请求头和其他字段。不同扩展文件可能具有相同 URL，依靠 labels 区分处理方式；不要根据 URL 重新拼装请求。
@@ -97,52 +67,37 @@ await fetch(`${baseUrl}/api/v1/tasks/batch`, {
 | `continue_task` | 继续已暂停或失败的任务。 |
 | `delete_task` | 删除任务，并可选择同时删除已下载文件。 |
 | `list_extensions`, `get_extension` | 查看已装扩展的版本、启用状态和设置项。 |
-| `install_extension` | 从 Git 仓库地址（可带 `#子目录`）或 Gopeed 主机上的开发目录绝对路径安装扩展。 |
+| `install_extension` | 从 Git 仓库地址（可带 `#子目录`）或 Tidespeed 主机上的开发目录绝对路径安装扩展。 |
 | `set_extension_enabled`, `update_extension_settings` | 启用、停用扩展，或修改指定的设置项。 |
 | `check_extension_update`, `update_extension` | 根据扩展清单里的仓库检查并安装更新。 |
 | `uninstall_extension` | 卸载扩展并删除其存储数据，保留开发目录中的源码。 |
 
-开发时先按模板要求构建扩展，再调用 `install_extension`，传入 Gopeed 所在主机可访问的项目绝对路径，例如 `{"path":"/work/gopeed-extension-album"}`。从 Git 仓库安装可传 `{"url":"https://github.com/owner/repository#extensions/album"}`。
+开发时先按模板要求构建扩展，再调用 `install_extension`，传入 Tidespeed 所在主机可访问的项目绝对路径，例如 `{"path":"/work/tidespeed-extension-album"}`。从 Git 仓库安装可传 `{"url":"https://github.com/owner/repository#extensions/album"}`。
 
 安装后用返回的标识调用 `get_extension`。对于解析类扩展，再用样例链接调用 `resolve_task`，核对解析出的文件。
 
 ## ⬇️ 下载
 
-- [官方网站下载](https://gopeed.com)
-- [GitHub Releases](https://github.com/GopeedLab/gopeed/releases/latest)
+- [GitHub Releases](https://github.com/seasea1010/gopeed/releases)
 
 ### 🛠️ 命令行工具
 
-从 GitHub Releases 下载对应平台的 `gopeed-cli-v<版本>-<平台>-<架构>.zip`，解压后运行目录里的 `gopeed`（Windows 为 `gopeed.exe`）。Intel Mac 选择 `macos-amd64`，Apple Silicon 选择 `macos-arm64`。
+从 GitHub Releases 下载对应平台的 `tidespeed-cli-v<版本>-<平台>-<架构>.zip`，解压后运行目录里的 `tidespeed`（Windows 为 `tidespeed.exe`）。Intel Mac 选择 `macos-amd64`，Apple Silicon 选择 `macos-arm64`。
 
 扩展需要 WebView 时，可以用 `--webview-provider rpc` 连接外部服务。
 
 ```sh
-gopeed -D ./downloads https://example.com/demo.zip
-gopeed resolve --extension ./my-extension https://example.com/page
-gopeed --extension ./my-extension -D ./downloads --format json https://example.com/page
-gopeed ext eval -e 'gopeed.host.env.version'
+tidespeed -D ./downloads https://example.com/demo.zip
+tidespeed resolve --extension ./my-extension https://example.com/page
+tidespeed --extension ./my-extension -D ./downloads --format json https://example.com/page
+tidespeed ext eval -e 'gopeed.host.env.version'
 ```
 
 默认下载时在标准输出原地刷新进度条，成功后显示保存目录，失败时显示原因。`resolve` 预览文件名和大小。`--extension` 在本次调用中加载含有 manifest 的本地目录，下载时在同一进程内保存扩展解析出的全部文件。
 
 三个命令都支持 `--format json`。成功下载后，标准输出写入一个对象，例如 `{"status":"completed","files":[{"path":"/downloads/demo.zip","relativePath":"demo.zip","size":1024}]}`。用绝对路径 `path` 读取文件，用 `size` 断言字节数。输出目录内的文件还包含 `relativePath`，保留实际落盘的子目录和文件名，各平台统一用 `/` 分隔。`resolve` 返回解析结果，`ext eval` 返回脚本值。执行失败时返回 `{"status":"failed","error":"…"}`，进程以非零状态退出。JSON 模式下，日志写入标准错误。加上 `--verbose` 可以在标准错误查看实时进度条。
 
-指定 `--proxy http://127.0.0.1:7890` 可以让资源解析、扩展的 fetch 请求和下载使用同一代理。运行 `gopeed --help` 查看设置、标签和 WebView RPC 参数。
-
-## 🔌 浏览器扩展
-
-Gopeed 还提供了浏览器扩展用于接管浏览器下载，支持 Chrome、Edge、Firefox 等浏览器，具体请参考：[https://github.com/GopeedLab/browser-extension](https://github.com/GopeedLab/browser-extension)
-
-## 📱 微信公众号
-
-关注公众号获取项目最新动态和资讯。
-
-<img src="_docs/img/weixin.png" width="200" />
-
-## 💝 赞助
-
-如果觉得项目对你有帮助，请考虑[赞助](https://gopeed.com/docs/donate)以支持这个项目的发展，非常感谢！
+指定 `--proxy http://127.0.0.1:7890` 可以让资源解析、扩展的 fetch 请求和下载使用同一代理。运行 `tidespeed --help` 查看设置、标签和 WebView RPC 参数。
 
 ## 👨‍💻 开发
 
@@ -156,7 +111,7 @@ Flutter 应用位于 `ui/flutter`。Windows、macOS 和 Linux 通过 Dart FFI �
 ### 📋 克隆项目
 
 ```bash
-git clone git@github.com:GopeedLab/gopeed.git
+git clone git@github.com:seasea1010/gopeed.git
 ```
 
 ### 🤝 贡献代码
@@ -238,6 +193,8 @@ CGO_ENABLED=0 go build -tags nosqlite,web -ldflags="-s -w" -o bin/ github.com/Go
 
 ## ❤️ 感谢
 
+Tidespeed 基于 GopeedLab 的 [Gopeed](https://github.com/GopeedLab/gopeed) 开发。以下为原作 Gopeed 项目的致谢。
+
 ### 贡献者
 
 <a href="https://github.com/GopeedLab/gopeed/graphs/contributors">
@@ -245,6 +202,8 @@ CGO_ENABLED=0 go build -tags nosqlite,web -ldflags="-s -w" -o bin/ github.com/Go
 </a>
 
 ### JetBrains
+
+JetBrains 曾为原作 Gopeed 项目提供免费许可证。
 
 [![goland](_docs/img/goland.svg)](https://www.jetbrains.com/?from=gopeed)
 

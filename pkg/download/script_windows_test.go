@@ -87,8 +87,8 @@ func TestScript_EnvironmentVariables(t *testing.T) {
 		t.Setenv("GOPEED_TEST_OUTPUT_FILE", outputFile)
 		downloader.triggerScripts(ScriptEventDownloadDone, task, nil)
 
-		// GOPEED_TASK_PATH is the last line the script writes.
-		output := waitForFileContains(t, outputFile, "GOPEED_TASK_PATH=", 5*time.Second)
+		// TIDESPEED_TASK_PATH is the last line the script writes.
+		output := waitForFileContains(t, outputFile, "TIDESPEED_TASK_PATH=", 5*time.Second)
 		if !strings.Contains(output, "GOPEED_EVENT=DOWNLOAD_DONE") {
 			t.Errorf("Expected GOPEED_EVENT in output, got: %s", output)
 		}
@@ -103,6 +103,12 @@ func TestScript_EnvironmentVariables(t *testing.T) {
 		}
 		if !strings.Contains(output, "GOPEED_TASK_PATH="+taskPath) {
 			t.Errorf("Expected GOPEED_TASK_PATH in output, got: %s", output)
+		}
+		if !strings.Contains(output, "TIDESPEED_EVENT=DOWNLOAD_DONE") {
+			t.Errorf("Expected TIDESPEED_EVENT in output, got: %s", output)
+		}
+		if !strings.Contains(output, "TIDESPEED_TASK_PATH="+taskPath) {
+			t.Errorf("Expected TIDESPEED_TASK_PATH in output, got: %s", output)
 		}
 	})
 }

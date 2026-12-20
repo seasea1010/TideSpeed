@@ -1,48 +1,16 @@
 > **Tidespeed**（コードネーム: seaspeed）は、GopeedLab の [Gopeed](https://github.com/GopeedLab/gopeed) のフォークです。日本語UIの全面修正、テーマの刷新、ダウンロード既定値の強化を行っています。原作 Gopeed のクレジットと GPL-3.0 ライセンスは以下にそのまま残しています。なお、Tidespeed の名前とアイコンは GPL-3.0 の対象外です。他の製品や配布物への無断使用はご遠慮ください。再配布の際は [NOTICE.md](NOTICE.md) の出典表示を残してください。
 
-# [![](_docs/img/banner.svg)](https://gopeed.com)
+# [![](_docs/img/banner.svg)](https://github.com/seasea1010/gopeed)
 
-[![Test Status](https://github.com/GopeedLab/gopeed/workflows/test/badge.svg)](https://github.com/GopeedLab/gopeed/actions?query=workflow%3Atest)
-[![Codecov](https://codecov.io/gh/GopeedLab/gopeed/branch/main/graph/badge.svg)](https://codecov.io/gh/GopeedLab/gopeed)
-[![Release](https://img.shields.io/github/release/GopeedLab/gopeed.svg)](https://github.com/GopeedLab/gopeed/releases)
-[![Download](https://img.shields.io/github/downloads/GopeedLab/gopeed/total.svg)](https://github.com/GopeedLab/gopeed/releases)
-[![Donate](https://img.shields.io/badge/%24-donate-ff69b4.svg)](https://gopeed.com/docs/donate)
-[![WeChat](https://img.shields.io/badge/WeChat%20Official%20Account-07C160?logo=wechat&logoColor=white)](https://raw.githubusercontent.com/GopeedLab/gopeed/main/_docs/img/weixin.png)
-[![Discord](https://img.shields.io/discord/1037992631881449472?label=Discord&logo=discord&style=social)](https://discord.gg/ZUJqJrwCGB)
+[![Test Status](https://github.com/seasea1010/gopeed/workflows/test/badge.svg)](https://github.com/seasea1010/gopeed/actions?query=workflow%3Atest)
+[![Release](https://img.shields.io/github/release/seasea1010/gopeed.svg)](https://github.com/seasea1010/gopeed/releases)
+[![Download](https://img.shields.io/github/downloads/seasea1010/gopeed/total.svg)](https://github.com/seasea1010/gopeed/releases)
 
-<a href="https://trendshift.io/repositories/7953" target="_blank"><img src="https://trendshift.io/api/badge/repositories/7953" alt="GopeedLab%2Fgopeed | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-
-[公式サイト](https://gopeed.com)&nbsp;· [拡張機能ストア](https://gopeed.com/store)&nbsp;· [ダウンロード](https://gopeed.com/#downloads)&nbsp;|&ensp;[English](/README.md)&nbsp;· [中文](/README_zh-CN.md)&nbsp;· **日本語**&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
-
-## 企業スポンサー
-
-<table>
-  <thead>
-    <tr>
-      <th scope="col">ロゴ</th>
-      <th scope="col">紹介</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center" valign="middle" width="200">
-        <a href="https://www.swiftproxy.net/?ref=gopeed"><img src="_docs/img/sponsors/swiftproxy.png" width="180" alt="Swiftproxy"></a>
-      </td>
-      <td valign="middle">
-        Swiftproxy は世界 220 以上の地域で 9,000 万以上のクリーンな住宅用 IP を提供しています。ローテーション型と固定型のプロキシは、地域をまたいだダウンロードや地域制限のあるコンテンツへのアクセスに利用できます。柔軟な地域指定、スティッキーセッション、HTTP(S)/SOCKS5 に対応しています。通信量に有効期限はなく、無料で試せます。クーポンコード PROXY90 で 10% 割引になります。<br>
-        <a href="https://www.swiftproxy.net/?ref=gopeed">Swiftproxy の詳細 →</a>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-[Become a sponsor](SPONSORSHIP.md)
+[ダウンロード](https://github.com/seasea1010/gopeed/releases)&nbsp;|&ensp;[English](/README.md)&nbsp;· [中文](/README_zh-CN.md)&nbsp;· **日本語**&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· [Tiếng&nbsp;Việt](/README_vi-VN.md)
 
 ## 🚀 はじめに
 
-**Gopeed は、デスクトップ、モバイル、Web で使えるモダンな高速ダウンロードマネージャーです。** 無料のオープンソースソフトウェアで、**HTTP、FTP、HLS、BitTorrent ファイル、マグネットリンク、ed2k** に対応しています。
-
-![アプリのスクリーンショット](_docs/img/ui-concept-en.webp)
+**Tidespeed は、デスクトップ、モバイル、Web で使えるモダンな高速ダウンロードマネージャーです。** 無料のオープンソースソフトウェアで、**HTTP、FTP、HLS、BitTorrent ファイル、マグネットリンク、ed2k** に対応しています。
 
 ## ✨ 主な機能
 
@@ -55,18 +23,18 @@
 - 🎨 **カスタマイズ可能なテーマ** — システム連動、ライト、ダークの各モードと 8 色のアクセントカラーに対応。
 - 📐 **レスポンシブ UI** — タスクリスト、ナビゲーション、設定、詳細画面がスマートフォン、タブレット、サイズ変更可能なデスクトップウィンドウに適応。
 - 🗣️ **20 以上の UI 言語** — 日本語、英語、簡体字・繁体字中国語、韓国語など多くの言語に対応。
-- 🌐 **ブラウザー連携** — Chrome、Edge、Firefox などのダウンロードを Gopeed に送信できます。
+- 🌐 **ブラウザー連携** — Chrome、Edge、Firefox などのダウンロードを Tidespeed に送信できます。
 - 🧩 **JavaScript 拡張** — 動画サイト、AI モデルハブ、クラウドストレージなどのダウンロード元を追加できます。
-- 🎬 **FFmpeg 内蔵** — JavaScript 拡張は、Gopeed に同梱された WebAssembly ランタイムで、別々の映像トラックと音声トラックを再エンコードせずに結合できます。
-- 🤖 **AI 連携** — MCP インターフェースを通じて対応する AI Agent と連携し、自然言語でダウンロードタスクを作成・確認・管理できます。
+- 🎬 **FFmpeg 内蔵** — JavaScript 拡張は、Tidespeed に同梱された WebAssembly ランタイムで、別々の映像トラックと音声トラックを再エンコードせずに結合できます。
+- 🤖 **AI 連携** — MCP インターフェース（サーバー名: `tidespeed`）を通じて対応する AI Agent と連携し、自然言語でダウンロードタスクを作成・確認・管理できます。
 - 🔌 **オープンなインターフェース** — REST API、CLI、認証付き Web UI、Webhook、完了後スクリプトに対応。
 - 🛠️ **便利な内蔵機能** — カスタム Header/User-Agent、Proxy、GitHub ミラー、通知、自動展開。
 
 ## 🤖 AI 連携
 
-Gopeed を AI Agent と連携すると、自然言語でダウンロードを管理できます。たとえば、AI Agent に次のように依頼できます：
+Tidespeed を AI Agent と連携すると、自然言語でダウンロードを管理できます。MCP サーバー名は `tidespeed` で、API トークンが必要な場合は環境変数 `TIDESPEED_API_TOKEN` で渡します。たとえば、AI Agent に次のように依頼できます：
 
-> 最新の Gopeed Windows クライアントをダウンロードして
+> 最新の Tidespeed Windows クライアントをダウンロードして
 
 | Tool | 説明 |
 | --- | --- |
@@ -80,44 +48,33 @@ Gopeed を AI Agent と連携すると、自然言語でダウンロードを管
 | `continue_task` | 一時停止または失敗したタスクを再開します。 |
 | `delete_task` | タスクを削除し、必要に応じてダウンロード済みファイルも削除します。 |
 | `list_extensions`, `get_extension` | インストール済みの拡張機能のバージョン、有効状態、設定項目を確認します。 |
-| `install_extension` | Git リポジトリの URL（`#サブディレクトリ` を指定可能）または Gopeed ホスト上の開発フォルダの絶対パスからインストールします。 |
+| `install_extension` | Git リポジトリの URL（`#サブディレクトリ` を指定可能）または Tidespeed ホスト上の開発フォルダの絶対パスからインストールします。 |
 | `set_extension_enabled`, `update_extension_settings` | 拡張機能を有効化・無効化したり、個別の設定を変更したりします。 |
 | `check_extension_update`, `update_extension` | マニフェストに記載されたリポジトリで更新を確認し、適用します。 |
 | `uninstall_extension` | 拡張機能と保存データを削除します。開発フォルダのソースは保持されます。 |
 
-開発時は必要に応じて拡張機能をビルドし、Gopeed ホスト上のプロジェクトの絶対パスを `install_extension` に渡します。例は `{"path":"/work/gopeed-extension-album"}` です。Git リポジトリからインストールする場合は `{"url":"https://github.com/owner/repository#extensions/album"}` を渡します。
+開発時は必要に応じて拡張機能をビルドし、Tidespeed ホスト上のプロジェクトの絶対パスを `install_extension` に渡します。例は `{"path":"/work/tidespeed-extension-album"}` です。Git リポジトリからインストールする場合は `{"url":"https://github.com/owner/repository#extensions/album"}` を渡します。
 
 インストール後、返された識別子で `get_extension` を呼び出します。リンクを解析する拡張機能は、サンプル URL で `resolve_task` を実行し、期待したファイルが返ることを確認できます。
 
 ## ⬇️ インストール
 
-- [公式サイトからダウンロード](https://gopeed.com)
-- [GitHub Releases](https://github.com/GopeedLab/gopeed/releases/latest)
+- [GitHub Releases](https://github.com/seasea1010/gopeed/releases)
 
 ### 🛠️ コマンドラインツール
 
-GitHub Releases から対象環境の `gopeed-cli-v<version>-<platform>-<arch>.zip` をダウンロードし、展開したフォルダーの `gopeed`（Windows では `gopeed.exe`）を実行します。Intel Mac は `macos-amd64`、Apple Silicon は `macos-arm64` を選びます。
+GitHub Releases から対象環境の `tidespeed-cli-v<version>-<platform>-<arch>.zip` をダウンロードし、展開したフォルダーの `tidespeed`（Windows では `tidespeed.exe`）を実行します。Intel Mac は `macos-amd64`、Apple Silicon は `macos-arm64` を選びます。
 
 ```sh
-gopeed -D ./downloads https://example.com/demo.zip
-gopeed resolve --extension ./my-extension https://example.com/page
-gopeed --extension ./my-extension -D ./downloads --format json https://example.com/page
-gopeed ext eval -e 'gopeed.host.env.version'
+tidespeed -D ./downloads https://example.com/demo.zip
+tidespeed resolve --extension ./my-extension https://example.com/page
+tidespeed --extension ./my-extension -D ./downloads --format json https://example.com/page
+tidespeed ext eval -e 'gopeed.host.env.version'
 ```
 
 ダウンロード中は進捗が表示されます。`resolve` で対象ファイルを確認できます。`--extension` には `manifest.json` を含むディレクトリを指定します。`--format json` を付けると、解析結果や保存したファイルのパスとサイズを取得できます。
 
-解析とダウンロードにプロキシを使うには `--proxy http://127.0.0.1:7890` を指定します。拡張機能から WebView を使うには `--webview-provider rpc` で外部サービスに接続します。すべてのオプションは `gopeed --help` で確認できます。
-
-## 📱 WeChat 公式アカウント
-
-公式アカウントをフォローして、最新のアップデートやニュースを入手してください。
-
-<img src="_docs/img/weixin.png" width="200" />
-
-## 💝 寄付
-
-もしこのプロジェクトがお気に召しましたら、このプロジェクトの発展を支援するために[寄付](https://gopeed.com/docs/donate)をご検討ください！
+解析とダウンロードにプロキシを使うには `--proxy http://127.0.0.1:7890` を指定します。拡張機能から WebView を使うには `--webview-provider rpc` で外部サービスに接続します。すべてのオプションは `tidespeed --help` で確認できます。
 
 ## 👨‍💻 開発
 
@@ -131,7 +88,7 @@ Flutter アプリは `ui/flutter` にあります。Windows、macOS、Linux で�
 ### 📋 クローン
 
 ```bash
-git clone git@github.com:GopeedLab/gopeed.git
+git clone git@github.com:seasea1010/gopeed.git
 ```
 
 ### 🤝 コントリビュート
@@ -213,6 +170,8 @@ CGO_ENABLED=0 go build -tags nosqlite,web -ldflags="-s -w" -o bin/ github.com/Go
 
 ## ❤️ 感謝
 
+Tidespeed は GopeedLab の [Gopeed](https://github.com/GopeedLab/gopeed) をもとにしています。以下は原作 Gopeed プロジェクトへのクレジットです。
+
 ### コントリビューター
 
 <a href="https://github.com/GopeedLab/gopeed/graphs/contributors">
@@ -220,6 +179,8 @@ CGO_ENABLED=0 go build -tags nosqlite,web -ldflags="-s -w" -o bin/ github.com/Go
 </a>
 
 ### JetBrains
+
+JetBrains は原作 Gopeed プロジェクトに無償ライセンスを提供していました。
 
 [![goland](_docs/img/goland.svg)](https://www.jetbrains.com/?from=gopeed)
 

@@ -13,7 +13,7 @@ func TestSharedDirectoryOwnersAndLateCreation(t *testing.T) {
 	a, b := &Scope{}, &Scope{}
 	own := func(scope *Scope) string {
 		t.Helper()
-		dir, err := os.MkdirTemp(root, "gopeed-media-")
+		dir, err := os.MkdirTemp(root, "tidespeed-media-")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -32,7 +32,7 @@ func TestSharedDirectoryOwnersAndLateCreation(t *testing.T) {
 	if _, err := os.Stat(second); err != nil {
 		t.Fatal("removed other owner's path", err)
 	}
-	late, err := os.MkdirTemp(root, "gopeed-media-")
+	late, err := os.MkdirTemp(root, "tidespeed-media-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestConcurrentCreationAndShutdown(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			dir, err := os.MkdirTemp(root, "gopeed-media-")
+			dir, err := os.MkdirTemp(root, "tidespeed-media-")
 			if err != nil {
 				t.Error(err)
 				return

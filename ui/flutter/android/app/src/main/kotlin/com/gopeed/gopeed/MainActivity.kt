@@ -1,4 +1,4 @@
-package com.gopeed.gopeed
+package com.seasea1010.tidespeed
 
 import com.gopeed.libgopeed.Libgopeed
 import com.gopeed.libgopeed.InvokeResultListener

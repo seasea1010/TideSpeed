@@ -130,7 +130,7 @@ func (n *MemStorage) Clear() error {
 }
 
 const (
-	dbFile = "gopeed.db"
+	dbFile = "tidespeed.db"
 )
 
 type BoltStorage struct {

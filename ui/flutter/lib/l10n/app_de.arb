@@ -377,7 +377,7 @@
   "applicationStorage": "App-Speicher",
   "applicationStorageDescription": "Zuverlässiger App-Speicher; Dateien werden bei der Deinstallation der App gelöscht",
   "publicDownloadsDescription": "Behält Dateien nach der Deinstallation; die Verfügbarkeit hängt vom Android-Gerät ab",
-  "downloadsDirectoryUnavailable": "Tidespeed kann auf diesem Gerät nicht in Download/Gopeed schreiben",
+  "downloadsDirectoryUnavailable": "Tidespeed kann auf diesem Gerät nicht in Download/Tidespeed schreiben",
   "enterValue": "Wert eingeben",
   "trackers": "Tracker",
   "oneTrackerPerLine": "Eine Tracker-URL pro Zeile",

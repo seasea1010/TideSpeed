@@ -15,7 +15,7 @@ func install(killSignalChan chan<- any, updateChannel, packagePath, destDir stri
 
 // installByDmg handles macOS dmg package installation
 func installByDmg(killSignalChan chan<- any, packagePath, destDir string) error {
-	// /Applications/Gopeed.app/Contents/MacOS -> /Applications/Gopeed.app
+	// /Applications/Tidespeed.app/Contents/MacOS -> /Applications/Tidespeed.app
 	appPath := getParentDir(getParentDir(destDir))
 	if !strings.EqualFold(filepath.Ext(appPath), ".app") {
 		return fmt.Errorf("expected an app bundle above executable directory: %s", destDir)
@@ -29,8 +29,8 @@ func installByDmg(killSignalChan chan<- any, packagePath, destDir string) error 
 	for _, line := range strings.Split(string(output), "\n") {
 		if strings.Contains(line, "/Volumes/") {
 			// Find the /Volumes/ path in the line
-			// hdiutil output format: /dev/disk4s1  Apple_HFS  /Volumes/Gopeed
-			// or with sequence number: /dev/disk4s1  Apple_HFS  /Volumes/Gopeed 1
+			// hdiutil output format: /dev/disk4s1  Apple_HFS  /Volumes/Tidespeed
+			// or with sequence number: /dev/disk4s1  Apple_HFS  /Volumes/Tidespeed 1
 			idx := strings.Index(line, "/Volumes/")
 			if idx != -1 {
 				// Extract everything from /Volumes/ onwards and trim whitespace

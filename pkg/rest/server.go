@@ -34,7 +34,7 @@ var (
 )
 
 const (
-	webAuthCookieName = "gopeed-session"
+	webAuthCookieName = "tidespeed-session"
 	webAuthSessionTTL = 7 * 24 * time.Hour
 )
 

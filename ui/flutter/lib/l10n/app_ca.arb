@@ -377,7 +377,7 @@
   "applicationStorage": "Emmagatzematge de l'aplicació",
   "applicationStorageDescription": "Emmagatzematge fiable de l'aplicació; els fitxers s'eliminen en desinstal·lar-la",
   "publicDownloadsDescription": "Conserva els fitxers després de desinstal·lar; la disponibilitat depèn del dispositiu Android",
-  "downloadsDirectoryUnavailable": "Tidespeed no pot escriure a Download/Gopeed en aquest dispositiu",
+  "downloadsDirectoryUnavailable": "Tidespeed no pot escriure a Download/Tidespeed en aquest dispositiu",
   "enterValue": "Introduïu el valor",
   "trackers": "Seguidors",
   "oneTrackerPerLine": "Un URL del seguidor per línia",

@@ -10,6 +10,7 @@ void main() {
   test('starts hidden for the browser host silent wake URI', () {
     expect(AppStartupOptions.fromArgs(const ['gopeed:?hidden=true']).hidden, isTrue);
     expect(AppStartupOptions.fromArgs(const ['gopeed:///?hidden=true']).hidden, isTrue);
+    expect(AppStartupOptions.fromArgs(const ['tidespeed:///?hidden=true']).hidden, isTrue);
   });
 
   test('does not hide task and extension deep links', () {
@@ -53,6 +54,7 @@ void main() {
   test('recognizes only the root hidden wake URI', () {
     expect(isSilentGopeedWakeUri(Uri.parse('gopeed:?hidden=true')), isTrue);
     expect(isSilentGopeedWakeUri(Uri.parse('gopeed:///?hidden=true')), isTrue);
+    expect(isSilentGopeedWakeUri(Uri.parse('tidespeed:///?hidden=true')), isTrue);
     expect(isSilentGopeedWakeUri(Uri.parse('gopeed:///create?hidden=true')), isFalse);
     expect(isSilentGopeedWakeUri(Uri.parse('https://example.com/?hidden=true')), isFalse);
   });

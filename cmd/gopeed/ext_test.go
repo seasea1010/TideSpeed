@@ -42,7 +42,7 @@ func invoke(t *testing.T, wantCode int, args ...string) (string, string) {
 	cmd.Stdout, cmd.Stderr = &out, &diag
 	err = cmd.Run()
 	if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != wantCode {
-		t.Fatalf("gopeed %v: %v stdout=%q stderr=%q", args, err, out.String(), diag.String())
+		t.Fatalf("tidespeed %v: %v stdout=%q stderr=%q", args, err, out.String(), diag.String())
 	}
 	return out.String(), diag.String()
 }

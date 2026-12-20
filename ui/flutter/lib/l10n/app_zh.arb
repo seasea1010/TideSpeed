@@ -378,7 +378,7 @@
   "applicationStorage": "应用存储",
   "applicationStorageDescription": "稳定可用；卸载应用时其中的文件会被删除",
   "publicDownloadsDescription": "卸载后仍保留文件；是否可用取决于 Android 设备",
-  "downloadsDirectoryUnavailable": "当前设备不允许 Tidespeed 写入 Download/Gopeed",
+  "downloadsDirectoryUnavailable": "当前设备不允许 Tidespeed 写入 Download/Tidespeed",
   "enterValue": "请输入内容",
   "trackers": "Tracker",
   "oneTrackerPerLine": "每行一个 Tracker URL",

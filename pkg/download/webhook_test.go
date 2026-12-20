@@ -488,8 +488,8 @@ func TestWebhook_SendWebhookToUrl_Success(t *testing.T) {
 		if r.Header.Get("Content-Type") != "application/json" {
 			t.Errorf("Expected Content-Type application/json, got %s", r.Header.Get("Content-Type"))
 		}
-		if r.Header.Get("User-Agent") != "Gopeed-Webhook/1.0" {
-			t.Errorf("Expected User-Agent Gopeed-Webhook/1.0, got %s", r.Header.Get("User-Agent"))
+		if r.Header.Get("User-Agent") != "Tidespeed-Webhook/1.0" {
+			t.Errorf("Expected User-Agent Tidespeed-Webhook/1.0, got %s", r.Header.Get("User-Agent"))
 		}
 
 		var data WebhookData

@@ -78,8 +78,8 @@ func (f *Fetcher) initClient() (err error) {
 
 	cfg = torrent.NewDefaultClientConfig()
 	cfg.Seed = true
-	cfg.Bep20 = fmt.Sprintf("-GP%s-", parseBep20())
-	cfg.ExtendedHandshakeClientVersion = fmt.Sprintf("Gopeed %s", base.Version)
+	cfg.Bep20 = fmt.Sprintf("-TS%s-", parseBep20())
+	cfg.ExtendedHandshakeClientVersion = fmt.Sprintf("Tidespeed %s", base.Version)
 	cfg.ListenPort = f.config.ListenPort
 	cfg.NoDHT = f.config.DisableDHT
 	cfg.DisablePEX = f.config.DisablePEX
@@ -310,7 +310,7 @@ func (f *Fetcher) Stats() *fetcher.Stats {
 	}
 }
 
-// buildBTPieceMap converts anacrolix's ordered completion runs to Gopeed's
+// buildBTPieceMap converts anacrolix's ordered completion runs to Tidespeed's
 // one-bit map. ready is false until storage knows the completion state of every
 // piece; this prevents initial hash checking from briefly replacing a restored
 // map with an all-empty value.

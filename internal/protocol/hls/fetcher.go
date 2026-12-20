@@ -65,7 +65,7 @@ type Stats struct {
 }
 
 // tempDirPrefix separates HLS staging folders from regular task files.
-const tempDirPrefix = ".gopeed-hls-"
+const tempDirPrefix = ".tidespeed-hls-"
 
 // maxSegmentSize caps a single segment (ciphertext length when encrypted).
 // Segments are streamed to disk, so this is not a memory guard: it bounds

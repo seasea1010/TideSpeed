@@ -465,10 +465,10 @@ final class GopeedLiveActivityManager: NSObject {
         guard code == 0 else {
             let message =
                 root["msg"] as? String
-                ?? "Unknown Gopeed API error"
+                ?? "Unknown Tidespeed API error"
 
             print(
-                "LiveActivity: Gopeed status error:",
+                "LiveActivity: Tidespeed status error:",
                 message
             )
 

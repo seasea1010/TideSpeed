@@ -29,10 +29,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>gopeed</string>
+			<string>tidespeed</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>gopeed</string>
+				<string>tidespeed</string>
 			</array>
 		</dict>
 		<dict>

@@ -377,7 +377,7 @@
   "applicationStorage": "Alkalmazástárhely",
   "applicationStorageDescription": "Megbízható alkalmazástárhely; az alkalmazás eltávolításakor a fájlok is törlődnek",
   "publicDownloadsDescription": "Eltávolítás után is megőrzi a fájlokat; az elérhetőség az Android-eszköztől függ",
-  "downloadsDirectoryUnavailable": "A Tidespeed nem tud írni a Download/Gopeed mappába ezen az eszközön",
+  "downloadsDirectoryUnavailable": "A Tidespeed nem tud írni a Download/Tidespeed mappába ezen az eszközön",
   "enterValue": "Adja meg az értéket",
   "trackers": "nyomkövetők",
   "oneTrackerPerLine": "Soronként egy nyomkövető URL",

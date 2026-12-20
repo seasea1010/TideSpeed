@@ -16,7 +16,7 @@ import (
 	enginewebview "github.com/GopeedLab/gopeed/pkg/download/engine/webview"
 )
 
-const TestUserAgent = "GopeedWebViewIntegration/1.0"
+const TestUserAgent = "TidespeedWebViewIntegration/1.0"
 
 // Providers may need to initialize an external host or a native browser runtime
 // before the first page can be created.
@@ -45,7 +45,7 @@ func RunProviderContract(t *testing.T, provider enginewebview.Provider, opts Con
 
 	page, _, testURL := openTestPage(t, provider, enginewebview.OpenOptions{
 		Headless:  true,
-		Title:     "Gopeed WebView Integration",
+		Title:     "Tidespeed WebView Integration",
 		Width:     640,
 		Height:    480,
 		UserAgent: TestUserAgent,
@@ -74,7 +74,7 @@ func RunProviderContract(t *testing.T, provider enginewebview.Provider, opts Con
 		t.Fatalf("expected active element to be #name, got %v", activeElement)
 	}
 
-	if err := page.Type("#name", "Gopeed", map[string]any{"delay": 5}); err != nil {
+	if err := page.Type("#name", "Tidespeed", map[string]any{"delay": 5}); err != nil {
 		t.Fatalf("type failed: %v", err)
 	}
 	typeState, err := page.Execute(`() => ({
@@ -89,10 +89,10 @@ func RunProviderContract(t *testing.T, provider enginewebview.Provider, opts Con
 	if !ok {
 		t.Fatalf("unexpected type state payload: %T", typeState)
 	}
-	if stateMap["value"] != "Gopeed" || stateMap["mirror"] != "Gopeed" {
+	if stateMap["value"] != "Tidespeed" || stateMap["mirror"] != "Tidespeed" {
 		t.Fatalf("unexpected type state: %#v", stateMap)
 	}
-	if stateMap["inputCount"] != float64(len("Gopeed")) {
+	if stateMap["inputCount"] != float64(len("Tidespeed")) {
 		t.Fatalf("unexpected input event count: %#v", stateMap["inputCount"])
 	}
 

@@ -33,10 +33,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>gopeed</string>
+			<string>tidespeed</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>gopeed</string>
+				<string>tidespeed</string>
 			</array>
 		</dict>
 		<dict>
@@ -107,11 +107,11 @@
 		<true/>
 	</dict>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>下载任务运行时，Tidespeed 使用定位权限帮助应用在后台保持活动。</string>
+	<string>ダウンロード中、Tidespeedがバックグラウンドで動作し続けるために位置情報を使用します。</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>下载任务运行时，Tidespeed 使用定位权限帮助应用在后台保持活动。</string>
+	<string>ダウンロード中、Tidespeedがバックグラウンドで動作し続けるために位置情報を使用します。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>允许从照片图库分享文件到 Tidespeed。</string>
+	<string>写真ライブラリからTidespeedへファイルを共有できるようにします。</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

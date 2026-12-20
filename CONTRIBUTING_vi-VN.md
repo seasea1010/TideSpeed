@@ -1,13 +1,15 @@
-# Hướng dẫn đóng góp cho Gopeed
+# Hướng dẫn đóng góp cho Tidespeed
 
-Trước tiên, cảm ơn bạn đã quan tâm đến việc đóng góp cho Gopeed. Hướng dẫn này sẽ giúp bạn tham gia
-phát triển Gopeed một cách tốt hơn.
+Trước tiên, cảm ơn bạn đã quan tâm đến việc đóng góp cho Tidespeed, một bản fork của Gopeed. Hướng
+dẫn này sẽ giúp bạn tham gia phát triển Tidespeed một cách tốt hơn. Kho lưu trữ là
+[seasea1010/gopeed](https://github.com/seasea1010/gopeed).
 
 ## Mô tả nhánh
 
 Dự án này chỉ có một nhánh chính duy nhất, đó là nhánh `main`. Nếu bạn muốn tham gia vào
-phát triển Gopeed, hãy fork dự án này trước, sau đó phát triển trong dự án fork của bạn. Sau khi
-hoàn thành phát triển, gửi một PR đến dự án này và merge vào nhánh `main`.
+phát triển Tidespeed, hãy fork kho lưu trữ này (seasea1010/gopeed) trước, sau đó phát triển trong
+bản fork của bạn. Sau khi hoàn thành phát triển, gửi một PR đến seasea1010/gopeed để merge vào
+nhánh `main`.
 
 ## Phát triển cục bộ
 

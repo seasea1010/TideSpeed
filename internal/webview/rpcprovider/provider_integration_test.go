@@ -34,7 +34,7 @@ func defaultWebViewRPCAddress() string {
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(homeDir, "Library", "Application Support", "com.gopeed.gopeed", "gopeed_webview.sock")
+	return filepath.Join(homeDir, "Library", "Application Support", "com.seasea1010.tidespeed", "tidespeed_webview.sock")
 }
 
 func TestProviderProfiles(t *testing.T) {

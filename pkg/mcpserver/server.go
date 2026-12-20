@@ -1,4 +1,4 @@
-// Package mcpserver exposes Gopeed's task and extension operations over the Model Context
+// Package mcpserver exposes Tidespeed's task and extension operations over the Model Context
 // Protocol.
 package mcpserver
 
@@ -19,7 +19,7 @@ import (
 
 const developmentVersion = "dev"
 
-const serverInstructions = "Gopeed is a download manager for HTTP, HTTPS, BitTorrent, magnet, and ED2K resources. " +
+const serverInstructions = "Tidespeed is a download manager for HTTP, HTTPS, BitTorrent, magnet, and ED2K resources. " +
 	"When the user provides a supported URL or URI, always call resolve_task before creating tasks; it runs matching enabled extensions. " +
 	"Inspect the result: if it has an id, create_task with rid; for multi-file BitTorrent resources, use opts.selectFiles with indexes from res.files. " +
 	"If the result has independent res.files instead of an id, let the user select files and call create_task once per selected file with the exact file.req and opts.name set to file.name. " +
@@ -52,7 +52,7 @@ func NewServer(downloader *download.Downloader) *mcp.Server {
 	if version == "" {
 		version = developmentVersion
 	}
-	server := mcp.NewServer(&mcp.Implementation{Name: "gopeed", Version: version}, &mcp.ServerOptions{
+	server := mcp.NewServer(&mcp.Implementation{Name: "tidespeed", Version: version}, &mcp.ServerOptions{
 		Instructions: serverInstructions,
 	})
 	registerTools(server, downloader)
@@ -288,11 +288,11 @@ type createTaskOutput struct {
 }
 
 type taskIDInput struct {
-	ID string `json:"id" jsonschema:"Gopeed task ID"`
+	ID string `json:"id" jsonschema:"Tidespeed task ID"`
 }
 
 type deleteTaskInput struct {
-	ID    string `json:"id" jsonschema:"Gopeed task ID"`
+	ID    string `json:"id" jsonschema:"Tidespeed task ID"`
 	Force bool   `json:"force,omitempty" jsonschema:"Also delete downloaded files from disk"`
 }
 
@@ -363,7 +363,7 @@ func registerTools(server *mcp.Server, downloader *download.Downloader) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:         "resolve_task",
 		Title:        "Resolve task",
-		Description:  "Always resolve a supported URL or URI before creating tasks. This runs matching enabled Gopeed extensions and returns res plus either a resource id or independent res.files. If id is present, use it as create_task.rid. If res.files is present without id, let the user select files and create each selected file using its exact file.req (including labels) and opts.name=file.name. Do not rebuild extension file.req from its URL. For BitTorrent multi-file resources, use the returned id with opts.selectFiles.",
+		Description:  "Always resolve a supported URL or URI before creating tasks. This runs matching enabled Tidespeed extensions and returns res plus either a resource id or independent res.files. If id is present, use it as create_task.rid. If res.files is present without id, let the user select files and create each selected file using its exact file.req (including labels) and opts.name=file.name. Do not rebuild extension file.req from its URL. For BitTorrent multi-file resources, use the returned id with opts.selectFiles.",
 		InputSchema:  downloadInputSchema[resolveTaskInput](),
 		OutputSchema: toolOutputSchema[resolveTaskOutput](),
 		Annotations:  &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &openWorld},
@@ -418,7 +418,7 @@ func registerTools(server *mcp.Server, downloader *download.Downloader) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "list_tasks",
 		Title:       "List tasks",
-		Description: "List Gopeed tasks, optionally filtered by ID or task status.",
+		Description: "List Tidespeed tasks, optionally filtered by ID or task status.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &closedWorld},
 	}, func(_ context.Context, _ *mcp.CallToolRequest, input *listTasksInput) (*mcp.CallToolResult, *listTasksOutput, error) {
 		statuses, err := parseStatuses(input.Statuses)
@@ -448,7 +448,7 @@ func registerTools(server *mcp.Server, downloader *download.Downloader) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:         "get_task",
 		Title:        "Get task",
-		Description:  "Get one Gopeed task including its request, resource, options, and current progress.",
+		Description:  "Get one Tidespeed task including its request, resource, options, and current progress.",
 		OutputSchema: toolOutputSchema[getTaskOutput](),
 		Annotations:  &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &closedWorld},
 	}, func(_ context.Context, _ *mcp.CallToolRequest, input *taskIDInput) (*mcp.CallToolResult, *getTaskOutput, error) {
@@ -472,7 +472,7 @@ func registerTools(server *mcp.Server, downloader *download.Downloader) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "get_task_status",
 		Title:       "Get task status",
-		Description: "Get the lightweight runtime status and per-file progress for one Gopeed task.",
+		Description: "Get the lightweight runtime status and per-file progress for one Tidespeed task.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &closedWorld},
 	}, func(_ context.Context, _ *mcp.CallToolRequest, input *taskIDInput) (*mcp.CallToolResult, *getTaskStatusOutput, error) {
 		if err := validateTaskID(input.ID); err != nil {
@@ -488,7 +488,7 @@ func registerTools(server *mcp.Server, downloader *download.Downloader) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:         "get_task_stats",
 		Title:        "Get task statistics",
-		Description:  "Get protocol-specific statistics for one Gopeed task, such as HTTP connections or BitTorrent peers and seeding data.",
+		Description:  "Get protocol-specific statistics for one Tidespeed task, such as HTTP connections or BitTorrent peers and seeding data.",
 		OutputSchema: toolOutputSchema[getTaskStatsOutput](),
 		Annotations:  &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &closedWorld},
 	}, func(_ context.Context, _ *mcp.CallToolRequest, input *taskIDInput) (*mcp.CallToolResult, *getTaskStatsOutput, error) {
@@ -529,13 +529,13 @@ func registerTools(server *mcp.Server, downloader *download.Downloader) {
 		}, nil
 	})
 
-	registerTaskAction(server, downloader, "pause_task", "Pause task", "Pause one Gopeed task.", &nondestructive, &closedWorld, downloader.Pause)
-	registerTaskAction(server, downloader, "continue_task", "Continue task", "Continue a paused or failed Gopeed task.", &nondestructive, &openWorld, downloader.Continue)
+	registerTaskAction(server, downloader, "pause_task", "Pause task", "Pause one Tidespeed task.", &nondestructive, &closedWorld, downloader.Pause)
+	registerTaskAction(server, downloader, "continue_task", "Continue task", "Continue a paused or failed Tidespeed task.", &nondestructive, &openWorld, downloader.Continue)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "delete_task",
 		Title:       "Delete task",
-		Description: "Delete one Gopeed task. Downloaded files are preserved unless force is true.",
+		Description: "Delete one Tidespeed task. Downloaded files are preserved unless force is true.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive, IdempotentHint: true, OpenWorldHint: &closedWorld},
 	}, func(_ context.Context, _ *mcp.CallToolRequest, input *deleteTaskInput) (*mcp.CallToolResult, *taskActionOutput, error) {
 		if _, err := requireTask(downloader, input.ID); err != nil {

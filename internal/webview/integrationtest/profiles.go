@@ -106,7 +106,7 @@ func newContractProfile(t *testing.T, provider webview.Provider, remover webview
 	path := filepath.Join(t.TempDir(), "profile")
 	hash := sha256.Sum256([]byte(path))
 	id := fmt.Sprintf("%x-%x-%x-%x-%x", hash[:4], hash[4:6], hash[6:8], hash[8:10], hash[10:16])
-	p := &contractProfile{provider: provider, remover: remover, options: webview.OpenOptions{ProfileID: id, DataPath: path, ProxyURL: proxyURL, Headless: true, Title: "Gopeed profile contract"}}
+	p := &contractProfile{provider: provider, remover: remover, options: webview.OpenOptions{ProfileID: id, DataPath: path, ProxyURL: proxyURL, Headless: true, Title: "Tidespeed profile contract"}}
 	t.Cleanup(func() { p.close(t); p.remove(t) })
 	return p
 }

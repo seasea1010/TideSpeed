@@ -1,46 +1,16 @@
-# [![](_docs/img/banner.svg)](https://gopeed.com)
+> **Tidespeed** (tên mã: seaspeed) là bản fork của [Gopeed](https://github.com/GopeedLab/gopeed) của GopeedLab, với giao diện tiếng Nhật được sửa toàn diện, chủ đề giao diện được làm mới và các giá trị mặc định khi tải xuống được tăng cường. Ghi công cho Gopeed gốc và giấy phép GPL-3.0 vẫn được giữ nguyên bên dưới. Tên và biểu tượng Tidespeed không thuộc phạm vi GPL-3.0; vui lòng không sử dụng cho sản phẩm hoặc bản phân phối khác khi chưa được phép. Khi phân phối lại, phải giữ thông báo ghi nguồn trong [NOTICE.md](NOTICE.md).
 
-[![Trạng thái kiểm tra](https://github.com/GopeedLab/gopeed/workflows/test/badge.svg)](https://github.com/GopeedLab/gopeed/actions?query=workflow%3Atest)
-[![Codecov](https://codecov.io/gh/GopeedLab/gopeed/branch/main/graph/badge.svg)](https://codecov.io/gh/GopeedLab/gopeed)
-[![Phiên bản](https://img.shields.io/github/release/GopeedLab/gopeed.svg)](https://github.com/GopeedLab/gopeed/releases)
-[![Tải về](https://img.shields.io/github/downloads/GopeedLab/gopeed/total.svg)](https://github.com/GopeedLab/gopeed/releases)
-[![Ủng hộ](https://img.shields.io/badge/%24-ủng%20hộ-ff69b4.svg)](https://gopeed.com/docs/donate)
-[![WeChat](https://img.shields.io/badge/WeChat%20Official%20Account-07C160?logo=wechat&logoColor=white)](https://raw.githubusercontent.com/GopeedLab/gopeed/main/_docs/img/weixin.png)
-[![Discord](https://img.shields.io/discord/1037992631881449472?label=Discord&logo=discord&style=social)](https://discord.gg/ZUJqJrwCGB)
+# [![](_docs/img/banner.svg)](https://github.com/seasea1010/gopeed)
 
-<a href="https://trendshift.io/repositories/7953" target="_blank"><img src="https://trendshift.io/api/badge/repositories/7953" alt="GopeedLab%2Fgopeed | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
+[![Trạng thái kiểm tra](https://github.com/seasea1010/gopeed/workflows/test/badge.svg)](https://github.com/seasea1010/gopeed/actions?query=workflow%3Atest)
+[![Phiên bản](https://img.shields.io/github/release/seasea1010/gopeed.svg)](https://github.com/seasea1010/gopeed/releases)
+[![Tải về](https://img.shields.io/github/downloads/seasea1010/gopeed/total.svg)](https://github.com/seasea1010/gopeed/releases)
 
-[Trang&nbsp;web&nbsp;chính&nbsp;thức](https://gopeed.com)&nbsp;· [Cửa&nbsp;hàng&nbsp;tiện&nbsp;ích](https://gopeed.com/store)&nbsp;· [Tải&nbsp;xuống](https://gopeed.com/#downloads)&nbsp;|&ensp;[English](/README.md)&nbsp;· [中文](/README_zh-CN.md)&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· **Tiếng&nbsp;Việt**
-
-## Nhà tài trợ
-
-<table>
-  <thead>
-    <tr>
-      <th scope="col">Logo</th>
-      <th scope="col">Giới thiệu</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center" valign="middle" width="200">
-        <a href="https://www.swiftproxy.net/?ref=gopeed"><img src="_docs/img/sponsors/swiftproxy.png" width="180" alt="Swiftproxy"></a>
-      </td>
-      <td valign="middle">
-        Swiftproxy cung cấp hơn 90 triệu IP dân cư sạch tại hơn 220 địa điểm, với proxy xoay vòng và proxy tĩnh để tải xuống giữa các khu vực và truy cập nội dung bị giới hạn theo địa lý. Dịch vụ hỗ trợ chọn vị trí linh hoạt, phiên cố định và giao thức HTTP(S)/SOCKS5. Dung lượng không hết hạn, có dùng thử miễn phí và giảm 10% với mã PROXY90.<br>
-        <a href="https://www.swiftproxy.net/?ref=gopeed">Khám phá Swiftproxy →</a>
-      </td>
-    </tr>
-  </tbody>
-</table>
-
-[Become a sponsor](SPONSORSHIP.md)
+[Tải&nbsp;xuống](https://github.com/seasea1010/gopeed/releases)&nbsp;|&ensp;[English](/README.md)&nbsp;· [中文](/README_zh-CN.md)&nbsp;· [日本語](/README_ja-JP.md)&nbsp;· [正體中文](/README_zh-TW.md)&nbsp;· **Tiếng&nbsp;Việt**
 
 ## 🚀 Giới thiệu
 
-**Gopeed là trình quản lý tải xuống hiện đại, tốc độ cao dành cho máy tính, thiết bị di động và web.** Gopeed miễn phí, mã nguồn mở và hỗ trợ **HTTP, FTP, HLS, tệp BitTorrent, liên kết magnet và ed2k**.
-
-![Ảnh chụp màn hình ứng dụng](_docs/img/ui-concept-en.webp)
+**Tidespeed là trình quản lý tải xuống hiện đại, tốc độ cao dành cho máy tính, thiết bị di động và web.** Tidespeed miễn phí, mã nguồn mở và hỗ trợ **HTTP, FTP, HLS, tệp BitTorrent, liên kết magnet và ed2k**.
 
 ## ✨ Tính năng chính
 
@@ -53,18 +23,18 @@
 - 🎨 **Giao diện tùy biến** — hỗ trợ chế độ theo hệ thống, sáng, tối và 8 màu nhấn.
 - 📐 **Bố cục thích ứng** — danh sách tác vụ, điều hướng, cài đặt và màn hình chi tiết tự điều chỉnh cho điện thoại, máy tính bảng và cửa sổ desktop có thể thay đổi kích thước.
 - 🗣️ **Hơn 20 ngôn ngữ giao diện** — gồm tiếng Việt, tiếng Anh, tiếng Trung giản thể và phồn thể, tiếng Nhật, tiếng Hàn cùng nhiều ngôn ngữ khác.
-- 🌐 **Tích hợp trình duyệt** — gửi tải xuống từ Chrome, Edge, Firefox và các trình duyệt tương thích sang Gopeed.
+- 🌐 **Tích hợp trình duyệt** — gửi tải xuống từ Chrome, Edge, Firefox và các trình duyệt tương thích sang Tidespeed.
 - 🧩 **Tiện ích JavaScript** — thêm nguồn tải từ nền tảng video, kho mô hình AI, lưu trữ đám mây và nhiều dịch vụ khác.
-- 🎬 **FFmpeg tích hợp** — tiện ích JavaScript có thể dùng môi trường WebAssembly đi kèm Gopeed để ghép luồng hình ảnh và âm thanh riêng biệt mà không cần mã hóa lại.
-- 🤖 **Tích hợp AI** — cung cấp giao diện MCP để kết nối với các AI Agent tương thích và tạo, kiểm tra hoặc quản lý tác vụ tải xuống bằng ngôn ngữ tự nhiên.
+- 🎬 **FFmpeg tích hợp** — tiện ích JavaScript có thể dùng môi trường WebAssembly đi kèm Tidespeed để ghép luồng hình ảnh và âm thanh riêng biệt mà không cần mã hóa lại.
+- 🤖 **Tích hợp AI** — cung cấp giao diện MCP (tên máy chủ: `tidespeed`) để kết nối với các AI Agent tương thích và tạo, kiểm tra hoặc quản lý tác vụ tải xuống bằng ngôn ngữ tự nhiên.
 - 🔌 **Giao diện mở** — REST API, CLI, Web UI có xác thực, webhook và script sau khi tải.
 - 🛠️ **Công cụ tích hợp** — Header/User-Agent tùy chỉnh, proxy, mirror GitHub, thông báo và tự động giải nén.
 
 ## 🤖 Tích hợp AI
 
-Sau khi kết nối Gopeed với AI Agent, bạn có thể quản lý tải xuống bằng ngôn ngữ tự nhiên. Ví dụ, hãy nói với AI Agent:
+Sau khi kết nối Tidespeed với AI Agent, bạn có thể quản lý tải xuống bằng ngôn ngữ tự nhiên. Tên máy chủ MCP là `tidespeed`; khi cần mã thông báo API, hãy truyền qua biến môi trường `TIDESPEED_API_TOKEN`. Ví dụ, hãy nói với AI Agent:
 
-> Hãy tải xuống phiên bản Gopeed mới nhất dành cho Windows
+> Hãy tải xuống phiên bản Tidespeed mới nhất dành cho Windows
 
 | Tool | Mô tả |
 | --- | --- |
@@ -78,44 +48,33 @@ Sau khi kết nối Gopeed với AI Agent, bạn có thể quản lý tải xu�
 | `continue_task` | Tiếp tục tác vụ đã tạm dừng hoặc bị lỗi. |
 | `delete_task` | Xóa tác vụ và có thể xóa cả các tệp đã tải xuống. |
 | `list_extensions`, `get_extension` | Xem phiên bản, trạng thái bật và các tùy chọn của tiện ích đã cài đặt. |
-| `install_extension` | Cài đặt từ URL kho Git (có thể thêm `#thư-mục-con`) hoặc đường dẫn tuyệt đối đến thư mục phát triển trên máy chạy Gopeed. |
+| `install_extension` | Cài đặt từ URL kho Git (có thể thêm `#thư-mục-con`) hoặc đường dẫn tuyệt đối đến thư mục phát triển trên máy chạy Tidespeed. |
 | `set_extension_enabled`, `update_extension_settings` | Bật, tắt tiện ích hoặc thay đổi từng tùy chọn trong manifest. |
 | `check_extension_update`, `update_extension` | Kiểm tra và cài đặt bản cập nhật từ kho Git trong manifest. |
 | `uninstall_extension` | Gỡ tiện ích và xóa dữ liệu đã lưu. Mã nguồn trong thư mục phát triển được giữ lại. |
 
-Khi phát triển, hãy biên dịch tiện ích nếu cần rồi gọi `install_extension` với đường dẫn tuyệt đối đến thư mục dự án trên máy chạy Gopeed, ví dụ `{"path":"/work/gopeed-extension-album"}`. Để cài từ kho Git, truyền `{"url":"https://github.com/owner/repository#extensions/album"}`.
+Khi phát triển, hãy biên dịch tiện ích nếu cần rồi gọi `install_extension` với đường dẫn tuyệt đối đến thư mục dự án trên máy chạy Tidespeed, ví dụ `{"path":"/work/tidespeed-extension-album"}`. Để cài từ kho Git, truyền `{"url":"https://github.com/owner/repository#extensions/album"}`.
 
 Sau khi cài đặt, dùng mã định danh vừa nhận để gọi `get_extension`. Với tiện ích phân tích liên kết, gọi `resolve_task` với một URL mẫu và kiểm tra các tệp trả về.
 
 ## ⬇️ Tải về
 
-- [Tải xuống từ trang web chính thức](https://gopeed.com)
-- [GitHub Releases](https://github.com/GopeedLab/gopeed/releases/latest)
+- [GitHub Releases](https://github.com/seasea1010/gopeed/releases)
 
 ### 🛠️ Công cụ dòng lệnh
 
-Tải tệp `gopeed-cli-v<version>-<platform>-<arch>.zip` từ GitHub Releases, giải nén rồi chạy `gopeed` (trên Windows là `gopeed.exe`). Máy Mac Intel dùng `macos-amd64`, còn Apple Silicon dùng `macos-arm64`.
+Tải tệp `tidespeed-cli-v<version>-<platform>-<arch>.zip` từ GitHub Releases, giải nén rồi chạy `tidespeed` (trên Windows là `tidespeed.exe`). Máy Mac Intel dùng `macos-amd64`, còn Apple Silicon dùng `macos-arm64`.
 
 ```sh
-gopeed -D ./downloads https://example.com/demo.zip
-gopeed resolve --extension ./my-extension https://example.com/page
-gopeed --extension ./my-extension -D ./downloads --format json https://example.com/page
-gopeed ext eval -e 'gopeed.host.env.version'
+tidespeed -D ./downloads https://example.com/demo.zip
+tidespeed resolve --extension ./my-extension https://example.com/page
+tidespeed --extension ./my-extension -D ./downloads --format json https://example.com/page
+tidespeed ext eval -e 'gopeed.host.env.version'
 ```
 
 Khi tải, CLI hiển thị tiến trình. Dùng `resolve` để xem trước danh sách tệp. Truyền thư mục chứa `manifest.json` vào `--extension`. Thêm `--format json` để lấy kết quả phân tích hoặc đường dẫn và kích thước của các tệp đã tải.
 
-Dùng `--proxy http://127.0.0.1:7890` để đặt proxy cho cả quá trình phân tích và tải xuống. Tiện ích cần WebView có thể kết nối dịch vụ bên ngoài qua `--webview-provider rpc`. Chạy `gopeed --help` để xem các tùy chọn.
-
-## 📱 WeChat Official Account
-
-Theo dõi tài khoản chính thức để nhận các cập nhật và tin tức mới nhất.
-
-<img src="_docs/img/weixin.png" width="200" />
-
-## 💝 Quyên góp
-
-Nếu bạn thích dự án này, xin vui lòng xem xét [quyên góp](https://gopeed.com/docs/donate) để hỗ trợ phát triển dự án này, cảm ơn bạn!
+Dùng `--proxy http://127.0.0.1:7890` để đặt proxy cho cả quá trình phân tích và tải xuống. Tiện ích cần WebView có thể kết nối dịch vụ bên ngoài qua `--webview-provider rpc`. Chạy `tidespeed --help` để xem các tùy chọn.
 
 ## 👨‍💻 Phát triển
 
@@ -129,7 +88,7 @@ Nếu bạn thích dự án này, xin vui lòng xem xét [quyên góp](https://g
 ### 📋 Sao chép kho mã nguồn
 
 ```bash
-git clone git@github.com:GopeedLab/gopeed.git
+git clone git@github.com:seasea1010/gopeed.git
 ```
 
 ### 🤝 Đóng góp
@@ -211,6 +170,8 @@ CGO_ENABLED=0 go build -tags nosqlite,web -ldflags="-s -w" -o bin/ github.com/Go
 
 ## ❤️ Tín dụng
 
+Tidespeed dựa trên [Gopeed](https://github.com/GopeedLab/gopeed) của GopeedLab. Phần ghi công dưới đây dành cho dự án Gopeed gốc.
+
 ### Người đóng góp
 
 <a href="https://github.com/GopeedLab/gopeed/graphs/contributors">
@@ -218,6 +179,8 @@ CGO_ENABLED=0 go build -tags nosqlite,web -ldflags="-s -w" -o bin/ github.com/Go
 </a>
 
 ### JetBrains
+
+JetBrains đã hỗ trợ dự án Gopeed gốc bằng giấy phép miễn phí.
 
 [![goland](_docs/img/goland.svg)](https://www.jetbrains.com/?from=gopeed)
 

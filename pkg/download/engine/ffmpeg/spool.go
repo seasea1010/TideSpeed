@@ -37,7 +37,7 @@ func newBlockSpool(root string, owners ...*tempfiles.Scope) (*blockSpool, error)
 			return nil, err
 		}
 	}
-	dir, err := os.MkdirTemp(root, "gopeed-media-")
+	dir, err := os.MkdirTemp(root, "tidespeed-media-")
 	if err != nil {
 		return nil, err
 	}

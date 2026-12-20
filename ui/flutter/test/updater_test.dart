@@ -16,7 +16,7 @@ void main() {
   setUpAll(() {
     app_package.packageInfo = PackageInfo(
       appName: 'Tidespeed',
-      packageName: 'com.gopeed.Gopeed',
+      packageName: 'com.seasea1010.tidespeed',
       version: '1.7.0',
       buildNumber: '1',
     );
@@ -63,14 +63,14 @@ void main() {
 
     app_package.packageInfo = PackageInfo(
       appName: 'Tidespeed',
-      packageName: 'com.gopeed.Gopeed',
+      packageName: 'com.seasea1010.tidespeed',
       version: '2.0.0.1',
       buildNumber: '1',
     );
     addTearDown(() {
       app_package.packageInfo = PackageInfo(
         appName: 'Tidespeed',
-        packageName: 'com.gopeed.Gopeed',
+        packageName: 'com.seasea1010.tidespeed',
         version: '1.7.0',
         buildNumber: '1',
       );

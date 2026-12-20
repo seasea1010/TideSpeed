@@ -69,7 +69,7 @@ func desktopCreate(msg *Message, body []byte) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		headers["X-Gopeed-Host-Meta"] = string(b)
+		headers["X-Tidespeed-Host-Meta"] = string(b)
 	}
 	if streaming {
 		headers["Accept"] = panelMediaType
