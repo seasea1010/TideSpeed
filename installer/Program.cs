@@ -38,6 +38,9 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+// System.IO.Path and System.Windows.Shapes.Path collide; alias both.
+using IoPath = System.IO.Path;
+using ShapesPath = System.Windows.Shapes.Path;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Tidespeed セットアップ")]
@@ -333,7 +336,7 @@ namespace TidespeedInstaller
     {
         private readonly Theme _theme;
         private readonly Border _box;
-        private readonly Path _check;
+        private readonly ShapesPath _check;
         private bool _checked;
         public event EventHandler CheckedChanged;
 
@@ -355,7 +358,7 @@ namespace TidespeedInstaller
             _box.CornerRadius = new CornerRadius(6);
             _box.BorderThickness = new Thickness(1);
             boxGrid.Children.Add(_box);
-            _check = new Path();
+            _check = new ShapesPath();
             _check.Data = Geometry.Parse("M 4,10.5 L 8,14.5 L 16,5.5");
             _check.Stroke = Brushes.White;
             _check.StrokeThickness = 2.2;
@@ -845,7 +848,7 @@ namespace TidespeedInstaller
             return mark;
         }
 
-        private static Path Wave(double baseY, Color color)
+        private static ShapesPath Wave(double baseY, Color color)
         {
             PathGeometry geometry = new PathGeometry();
             PathFigure figure = new PathFigure();
@@ -857,7 +860,7 @@ namespace TidespeedInstaller
                     new Point(x, baseY + Math.Sin(phase) * 3), true));
             }
             geometry.Figures.Add(figure);
-            Path path = new Path();
+            ShapesPath path = new ShapesPath();
             path.Data = geometry;
             path.Stroke = new SolidColorBrush(color);
             path.StrokeThickness = 4;
@@ -1189,7 +1192,7 @@ namespace TidespeedInstaller
             catch { }
             if (dialog.ShowDialog(this) == true)
             {
-                string dir = Path.GetDirectoryName(dialog.FileName);
+                string dir = IoPath.GetDirectoryName(dialog.FileName);
                 if (!string.IsNullOrEmpty(dir)) return dir;
             }
             return null;
@@ -1265,7 +1268,7 @@ namespace TidespeedInstaller
                     try
                     {
                         ProcessStartInfo info = new ProcessStartInfo();
-                        info.FileName = Path.Combine(_installDir, Program.ExeName);
+                        info.FileName = IoPath.Combine(_installDir, Program.ExeName);
                         info.WorkingDirectory = _installDir;
                         info.UseShellExecute = true;
                         Process.Start(info);
@@ -1328,7 +1331,7 @@ namespace TidespeedInstaller
             }
             try
             {
-                dir = Path.GetFullPath(dir);
+                dir = IoPath.GetFullPath(dir);
             }
             catch (Exception ex)
             {
@@ -1438,9 +1441,9 @@ namespace TidespeedInstaller
         private List<Process> LockingProcesses(string dir)
         {
             List<Process> result = new List<Process>();
-            string root = Path.GetFullPath(dir).TrimEnd(
-                Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                + Path.DirectorySeparatorChar;
+            string root = IoPath.GetFullPath(dir).TrimEnd(
+                IoPath.DirectorySeparatorChar, IoPath.AltDirectorySeparatorChar)
+                + IoPath.DirectorySeparatorChar;
             foreach (Process process in Process.GetProcesses())
             {
                 try
@@ -1450,7 +1453,7 @@ namespace TidespeedInstaller
                     try { path = process.MainModule.FileName; }
                     catch { /* access denied / already exited */ }
                     if (path == null) continue;
-                    string full = Path.GetFullPath(path);
+                    string full = IoPath.GetFullPath(path);
                     if (full.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                         result.Add(process);
                     else
@@ -1520,16 +1523,16 @@ namespace TidespeedInstaller
                     }
 
                     Directory.CreateDirectory(dir);
-                    string root = Path.GetFullPath(dir).TrimEnd(
-                        Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-                        + Path.DirectorySeparatorChar;
+                    string root = IoPath.GetFullPath(dir).TrimEnd(
+                        IoPath.DirectorySeparatorChar, IoPath.AltDirectorySeparatorChar)
+                        + IoPath.DirectorySeparatorChar;
 
                     long done = 0;
                     int fileIndex = 0;
                     foreach (ZipArchiveEntry entry in archive.Entries)
                     {
-                        string target = Path.GetFullPath(
-                            Path.Combine(dir, entry.FullName));
+                        string target = IoPath.GetFullPath(
+                            IoPath.Combine(dir, entry.FullName));
                         // Zip-slip guard: never write outside the install dir.
                         if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                             continue;
@@ -1541,7 +1544,7 @@ namespace TidespeedInstaller
                             continue;
                         }
 
-                        Directory.CreateDirectory(Path.GetDirectoryName(target));
+                        Directory.CreateDirectory(IoPath.GetDirectoryName(target));
                         fileIndex++;
                         SetDetail(TruncateMiddle(entry.FullName, 64) +
                             "  （" + fileIndex + " / " + fileCount + "）");
@@ -1601,7 +1604,7 @@ namespace TidespeedInstaller
                 {
                     lastError = ex;
                     SetDetail("ファイルの解放を待っています: " +
-                        Path.GetFileName(target));
+                        IoPath.GetFileName(target));
                     Thread.Sleep(400 + attempt * 300);
                 }
                 catch (UnauthorizedAccessException ex)
@@ -1611,13 +1614,13 @@ namespace TidespeedInstaller
                 }
             }
             throw new IOException(
-                Path.GetFileName(target) + " を書き換えられませんでした。" +
+                IoPath.GetFileName(target) + " を書き換えられませんでした。" +
                 (lastError != null ? " " + lastError.Message : ""), lastError);
         }
 
         private static string DesktopShortcutPath()
         {
-            return Path.Combine(
+            return IoPath.Combine(
                 Environment.GetFolderPath(
                     Environment.SpecialFolder.DesktopDirectory),
                 "Tidespeed.lnk");
@@ -1625,7 +1628,7 @@ namespace TidespeedInstaller
 
         private static string StartMenuShortcutPath()
         {
-            return Path.Combine(
+            return IoPath.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.Programs),
                 "Tidespeed.lnk");
         }
@@ -1638,11 +1641,11 @@ namespace TidespeedInstaller
             try
             {
                 dynamic shortcut = shell.CreateShortcut(shortcutPath);
-                shortcut.TargetPath = Path.Combine(installDir, Program.ExeName);
+                shortcut.TargetPath = IoPath.Combine(installDir, Program.ExeName);
                 shortcut.WorkingDirectory = installDir;
                 shortcut.Description = "Tidespeed";
                 shortcut.IconLocation =
-                    Path.Combine(installDir, Program.ExeName) + ",0";
+                    IoPath.Combine(installDir, Program.ExeName) + ",0";
                 shortcut.Save();
             }
             finally
@@ -1653,9 +1656,9 @@ namespace TidespeedInstaller
 
         private void InstallUninstaller(string dir)
         {
-            string target = Path.Combine(dir, "uninstall.exe");
+            string target = IoPath.Combine(dir, "uninstall.exe");
             string self = Assembly.GetExecutingAssembly().Location;
-            if (!string.Equals(Path.GetFullPath(self), Path.GetFullPath(target),
+            if (!string.Equals(IoPath.GetFullPath(self), IoPath.GetFullPath(target),
                     StringComparison.OrdinalIgnoreCase))
             {
                 Exception lastError = null;
@@ -1700,11 +1703,11 @@ namespace TidespeedInstaller
                 key.SetValue("DisplayVersion", Program.DisplayVersion);
                 key.SetValue("Publisher", Program.Publisher);
                 key.SetValue("InstallLocation", dir);
-                key.SetValue("DisplayIcon", Path.Combine(dir, Program.ExeName));
+                key.SetValue("DisplayIcon", IoPath.Combine(dir, Program.ExeName));
                 key.SetValue("UninstallString",
-                    "\"" + Path.Combine(dir, "uninstall.exe") + "\" /uninstall");
+                    "\"" + IoPath.Combine(dir, "uninstall.exe") + "\" /uninstall");
                 key.SetValue("QuietUninstallString",
-                    "\"" + Path.Combine(dir, "uninstall.exe") + "\" /uninstall");
+                    "\"" + IoPath.Combine(dir, "uninstall.exe") + "\" /uninstall");
                 key.SetValue("EstimatedSize",
                     (int)Math.Min(sizeKb, int.MaxValue),
                     RegistryValueKind.DWord);
@@ -1717,7 +1720,7 @@ namespace TidespeedInstaller
         {
             string local = Environment.GetFolderPath(
                 Environment.SpecialFolder.LocalApplicationData);
-            return Path.Combine(local, "Programs", "Tidespeed");
+            return IoPath.Combine(local, "Programs", "Tidespeed");
         }
 
         private string ExistingInstallDir()
@@ -1731,7 +1734,7 @@ namespace TidespeedInstaller
                     {
                         string dir = key.GetValue("InstallLocation") as string;
                         if (!string.IsNullOrEmpty(dir) &&
-                            File.Exists(Path.Combine(dir, Program.ExeName)))
+                            File.Exists(IoPath.Combine(dir, Program.ExeName)))
                             return dir;
                     }
                 }
@@ -1796,9 +1799,9 @@ namespace TidespeedInstaller
 
         private string UninstallDir()
         {
-            string exeDir = Path.GetDirectoryName(
+            string exeDir = IoPath.GetDirectoryName(
                 Assembly.GetExecutingAssembly().Location);
-            if (File.Exists(Path.Combine(exeDir, Program.ExeName)))
+            if (File.Exists(IoPath.Combine(exeDir, Program.ExeName)))
                 return exeDir;
             string registered = ExistingInstallDir();
             return registered != null ? registered : exeDir;
@@ -1896,19 +1899,19 @@ namespace TidespeedInstaller
         private void DeleteInstallFiles(string dir)
         {
             if (!Directory.Exists(dir)) return;
-            string self = Path.GetFullPath(
+            string self = IoPath.GetFullPath(
                 Assembly.GetExecutingAssembly().Location);
             string[] files = Directory.GetFiles(
                 dir, "*", SearchOption.AllDirectories);
             int done = 0;
             foreach (string file in files)
             {
-                if (string.Equals(Path.GetFullPath(file), self,
+                if (string.Equals(IoPath.GetFullPath(file), self,
                         StringComparison.OrdinalIgnoreCase))
                     continue;
                 TryDeleteFile(file);
                 done++;
-                SetDetail(TruncateMiddle(Path.GetFileName(file), 64) +
+                SetDetail(TruncateMiddle(IoPath.GetFileName(file), 64) +
                     "  （" + done + " / " + files.Length + "）");
                 if (files.Length > 0)
                     SetProgress(0.2 + 0.45 * done / (double)files.Length, null);
