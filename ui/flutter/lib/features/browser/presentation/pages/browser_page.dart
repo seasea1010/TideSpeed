@@ -10,6 +10,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../../../api/model/create_task.dart';
 import '../../../../api/model/request.dart';
 import '../../../../app/router/app_router.dart';
+import '../../../../core/security/secure_storage.dart';
 import '../../../../core/utils/breakpoints.dart';
 import '../../../../core/window/app_window_chrome.dart';
 import '../../../../l10n/l10n.dart';
@@ -67,17 +68,31 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
     return File('${dir.path}/browser_last_url.txt');
   }
 
+  Future<File> _lastUrlEncryptedFile() async {
+    final dir = await getApplicationSupportDirectory();
+    return File('${dir.path}/browser_last_url.enc');
+  }
+
   Future<void> _restoreLastUrl() async {
     if (_lastUrl != null) return;
     try {
-      final file = await _lastUrlFile();
-      if (await file.exists()) {
-        final url = (await file.readAsString()).trim();
-        if (url.isNotEmpty && mounted && _controller == null) {
-          _lastUrl = url;
-          _addressController.text = url;
-          setState(() {});
-        }
+      String? url;
+      // Windows: state the app saves itself is encrypted with a TPM-held
+      // key (DPAPI fallback). WebView2's cookie store is separate and is
+      // already encrypted by the OS with DPAPI; the app cannot change it.
+      final encrypted = await _lastUrlEncryptedFile();
+      if (await encrypted.exists()) {
+        url = await SecureStorage.decrypt((await encrypted.readAsString()).trim());
+      }
+      if (url == null || url.isEmpty) {
+        // Legacy plaintext file (also the non-Windows format).
+        final file = await _lastUrlFile();
+        if (await file.exists()) url = (await file.readAsString()).trim();
+      }
+      if (url != null && url.isNotEmpty && mounted && _controller == null) {
+        _lastUrl = url;
+        _addressController.text = url;
+        setState(() {});
       }
     } catch (_) {
       // Last URL is a convenience only.
@@ -89,8 +104,17 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
     _lastUrl = url;
     unawaited(() async {
       try {
-        final file = await _lastUrlFile();
-        await file.writeAsString(url);
+        final encrypted = await SecureStorage.encrypt(url);
+        if (encrypted != null) {
+          final file = await _lastUrlEncryptedFile();
+          await file.writeAsString(encrypted);
+          // Remove any legacy plaintext copy.
+          final legacy = await _lastUrlFile();
+          if (await legacy.exists()) await legacy.delete();
+        } else {
+          final file = await _lastUrlFile();
+          await file.writeAsString(url);
+        }
       } catch (_) {}
     }());
   }

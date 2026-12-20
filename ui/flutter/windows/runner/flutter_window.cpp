@@ -25,6 +25,8 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  secure_storage_channel_ = std::make_unique<SecureStorageChannel>(
+      flutter_controller_->engine()->messenger());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   // Dart's window_manager bootstrap decides whether the main window should be
@@ -40,6 +42,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  secure_storage_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
