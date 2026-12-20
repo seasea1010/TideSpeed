@@ -168,7 +168,7 @@ void main() {
     final singleFile = categories.firstWhere((c) => c['identifier'] == 'taskDoneSingleFile') as Map;
     final singleActions = (singleFile['actions'] as List).cast<Map>();
     expect(singleActions.map((action) => action['identifier']), ['open_file', 'open_folder']);
-    expect(singleActions.map((action) => action['title']), ['Open File', 'Open Folder']);
+    expect(singleActions.map((action) => action['title']), ['ファイルを開く', 'フォルダーを開く']);
   });
 
   test('a done single-file task resolves an open-file target', () async {

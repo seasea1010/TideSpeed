@@ -95,7 +95,7 @@ void main() {
         '${platform.name} ${subWindow ? 'child' : 'main'} window setup with supported shadow behavior',
         (tester) async {
           if (subWindow) {
-            await AppWindowBootstrap.setupSubWindow(AppWindowType.createTask, localeConfig: 'en');
+            await AppWindowBootstrap.setupSubWindow(AppWindowType.createTask, localeConfig: 'ja');
           } else {
             await AppWindowBootstrap.setupMainWindow();
           }

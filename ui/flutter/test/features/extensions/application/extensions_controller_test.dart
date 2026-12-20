@@ -223,7 +223,7 @@ Extension _installed() => Extension(
   identity: 'gopeed@test',
   name: 'test',
   author: 'gopeed',
-  title: 'Test',
+  title: 'テスト',
   description: '',
   icon: '',
   version: '1.0.0',

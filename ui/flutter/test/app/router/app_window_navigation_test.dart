@@ -41,7 +41,7 @@ void main() {
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   setUp(() {
-    binding.platformDispatcher.localesTestValue = const [Locale('en')];
+    binding.platformDispatcher.localesTestValue = const [Locale('ja')];
     messenger.setMockMethodCallHandler(windowChannel, (_) async => throw PlatformException(code: 'unavailable'));
     messenger.setMockMethodCallHandler(channels, (_) async => null);
     messenger.setMockMethodCallHandler(
@@ -402,7 +402,7 @@ class _Runtime extends AppRuntimeController {
       ..storageDir = ''
       ..refreshInterval = 0,
     apiServerState: ApiServerState.fromJson({}),
-    downloaderConfig: DownloaderConfig()..extra.locale = 'en',
+    downloaderConfig: DownloaderConfig()..extra.locale = 'ja',
   );
 }
 

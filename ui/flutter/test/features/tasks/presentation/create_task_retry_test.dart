@@ -168,7 +168,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.byKey(const ValueKey('resolve-cancel-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Advanced'));
+    await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
     tester.widget<AppHttpHeadersEditor>(find.byType(AppHttpHeadersEditor)).controller.replace({'Cookie': 'new-cookie'});
     await tester.enterText(find.byKey(const ValueKey('create-task-directory-input')), '/retry');
@@ -338,7 +338,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('resolve-cancel-button')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('create-task-url-input')), 'https://example.com/group');
-    await tester.tap(find.text('Advanced'));
+    await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('create-task-checksum-expected')), 'invalid');
     await tester.tap(find.byKey(const ValueKey('create-task-confirm-button')));

@@ -39,7 +39,7 @@ AppLocalizations appLocalizationsFor(String configValue, {Locale? systemLocale})
   if (configuredLocale != null) return lookupAppLocalizations(configuredLocale);
 
   final locale = systemLocale ?? WidgetsBinding.instance.platformDispatcher.locale;
-  return lookupAppLocalizations(_supportedSystemLocale(locale) ?? const Locale('en'));
+  return lookupAppLocalizations(_supportedSystemLocale(locale) ?? const Locale('ja'));
 }
 
 Locale? _supportedSystemLocale(Locale locale) {

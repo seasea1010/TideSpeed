@@ -11,7 +11,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher.localeTestValue = const Locale('en');
+  TestWidgetsFlutterBinding.ensureInitialized().platformDispatcher.localeTestValue = const Locale('ja');
 
   setUpAll(() {
     app_package.packageInfo = PackageInfo(
@@ -97,13 +97,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('app-update-dialog')), findsOneWidget);
-    expect(find.text('A new version is available'), findsOneWidget);
+    expect(find.text('新しいバージョンがあります'), findsOneWidget);
     expect(find.text('2.0.0-beta.1  →  2.0.0-beta.2'), findsOneWidget);
     expect(find.textContaining('v2.0.0'), findsNothing);
     expect(find.text('Faster downloads'), findsOneWidget);
     expect(find.text('下载更快'), findsNothing);
-    expect(find.text('Later'), findsOneWidget);
-    expect(find.text('Update'), findsOneWidget);
+    expect(find.text('後で'), findsOneWidget);
+    expect(find.text('更新'), findsOneWidget);
     expect(find.text("What's New"), findsNothing);
     final versionText = tester.widget<Text>(find.text('2.0.0-beta.1  →  2.0.0-beta.2'));
     expect(versionText.style?.decoration, TextDecoration.none);
@@ -151,11 +151,11 @@ void main() {
       );
       await tester.tap(find.text('Open update'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Update'));
+      await tester.tap(find.text('更新'));
       await tester.pumpAndSettle();
       expect(attempts, 1);
-      expect(find.text('Update verification failed. Installation stopped.'), findsOneWidget);
-      expect(find.text('Update failed. Please try again later'), findsNothing);
+      expect(find.text('更新パッケージの検証に失敗しました。インストールを中止しました。'), findsOneWidget);
+      expect(find.text('更新に失敗しました。しばらくしてからもう一度お試しください'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

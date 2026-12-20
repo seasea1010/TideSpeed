@@ -53,7 +53,7 @@ void main() {
       final deleteFilesSwitch = find.byKey(const ValueKey('task-delete-files-switch'));
       expect(tester.widget<shad.Switch>(deleteFilesSwitch).value, isFalse);
       expect(keepFiles, isNull);
-      await tester.tap(find.text('Delete'));
+      await tester.tap(find.text('削除'));
       await tester.pumpAndSettle();
       expect(keepFiles, isTrue);
       expect(tester.takeException(), isNull);

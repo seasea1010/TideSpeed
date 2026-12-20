@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 class LocaleController extends ChangeNotifier {
-  Locale _locale = const Locale('en');
+  Locale _locale = const Locale('ja');
 
   Locale get locale => _locale;
 

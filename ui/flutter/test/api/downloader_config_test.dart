@@ -33,7 +33,7 @@ void main() {
   test('legacy extra downloadCategories is ignored on parse', () {
     final json = DownloaderConfig().toJson();
     (json['extra'] as Map<String, dynamic>)['downloadCategories'] = [
-      {'name': 'Music', 'path': '/old/Music'},
+      {'name': '音楽', 'path': '/old/Music'},
     ];
 
     final decoded = DownloaderConfig.fromJson(json);
@@ -148,13 +148,13 @@ void main() {
   test('categories and the auto-categorize switch round-trip through the config', () {
     final config = DownloaderConfig()
       ..categories = [
-        DownloadCategory(name: 'Program', path: '/dl/Program', extensions: const ['exe', 'msi']),
+        DownloadCategory(name: 'プログラム', path: '/dl/Program', extensions: const ['exe', 'msi']),
       ]
       ..autoCategorize = true;
 
     final decoded = DownloaderConfig.fromJson(config.toJson());
     expect(decoded.autoCategorize, isTrue);
-    expect(decoded.categories.single.name, 'Program');
+    expect(decoded.categories.single.name, 'プログラム');
     expect(decoded.categories.single.extensions, ['exe', 'msi']);
   });
 
@@ -214,11 +214,11 @@ void main() {
     test('rebases built-in categories that live under the old directory', () {
       final config = DownloaderConfig()
         ..categories = [
-          builtin(path.join('/dl', 'Music')),
+          builtin(path.join('/dl', '音楽')),
           DownloadCategory(name: 'Mine', path: path.join('/dl', 'Mine')),
           DownloadCategory(
             name: 'Elsewhere',
-            path: path.join('/other', 'Music'),
+            path: path.join('/other', '音楽'),
             isBuiltIn: true,
             nameKey: 'categoryVideo',
           ),
@@ -227,9 +227,9 @@ void main() {
 
       rebaseBuiltinCategoryPaths(config, oldDir: '/dl', newDir: '/data');
 
-      expect(config.categories[0].path, path.join('/data', 'Music'));
+      expect(config.categories[0].path, path.join('/data', '音楽'));
       expect(config.categories[1].path, path.join('/dl', 'Mine'));
-      expect(config.categories[2].path, path.join('/other', 'Music'));
+      expect(config.categories[2].path, path.join('/other', '音楽'));
       expect(config.categories[3].path, path.join('/dl', 'Old'));
     });
 
@@ -240,17 +240,17 @@ void main() {
     });
 
     test('rebases a nested folder the user chose under the old directory', () {
-      final config = DownloaderConfig()..categories = [builtin(path.join('/dl', 'Media', 'Music'))];
+      final config = DownloaderConfig()..categories = [builtin(path.join('/dl', 'Media', '音楽'))];
       rebaseBuiltinCategoryPaths(config, oldDir: '/dl', newDir: '/data');
-      expect(config.categories.single.path, path.join('/data', 'Media', 'Music'));
+      expect(config.categories.single.path, path.join('/data', 'Media', '音楽'));
     });
 
     test('does nothing when the directories are empty or unchanged', () {
-      final config = DownloaderConfig()..categories = [builtin(path.join('/dl', 'Music'))];
+      final config = DownloaderConfig()..categories = [builtin(path.join('/dl', '音楽'))];
       rebaseBuiltinCategoryPaths(config, oldDir: '/dl', newDir: '/dl');
       rebaseBuiltinCategoryPaths(config, oldDir: '', newDir: '/data');
       rebaseBuiltinCategoryPaths(config, oldDir: '/dl', newDir: '');
-      expect(config.categories.single.path, path.join('/dl', 'Music'));
+      expect(config.categories.single.path, path.join('/dl', '音楽'));
     });
 
     test('rebases a windows path that the backend seeded with a backslash', () {
@@ -283,17 +283,17 @@ void main() {
     test('moves the built-in categories that still sit at their default folder', () {
       final config = DownloaderConfig()
         ..categories = [
-          builtin('categoryMusic', path.join('/dl', 'Music')),
-          builtin('categoryVideo', path.join('/dl', 'Video')),
-          builtin('categoryDocument', path.join('/dl', 'Document'), isDeleted: true),
+          builtin('categoryMusic', path.join('/dl', '音楽')),
+          builtin('categoryVideo', path.join('/dl', '動画')),
+          builtin('categoryDocument', path.join('/dl', 'ドキュメント'), isDeleted: true),
           DownloadCategory(name: 'Mine', path: path.join('/dl', 'Mine')),
         ];
 
       rebaseSeededBuiltinCategoryPaths(config, oldDir: '/dl', newDir: '/data');
 
-      expect(config.categories[0].path, path.join('/data', 'Music'));
-      expect(config.categories[1].path, path.join('/data', 'Video'));
-      expect(config.categories[2].path, path.join('/dl', 'Document'));
+      expect(config.categories[0].path, path.join('/data', '音楽'));
+      expect(config.categories[1].path, path.join('/data', '動画'));
+      expect(config.categories[2].path, path.join('/dl', 'ドキュメント'));
       expect(config.categories[3].path, path.join('/dl', 'Mine'));
     });
 
@@ -301,33 +301,33 @@ void main() {
       final config = DownloaderConfig()
         ..categories = [
           builtin('categoryVideo', path.join('/dl', 'Movies')),
-          builtin('categoryVideo', path.join('/other', 'Video')),
+          builtin('categoryVideo', path.join('/other', '動画')),
           builtin('categoryVideo', '/dl'),
           // Renaming a built-in category clears its nameKey, so its default
           // folder is unknown and the path is left alone.
-          DownloadCategory(name: 'Renamed', path: path.join('/dl', 'Music'), isBuiltIn: true),
+          DownloadCategory(name: 'Renamed', path: path.join('/dl', '音楽'), isBuiltIn: true),
         ];
 
       rebaseSeededBuiltinCategoryPaths(config, oldDir: '/dl', newDir: '/data');
 
       expect(config.categories[0].path, path.join('/dl', 'Movies'));
-      expect(config.categories[1].path, path.join('/other', 'Video'));
+      expect(config.categories[1].path, path.join('/other', '動画'));
       expect(config.categories[2].path, '/dl');
-      expect(config.categories[3].path, path.join('/dl', 'Music'));
+      expect(config.categories[3].path, path.join('/dl', '音楽'));
     });
 
     test('keeps a default folder the user nested deeper', () {
-      final config = DownloaderConfig()..categories = [builtin('categoryMusic', path.join('/dl', 'Media', 'Music'))];
+      final config = DownloaderConfig()..categories = [builtin('categoryMusic', path.join('/dl', 'Media', '音楽'))];
       rebaseSeededBuiltinCategoryPaths(config, oldDir: '/dl', newDir: '/data');
-      expect(config.categories.single.path, path.join('/dl', 'Media', 'Music'));
+      expect(config.categories.single.path, path.join('/dl', 'Media', '音楽'));
     });
 
     test('does nothing when the directories are empty or unchanged', () {
-      final config = DownloaderConfig()..categories = [builtin('categoryMusic', path.join('/dl', 'Music'))];
+      final config = DownloaderConfig()..categories = [builtin('categoryMusic', path.join('/dl', '音楽'))];
       rebaseSeededBuiltinCategoryPaths(config, oldDir: '/dl', newDir: '/dl');
       rebaseSeededBuiltinCategoryPaths(config, oldDir: '', newDir: '/data');
       rebaseSeededBuiltinCategoryPaths(config, oldDir: '/dl', newDir: '');
-      expect(config.categories.single.path, path.join('/dl', 'Music'));
+      expect(config.categories.single.path, path.join('/dl', '音楽'));
     });
 
     test('rebases a windows path that the backend seeded with a backslash', () {

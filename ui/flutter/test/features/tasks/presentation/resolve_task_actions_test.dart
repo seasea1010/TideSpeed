@@ -9,7 +9,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 
 void main() {
   for (final width in [390.0, 1024.0]) {
-    for (final language in ['en', 'zh', 'de']) {
+    for (final language in ['ja']) {
       testWidgets('resolve actions stay equal at $width in $language, including loading', (tester) async {
         tester.view.physicalSize = Size(width, 760);
         tester.view.devicePixelRatio = 1;

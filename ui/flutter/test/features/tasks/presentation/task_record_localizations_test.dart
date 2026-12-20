@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gopeed/features/tasks/domain/task_record.dart';
 import 'package:gopeed/features/tasks/presentation/task_record_localizations.dart';
-import 'package:gopeed/l10n/app_localizations_en.dart';
+import 'package:gopeed/l10n/app_localizations_ja.dart';
 
 void main() {
   test('remaining time and download duration share unit thresholds and rounding', () {
-    final l10n = AppLocalizationsEn();
+    final l10n = AppLocalizationsJa();
     final cases = <(int, String, String)>[
       (59, '59 seconds remaining', '59 seconds'),
       (60, '1 minute remaining', '1 minute'),

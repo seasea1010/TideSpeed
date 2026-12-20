@@ -10,11 +10,11 @@ void main() {
   testWidgets('AppTooltip delegates product tooltips to Flutter Tooltip', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: AppTooltip(message: 'Details', child: SizedBox.square(dimension: 24)),
+        home: AppTooltip(message: '詳細', child: SizedBox.square(dimension: 24)),
       ),
     );
 
-    expect(tester.widget<Tooltip>(find.byType(Tooltip)).message, 'Details');
+    expect(tester.widget<Tooltip>(find.byType(Tooltip)).message, '詳細');
   });
 
   testWidgets('focusable status tooltip exposes its message on keyboard focus', (tester) async {

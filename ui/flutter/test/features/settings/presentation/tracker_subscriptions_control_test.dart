@@ -21,7 +21,7 @@ void main() {
         ShadcnApp(
           theme: AppTheme.light(),
           materialTheme: AppTheme.materialLight(),
-          locale: const Locale('en'),
+          locale: const Locale('ja'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: AppComponentThemes(
@@ -58,13 +58,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Update status'), findsOneWidget);
-      expect(find.text('Tracker count'), findsOneWidget);
-      expect(find.text('Actions'), findsOneWidget);
+      expect(find.text('更新状態'), findsOneWidget);
+      expect(find.text('トラッカー数'), findsOneWidget);
+      expect(find.text('操作'), findsOneWidget);
       for (final entry in const [
-        ('https://success.example/very/long/path/to/my/custom/list.txt', 'Succeeded', '7'),
-        ('https://failed.example/list', 'Failed', '0'),
-        ('https://new.example/list', 'Not updated', '—'),
+        ('https://success.example/very/long/path/to/my/custom/list.txt', '成功', '7'),
+        ('https://failed.example/list', '失敗', '0'),
+        ('https://new.example/list', '未更新', '—'),
       ]) {
         final row = find.byKey(ValueKey('tracker-subscription-${entry.$1}'));
         expect(find.descendant(of: row, matching: find.text(entry.$2)), findsOneWidget);
@@ -89,15 +89,15 @@ void main() {
       expect(timeRect.right, closeTo(tableRect.right, 1));
       expect(find.byKey(const ValueKey('add-tracker-subscription')), findsOneWidget);
       if (width < 672) {
-        final headerPosition = tester.getTopLeft(find.text('Subscription URL'));
+        final headerPosition = tester.getTopLeft(find.text('購読URL'));
         await tester.dragFrom(tester.getTopLeft(table) + const Offset(100, 20), const Offset(-600, 0));
         await tester.pumpAndSettle();
-        expect(tester.getTopLeft(find.text('Subscription URL')).dx, lessThan(headerPosition.dx));
+        expect(tester.getTopLeft(find.text('購読URL')).dx, lessThan(headerPosition.dx));
       }
       expect(tester.takeException(), isNull);
     });
   }
-  for (final locale in const [Locale('en'), Locale('zh')]) {
+  for (final locale in const [Locale('ja')]) {
     for (final width in [320.0, 768.0, 1024.0]) {
       testWidgets('schedule hides missing update time at width $width in $locale', (tester) async {
         tester.view.physicalSize = Size(width, 600);
@@ -109,7 +109,7 @@ void main() {
           ShadcnApp(
             theme: AppTheme.light(),
             materialTheme: AppTheme.materialLight(),
-            locale: const Locale('en'),
+            locale: const Locale('ja'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Builder(
@@ -138,7 +138,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byKey(const ValueKey('tracker-last-updated')), findsNothing);
-        expect(find.text('Never updated'), findsNothing);
+        expect(find.text('未更新'), findsNothing);
         expect(find.text('尚未更新'), findsNothing);
         final scheduleRect = tester.getRect(find.byKey(const ValueKey('tracker-subscriptions-schedule')));
         final autoRect = tester.getRect(find.byKey(const ValueKey('tracker-auto-update-control')));
@@ -162,7 +162,7 @@ void main() {
         ShadcnApp(
           theme: AppTheme.light(),
           materialTheme: AppTheme.materialLight(),
-          locale: const Locale('en'),
+          locale: const Locale('ja'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: AppComponentThemes(
@@ -180,12 +180,12 @@ void main() {
       final rows = find.byKey(const ValueKey('tracker-subscriptions-rows'));
       expect(tester.getSize(table).height, lessThan(300));
       expect(tester.getSize(table).width, width - 32);
-      final headerPosition = tester.getTopLeft(find.text('Subscription URL'));
+      final headerPosition = tester.getTopLeft(find.text('購読URL'));
       expect(find.byKey(ValueKey('tracker-subscription-${urls.last}')), findsNothing);
       await tester.dragFrom(tester.getTopLeft(rows) + const Offset(40, 80), const Offset(0, -3000));
       await tester.pumpAndSettle();
       expect(find.byKey(ValueKey('tracker-subscription-${urls.last}')), findsOneWidget);
-      expect(tester.getTopLeft(find.text('Subscription URL')), headerPosition);
+      expect(tester.getTopLeft(find.text('購読URL')), headerPosition);
       final delete = find.byKey(ValueKey('delete-settings-list-${urls.last}'));
       final deleteRect = tester.getRect(delete);
       final actionsHeader = tester.getTopLeft(find.byKey(const ValueKey('tracker-subscriptions-actions-header')));
@@ -194,7 +194,7 @@ void main() {
       expect(delete.hitTestable(), findsOneWidget);
       // Data columns scroll, while the delete column remains visible and fixed.
       if (width < 672) {
-        final headerPosition = tester.getTopLeft(find.text('Subscription URL'));
+        final headerPosition = tester.getTopLeft(find.text('購読URL'));
         await tester.dragFrom(tester.getTopLeft(table) + const Offset(100, 20), const Offset(-30, 0));
         await tester.pumpAndSettle();
         await tester.dragFrom(
@@ -203,7 +203,7 @@ void main() {
           kind: PointerDeviceKind.mouse,
         );
         await tester.pumpAndSettle();
-        expect(tester.getTopLeft(find.text('Subscription URL')).dx, lessThan(headerPosition.dx));
+        expect(tester.getTopLeft(find.text('購読URL')).dx, lessThan(headerPosition.dx));
       }
       expect(tester.getRect(delete), deleteRect);
       expect(tester.getTopLeft(find.byKey(const ValueKey('tracker-subscriptions-actions-header'))), actionsHeader);

@@ -102,7 +102,7 @@ void main() {
       expect(find.byKey(const ValueKey('extension-details-loading')), findsNothing);
       expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
       expect(find.byKey(const ValueKey('extension-details-error-illustration')), findsOneWidget);
-      expect(find.text('Unable to load extension details'), findsOneWidget);
+      expect(find.text('拡張機能の詳細を読み込めませんでした'), findsOneWidget);
       expect(find.byKey(const ValueKey('extension-details-install')), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       expect(site.detailCalls, 3);
@@ -116,7 +116,7 @@ void main() {
       reload.complete(
         StoreExtension.fromJson({
           'id': 'market',
-          'title': 'Market',
+          'title': 'ストア',
           'version': '1.0.0',
           'readme': '# Loaded details',
           'homepage': 'https://example.com',
@@ -173,7 +173,7 @@ void main() {
 
 StoreExtension _summary() => StoreExtension.fromJson({
   'id': 'market',
-  'title': 'Market',
+  'title': 'ストア',
   'version': '1.0.0',
   'repoUrl': 'https://github.com/test/repo',
 });

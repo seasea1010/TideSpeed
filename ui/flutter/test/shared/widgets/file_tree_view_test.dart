@@ -268,7 +268,7 @@ void main() {
             update = setState;
             return FileTreeView<int>(
               items: items,
-              directoryLabels: const {'root': 'Source'},
+              directoryLabels: const {'root': '取得元'},
               initialExpandedDepth: 1,
               iconWidgetBuilder: (_, node) => node.isFolder ? const Text('status') : const Text('file'),
             );
@@ -277,18 +277,18 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Source'), findsOneWidget);
+    expect(find.text('取得元'), findsOneWidget);
     expect(find.text('pending'), findsNothing);
     expect(find.text('status'), findsOneWidget);
     update(() => items = [const FileTreeItem(key: 'child', path: 'root', name: 'payload.txt', size: 12, data: 0)]);
     await tester.pumpAndSettle();
-    expect(find.text('Source'), findsOneWidget);
+    expect(find.text('取得元'), findsOneWidget);
     expect(find.text('payload.txt'), findsOneWidget);
     expect(find.text('file'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('file-tree-node-expand-folder:root')));
     await tester.pumpAndSettle();
     expect(find.text('payload.txt'), findsNothing);
-    expect(find.text('Source'), findsOneWidget);
+    expect(find.text('取得元'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

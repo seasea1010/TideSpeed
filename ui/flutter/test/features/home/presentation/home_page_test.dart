@@ -470,8 +470,8 @@ void main() {
     tester,
   ) async {
     await showHome(tester, 390);
-    expect(find.text('Create Task'), findsOneWidget);
-    final title = tester.getRect(find.text('Tasks').first);
+    expect(find.text('タスクを作成'), findsOneWidget);
+    final title = tester.getRect(find.text('タスク').first);
     expect(title.height, lessThan(40));
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
@@ -481,10 +481,10 @@ void main() {
   ) async {
     await showHome(tester, 390, textScale: 2);
     // The title used to orphan its last character on a second line.
-    final title = tester.getRect(find.text('Tasks').first);
+    final title = tester.getRect(find.text('タスク').first);
     expect(title.height, lessThan(70));
     // The labelled button gives way to a plus instead of squeezing the title.
-    expect(find.text('Create Task'), findsNothing);
+    expect(find.text('タスクを作成'), findsNothing);
     final create = find.byKey(const ValueKey('tasks-mobile-create-button'));
     final target = tester.getRect(create);
     expect(target.width, greaterThanOrEqualTo(AppDensity.mobile.headerButtonSize));
@@ -492,7 +492,7 @@ void main() {
     expect(find.descendant(of: create, matching: find.byIcon(Icons.add)), findsOneWidget);
     // The label is still the accessible name.
     final semantics = tester.ensureSemantics();
-    expect(find.bySemanticsLabel('Create Task'), findsWidgets);
+    expect(find.bySemanticsLabel('タスクを作成'), findsWidgets);
     semantics.dispose();
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
@@ -503,10 +503,10 @@ void main() {
     await showHome(tester, 390, textScale: 2);
     // A `0` after a label is not worth the width it takes from the label; a
     // real count still is.
-    expect(find.text('Failed'), findsOneWidget);
+    expect(find.text('失敗'), findsOneWidget);
     expect(find.text('Failed 0'), findsNothing);
     expect(find.text('Downloading 1'), findsOneWidget);
-    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('完了'), findsOneWidget);
 
     // The selected tab is fully on screen, not half scrolled out.
     Rect visibleRect(String label) => tester.getRect(find.text(label));
@@ -517,9 +517,9 @@ void main() {
     // Selecting a tab at the far end scrolls it fully into view.
     await tester.drag(find.byType(SingleChildScrollView).first, const Offset(-400, 0));
     await settle(tester);
-    await tester.tap(find.text('Failed'));
+    await tester.tap(find.text('失敗'));
     await settle(tester);
-    selected = visibleRect('Failed');
+    selected = visibleRect('失敗');
     expect(selected.left, greaterThanOrEqualTo(0));
     expect(selected.right, lessThanOrEqualTo(390));
     expect(tester.takeException(), isNull);

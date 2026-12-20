@@ -156,7 +156,7 @@ void main() {
         ExtensionTagEditor(
           inputKey: const ValueKey('field'),
           initialTags: const ['zip'],
-          takenByCategory: const {'aaa': 'Music'},
+          takenByCategory: const {'aaa': '音楽'},
           onConflictChanged: (value) => conflict = value,
         ),
       ),
@@ -194,7 +194,7 @@ void main() {
         ExtensionTagEditor(
           inputKey: const ValueKey('field'),
           initialTags: const ['zip', 'aaa'],
-          takenByCategory: const {'aaa': 'Music'},
+          takenByCategory: const {'aaa': '音楽'},
           onConflictChanged: (value) => conflict = value,
         ),
       ),

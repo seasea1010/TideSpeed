@@ -55,12 +55,12 @@ Future<void> open(
             );
             onClose?.call(result);
           },
-          child: const Text('Open'),
+          child: const Text('開く'),
         ),
       ),
     ),
   );
-  await tester.tap(find.text('Open'));
+  await tester.tap(find.text('開く'));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
 }
@@ -187,7 +187,7 @@ void main() {
         ..bind(GopeedMethods.resolve, (_) => resolved('file.txt'));
       await open(tester, [pending('source')], registry, width: width);
       await tester.pumpAndSettle();
-      expect(find.text('File List'), findsOneWidget);
+      expect(find.text('ファイル一覧'), findsOneWidget);
       final dialog = tester.widget<shad.AlertDialog>(find.byType(shad.AlertDialog));
       final title = tester.getRect(find.byWidget(dialog.title!));
       final tree = tester.getRect(find.byType(ResolveFileTree));
@@ -252,12 +252,12 @@ void main() {
       });
     final sources = [pending('a'), pending('b')];
     await open(tester, sources, registry);
-    expect(find.text('File List'), findsOneWidget);
+    expect(find.text('ファイル一覧'), findsOneWidget);
     expect(find.text('https://example.com/a'), findsOneWidget);
     expect(find.text('https://example.com/b'), findsOneWidget);
     expect(calls, ['https://example.com/a']);
     expect(tester.widget<AppLoadingButton>(find.byKey(const ValueKey('resolve-create-button'))).onPressed, isNull);
-    expect(find.byWidgetPredicate((w) => w is AppTooltip && w.message == 'Waiting to resolve'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is AppTooltip && w.message == '解析待ち'), findsOneWidget);
     responses.first.complete(resolved('first.txt'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

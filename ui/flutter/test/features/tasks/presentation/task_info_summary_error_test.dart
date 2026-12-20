@@ -42,7 +42,7 @@ void main() {
   testWidgets('a failed task shows the HTTP code and expands its copyable detail on demand', (tester) async {
     await _pump(tester, _task(error: forbidden));
 
-    expect(find.text('Error'), findsOneWidget);
+    expect(find.text('エラー'), findsOneWidget);
     expect(find.text('HTTP 403'), findsOneWidget);
     expect(find.text(forbidden.detail), findsNothing);
     await tester.tap(find.text('HTTP 403'));
@@ -60,7 +60,7 @@ void main() {
       error: TaskError(code: 'unknown', detail: '530 Login incorrect'),
     );
     await _pump(tester, refreshed('one'));
-    await tester.tap(find.text('Task failed'));
+    await tester.tap(find.text('タスクが失敗しました'));
     await tester.pumpAndSettle();
     await _pump(tester, refreshed('one'));
     expect(find.text('530 Login incorrect'), findsOneWidget);
@@ -83,23 +83,23 @@ void main() {
     const failure = TaskError(code: 'network_error', detail: 'dial tcp: connection refused');
     await _pump(tester, _task(error: failure));
 
-    expect(find.text('Connection failed'), findsOneWidget);
+    expect(find.text('接続に失敗しました'), findsOneWidget);
     expect(find.text(failure.detail), findsNothing);
   });
 
-  test('failure codes are localized in Chinese', () {
+  test('failure codes are localized in Japanese', () {
     const messages = {
-      'network_error': '连接失败',
+      'network_error': '接続に失敗しました',
       'http_403': 'HTTP 403',
       'http_404': 'HTTP 404',
       'http_500': 'HTTP 500',
       'http_418': 'HTTP 418',
-      'disk_full': '磁盘空间不足',
-      'unknown': '任务失败',
-      'http_404x': '任务失败',
-      'future_code': '任务失败',
+      'disk_full': 'ディスクの空き容量が不足しています',
+      'unknown': 'タスクが失敗しました',
+      'http_404x': 'タスクが失敗しました',
+      'future_code': 'タスクが失敗しました',
     };
-    final l10n = lookupAppLocalizations(const Locale('zh'));
+    final l10n = lookupAppLocalizations(const Locale('ja'));
     for (final entry in messages.entries) {
       final task = _task(
         error: TaskError(code: entry.key, detail: 'technical error'),
@@ -111,14 +111,14 @@ void main() {
   testWidgets('a failed task without a recorded reason shows no empty row', (tester) async {
     await _pump(tester, _task());
 
-    expect(find.text('Error'), findsNothing);
+    expect(find.text('エラー'), findsNothing);
   });
 
   for (final status in [TaskStatus.downloading, TaskStatus.paused, TaskStatus.completed]) {
     testWidgets('a ${status.name} task hides the previous failure', (tester) async {
       await _pump(tester, _task(error: forbidden, status: status));
 
-      expect(find.text('Error'), findsNothing);
+      expect(find.text('エラー'), findsNothing);
       expect(find.textContaining('HTTP 403'), findsNothing);
     });
   }

@@ -20,7 +20,7 @@ void main() {
                 onPressed: () {},
                 loading: true,
                 icon: const Icon(shad.LucideIcons.refreshCw),
-                child: const Text('Check for Updates'),
+                child: const Text('更新を確認'),
               ),
               AppLoadingButton(
                 key: const ValueKey('brand-loading-button'),
@@ -28,7 +28,7 @@ void main() {
                 loading: true,
                 variant: AppLoadingButtonVariant.brand,
                 icon: const Icon(shad.LucideIcons.download),
-                child: const Text('Update'),
+                child: const Text('更新'),
               ),
               AppLoadingButton(
                 key: const ValueKey('primary-loading-button'),
@@ -36,7 +36,7 @@ void main() {
                 loading: true,
                 variant: AppLoadingButtonVariant.primary,
                 icon: const Icon(shad.LucideIcons.save),
-                child: const Text('Save'),
+                child: const Text('保存'),
               ),
             ],
           ),
@@ -48,9 +48,9 @@ void main() {
     final secondary = find.byKey(const ValueKey('secondary-loading-button'));
     final brand = find.byKey(const ValueKey('brand-loading-button'));
     final primary = find.byKey(const ValueKey('primary-loading-button'));
-    expect(find.descendant(of: secondary, matching: find.text('Check for Updates')), findsOneWidget);
-    expect(find.descendant(of: brand, matching: find.text('Update')), findsOneWidget);
-    expect(find.descendant(of: primary, matching: find.text('Save')), findsOneWidget);
+    expect(find.descendant(of: secondary, matching: find.text('更新を確認')), findsOneWidget);
+    expect(find.descendant(of: brand, matching: find.text('更新')), findsOneWidget);
+    expect(find.descendant(of: primary, matching: find.text('保存')), findsOneWidget);
     expect(
       tester
           .widget<shad.SecondaryButton>(find.descendant(of: secondary, matching: find.byType(shad.SecondaryButton)))
@@ -120,7 +120,7 @@ void main() {
                 loading: true,
                 alignment: Alignment.center,
                 variant: AppLoadingButtonVariant.primary,
-                child: const Text('Login'),
+                child: const Text('ログイン'),
               ),
             ),
           ),
@@ -134,7 +134,7 @@ void main() {
       of: find.byKey(const ValueKey('text-only-loading-button')),
       matching: find.byType(shad.CircularProgressIndicator),
     );
-    final hiddenLabel = find.text('Login');
+    final hiddenLabel = find.text('ログイン');
     expect(hiddenLabel, findsOneWidget);
     expect(tester.widget<Opacity>(find.ancestor(of: hiddenLabel, matching: find.byType(Opacity))).opacity, 0);
     expect(find.ancestor(of: hiddenLabel, matching: find.byType(ExcludeSemantics)), findsOneWidget);

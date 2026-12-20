@@ -5,9 +5,9 @@ import 'package:gopeed/shared/widgets/responsive_navigation_layout.dart';
 /// Every character is 10 px, so widths are easy to reason about.
 double _measure(String label) => label.length * 10.0;
 
-const _failed = (label: 'Failed', count: 0);
-const _completed = (label: 'Completed', count: 0);
-const _downloading = (label: 'Downloading', count: 3);
+const _failed = (label: '失敗', count: 0);
+const _completed = (label: '完了', count: 0);
+const _downloading = (label: 'ダウンロード中', count: 3);
 
 void main() {
   test('the padding is narrowed before a zero count is dropped', () {

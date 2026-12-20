@@ -82,12 +82,12 @@ void main() {
         messenger.setMockMethodCallHandler(screen, null);
       });
 
-      await AppWindowBootstrap.setupSubWindow(AppWindowType.downloadProgress, localeConfig: 'en');
+      await AppWindowBootstrap.setupSubWindow(AppWindowType.downloadProgress, localeConfig: 'ja');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 180));
       Iterable<dynamic> arguments(String method) =>
           calls.where((call) => call.method == method).map((call) => call.arguments);
-      expect(arguments('setTitle').single, {'title': 'Download progress'});
+      expect(arguments('setTitle').single, {'title': 'ダウンロードの進捗'});
       expect(arguments('setResizable').single, {'isResizable': false});
       expect(
         linuxSizes,
@@ -153,7 +153,7 @@ void main() {
         child: ShadcnApp(
           theme: dark ? AppTheme.dark() : AppTheme.light(),
           materialTheme: dark ? AppTheme.materialDark() : AppTheme.materialLight(),
-          locale: const Locale('en'),
+          locale: const Locale('ja'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const DownloadProgressWindowPage(taskId: 'download'),
@@ -169,7 +169,7 @@ void main() {
     final tasks = await mount(tester, firstSnapshot: first.future);
     final rows = find.byType(TaskInfoRow);
     final emptyValues = find.descendant(of: rows, matching: find.text(''));
-    final labels = ['Name', 'Status', 'Size', 'Speed', 'Remaining'];
+    final labels = ['名前', '状態', 'サイズ', '速度', '残り'];
     for (final label in labels) {
       expect(find.text(label), findsOneWidget);
     }
@@ -188,8 +188,8 @@ void main() {
     expect([for (final label in labels) tester.getTopLeft(find.text(label))], initialPositions);
     tasks.emit(TaskStatus.completed);
     await tester.pump();
-    expect(find.text('Remaining'), findsNothing);
-    expect(find.text('Download duration'), findsOneWidget);
+    expect(find.text('残り'), findsNothing);
+    expect(find.text('ダウンロードにかかった時間'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -203,9 +203,9 @@ void main() {
         expect(progress.height, 3);
         expect(progress.shimmer, isTrue);
         expect(find.text('128 KB/s'), findsOneWidget);
-        final nameRow = find.ancestor(of: find.text('Name'), matching: find.byType(TaskInfoRow));
+        final nameRow = find.ancestor(of: find.text('名前'), matching: find.byType(TaskInfoRow));
         expect(find.descendant(of: nameRow, matching: find.text('archive.zip')), findsOneWidget);
-        expect(find.text('Download Link'), findsNothing);
+        expect(find.text('ダウンロードリンク'), findsNothing);
         expect(find.text('https://example.com/archive.zip'), findsNothing);
         final speed = tester.element(find.text('128 KB/s'));
         expect(MediaQuery.textScalerOf(speed).scale(12), AppDesignTokens.desktopMenuFontSize);
@@ -220,7 +220,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.getTopLeft(find.byType(TaskProgressBar)).dy, barTop);
         expect(barTop - tester.getBottomLeft(remaining).dy, greaterThanOrEqualTo(AppDesignTokens.space12));
-        expect(find.text('Connection Status'), findsOneWidget);
+        expect(find.text('接続状態'), findsOneWidget);
         expect(find.byType(TaskStatisticsTab), findsNothing);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
@@ -231,7 +231,7 @@ void main() {
   testWidgets('pause, resume and completion follow live task state', (tester) async {
     final tasks = await mount(tester);
     final cancel = find.byKey(const ValueKey('download-progress-cancel'));
-    expect(find.descendant(of: cancel, matching: find.text('Cancel')), findsOneWidget);
+    expect(find.descendant(of: cancel, matching: find.text('キャンセル')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('download-progress-pause')));
     await tester.pump();
     expect(tasks.actions, ['pause:download']);
@@ -278,22 +278,22 @@ void main() {
       error: const TaskError(code: 'network_error', detail: 'Connection lost'),
     );
     await tester.pump();
-    expect(find.text('Connection failed'), findsNothing);
-    expect(find.text('Error'), findsNothing);
+    expect(find.text('接続に失敗しました'), findsNothing);
+    expect(find.text('エラー'), findsNothing);
     await tester.tap(find.byType(TaskFailureIndicator));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Connection failed'), findsOneWidget);
+    expect(find.text('接続に失敗しました'), findsOneWidget);
     expect(find.byKey(const ValueKey('download-progress-resume')), findsOneWidget);
     tasks.emit(TaskStatus.downloading);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(TaskFailureIndicator), findsNothing);
-    expect(find.text('Connection failed'), findsNothing);
+    expect(find.text('接続に失敗しました'), findsNothing);
     tasks.pollFailure();
     await tester.pump();
     expect(find.textContaining('offline'), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('再試行'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
@@ -453,7 +453,7 @@ void main() {
           tasks.replace(TasksState(tasks: [_task(TaskStatus.downloading, name: longName, uploading: true)]));
           await tester.pump();
           await tester.pump();
-          final fields = find.ancestor(of: find.text('Upload speed'), matching: find.byType(SingleChildScrollView));
+          final fields = find.ancestor(of: find.text('アップロード速度'), matching: find.byType(SingleChildScrollView));
           final fieldViewport = tester.getRect(fields);
           expect(tester.getRect(bar).top, greaterThan(fieldViewport.bottom));
           expect(tester.getRect(bar).bottom, lessThan(tester.getRect(details).top));
@@ -485,8 +485,8 @@ void main() {
         expect(expanded.width, compact.width);
         expect(expanded.height, compact.height + expansion);
         expect(expanded.bottom, screenBottom - math.max(0, roomBelow - expansion));
-        expect(find.text('Download Link'), findsNothing);
-        expect(find.text('Storage Path'), findsNothing);
+        expect(find.text('ダウンロードリンク'), findsNothing);
+        expect(find.text('保存先パス'), findsNothing);
         final connections = find.byType(DownloadProgressConnections);
         expect(tester.getBottomLeft(connections).dy, expanded.height - AppDesignTokens.space8);
         expect(tester.getSize(connections).height, expanded.height - compact.height - AppDesignTokens.space8);
@@ -537,7 +537,7 @@ void main() {
       expect(tester.widget<Switch>(deleteSwitch).value, !deleteFiles);
       await tester.tap(deleteSwitch);
       await tester.pump();
-      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Cancel')));
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('キャンセル')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(keepFiles, deleteFiles);
       expect(tasks.actions, isEmpty);
@@ -629,7 +629,7 @@ void main() {
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 300));
             expect(checkedPaths.first, '/downloads/archive.zip');
-            final l10n = appLocalizationsFor('en');
+            final l10n = appLocalizationsFor('ja');
             expect(
               find.text(
                 reveal

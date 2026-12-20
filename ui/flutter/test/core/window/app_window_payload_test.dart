@@ -12,7 +12,7 @@ void main() {
     final payload = AppWindowPayload.fromRaw(raw);
     expect(payload.type, AppWindowType.downloadProgress);
     expect(payload.taskId, 'task-123');
-    expect(AppWindowBootstrap.subWindowTitle(payload.type, appLocalizationsFor('zh')), '下载进度');
+    expect(AppWindowBootstrap.subWindowTitle(payload.type, appLocalizationsFor('ja')), 'ダウンロードの進捗');
   });
 
   test('invalid progress window task IDs are rejected', () {
@@ -25,10 +25,10 @@ void main() {
 
   test('create-task child window has a localized native title', () {
     expect(
-      AppWindowBootstrap.subWindowTitle(AppWindowType.createTask, appLocalizationsFor('en')),
-      'Tidespeed - Create Task',
+      AppWindowBootstrap.subWindowTitle(AppWindowType.createTask, appLocalizationsFor('ja')),
+      'Tidespeed - タスクを作成',
     );
-    expect(AppWindowBootstrap.subWindowTitle(AppWindowType.createTask, appLocalizationsFor('zh')), 'Tidespeed - 创建任务');
+    expect(AppWindowBootstrap.subWindowTitle(AppWindowType.createTask, appLocalizationsFor('ja')), 'Tidespeed - タスクを作成');
   });
 
   test('create-task payload only carries initial task data', () {

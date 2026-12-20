@@ -178,7 +178,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirm'));
+      await tester.tap(find.text('確認'));
       // The mocked native close deliberately leaves the widget mounted.
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
@@ -262,7 +262,7 @@ void main() {
         expect(container.read(pendingCreateTaskProvider), isNull);
       }
       await tester.tap(find.byKey(const ValueKey('create-task-direct-download-toggle')));
-      await tester.tap(find.text('Confirm'));
+      await tester.tap(find.text('確認'));
       await tester.pumpAndSettle();
       expect(submitted?.req?.url, 'https://example.com/third.zip');
       expect(submitted?.req?.rawUrl, isNull);
@@ -411,8 +411,8 @@ void main() {
     final config = DownloaderConfig(downloadDir: 'C:/Downloads')
       ..extra.defaultDirectDownload = true
       ..categories = [
-        DownloadCategory(name: 'Archives', path: 'E:/Archives/%year%'),
-        DownloadCategory(name: 'Archives', path: 'F:/Archives'),
+        DownloadCategory(name: 'アーカイブ', path: 'E:/Archives/%year%'),
+        DownloadCategory(name: 'アーカイブ', path: 'F:/Archives'),
         DownloadCategory(name: 'Long video category', path: 'G:/Videos'),
         DownloadCategory(name: 'Long document category', path: 'H:/Documents'),
       ]
@@ -507,7 +507,7 @@ void main() {
 
     final advancedSection = find.byKey(const ValueKey('create-task-advanced-section'));
     expect(tester.widget<AnimatedCrossFade>(advancedSection).crossFadeState, CrossFadeState.showSecond);
-    await tester.tap(find.text('Advanced'));
+    await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
     expect(tester.widget<AnimatedCrossFade>(advancedSection).crossFadeState, CrossFadeState.showFirst);
 
@@ -526,8 +526,8 @@ void main() {
     expect(find.byKey(const ValueKey('create-task-auto-extract')), findsOneWidget);
     expect(find.byKey(const ValueKey('create-task-delete-after-extract')), findsOneWidget);
 
-    expect(find.text('Archives'), findsNWidgets(2));
-    expect(find.text('Quick folders'), findsNothing);
+    expect(find.text('アーカイブ'), findsNWidgets(2));
+    expect(find.text('よく使うフォルダー'), findsNothing);
     expect(find.byKey(const ValueKey('create-task-category-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('create-task-category-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('create-task-category-2')), findsOneWidget);
@@ -540,14 +540,14 @@ void main() {
     final rememberDirectoryLabel = find.byKey(const ValueKey('create-task-remember-download-directory-label'));
     final directDownloadLabel = find.descendant(
       of: find.byKey(const ValueKey('create-task-direct-download-toggle')),
-      matching: find.text('Skip resolving and create tasks immediately'),
+      matching: find.text('解析を省略して、すぐにタスクを作成します'),
     );
     final directoryComponent = find.byKey(const ValueKey('create-task-directory-component'));
     final directoryOptionsRow = find.byKey(const ValueKey('create-task-directory-options-row'));
     final directoryOptionsLayout = find.byKey(const ValueKey('create-task-directory-options-layout'));
     final directoryPicker = find.byKey(const ValueKey('create-task-directory-picker'));
     expect(tester.widget<shad.Checkbox>(rememberDirectory).state, shad.CheckboxState.unchecked);
-    expect(find.text('Save as default download directory'), findsOneWidget);
+    expect(find.text('既定の保存先フォルダーとして保存'), findsOneWidget);
     final rememberStyle = tester.widget<Text>(rememberDirectoryLabel).style!;
     final directStyle = tester.widget<Text>(directDownloadLabel).style!;
     expect(rememberStyle.color, directStyle.color);
@@ -638,7 +638,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<shad.Checkbox>(rememberDirectory).state, shad.CheckboxState.checked);
 
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
 
     final request = submitted?.req;
@@ -708,7 +708,7 @@ void main() {
     expect(createButton.child, isA<ConstrainedBox>());
     expect((createButton.child as ConstrainedBox).constraints.minWidth, 68);
     expect(
-      find.descendant(of: find.byKey(const ValueKey('resolve-create-button')), matching: find.text('Create')),
+      find.descendant(of: find.byKey(const ValueKey('resolve-create-button')), matching: find.text('作成')),
       findsOneWidget,
     );
     expect(
@@ -762,7 +762,7 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.history));
     await tester.pumpAndSettle();
-    expect(find.text('History Links'), findsOneWidget);
+    expect(find.text('履歴のリンク'), findsOneWidget);
     expect(
       tester.getSize(find.byKey(const ValueKey('create-history-title-bar'))).width,
       tester.getSize(find.byKey(const ValueKey('create-history-content'))).width,
@@ -777,11 +777,11 @@ void main() {
     final closeAction = find.byKey(const ValueKey('create-history-close'));
     expect(
       tester.widget<AppTooltip>(find.ancestor(of: clearAction, matching: find.byType(AppTooltip))).message,
-      'Clear History',
+      '履歴を消去',
     );
     expect(
       tester.widget<AppTooltip>(find.ancestor(of: closeAction, matching: find.byType(AppTooltip))).message,
-      'Close',
+      '閉じる',
     );
     final historyText = tester.widget<Text>(find.descendant(of: alphaItem, matching: find.byType(Text)));
     expect(historyText.data, contains('\u200B'));
@@ -797,7 +797,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('create-history-delete-https://example.com/beta.iso')));
     await tester.pumpAndSettle();
     expect(removedHistory, 'https://example.com/beta.iso');
-    expect(find.text('No History Found'), findsOneWidget);
+    expect(find.text('履歴がありません'), findsOneWidget);
 
     await tester.enterText(filter, '');
     await tester.pump();
@@ -807,7 +807,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('create-history-clear')));
     await tester.pumpAndSettle();
     expect(cleared, isTrue);
-    expect(find.text('No history'), findsOneWidget);
+    expect(find.text('履歴がありません'), findsOneWidget);
     expect(find.byKey(const ValueKey('create-history-clear')), findsOneWidget);
     expect(find.byKey(const ValueKey('create-history-close')), findsOneWidget);
   });
@@ -819,7 +819,7 @@ void main() {
       downloadDir: 'C:/Downloads',
       url: 'https://example.com/setup.exe',
       categories: [
-        DownloadCategory(name: 'Program', path: 'C:/Downloads/Program', extensions: const ['exe']),
+        DownloadCategory(name: 'プログラム', path: 'C:/Downloads/Program', extensions: const ['exe']),
       ],
       onCreate: (task) => submitted = task,
     );
@@ -841,7 +841,7 @@ void main() {
       downloadDir: 'C:/Downloads',
       url: 'https://example.com/setup.exe',
       categories: [
-        DownloadCategory(name: 'Program', path: 'C:/Downloads/Program', extensions: const ['exe']),
+        DownloadCategory(name: 'プログラム', path: 'C:/Downloads/Program', extensions: const ['exe']),
       ],
       onCreate: (task) => submitted = task,
     );
@@ -864,7 +864,7 @@ void main() {
       downloadDir: 'C:/Downloads',
       url: 'https://example.com/setup.exe',
       categories: [
-        DownloadCategory(name: 'Program', path: 'C:/Downloads/Program', extensions: const ['exe']),
+        DownloadCategory(name: 'プログラム', path: 'C:/Downloads/Program', extensions: const ['exe']),
       ],
       onCreate: (task) => submitted = task,
     );
@@ -890,7 +890,7 @@ void main() {
       downloadDir: 'C:/Downloads',
       url: 'https://example.com/setup.exe',
       categories: [
-        DownloadCategory(name: 'Program', path: 'C:/Downloads/Program', extensions: const ['exe']),
+        DownloadCategory(name: 'プログラム', path: 'C:/Downloads/Program', extensions: const ['exe']),
       ],
       onCreate: (task) => submitted = task,
     );
@@ -985,7 +985,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Expand advanced
-      await tester.tap(find.text('Advanced'));
+      await tester.tap(find.text('詳細'));
       await tester.pumpAndSettle();
       expect(
         _fieldText(tester, 'create-task-checksum-expected'),
@@ -1022,7 +1022,7 @@ void main() {
 
       // Submit task B3 and ensure no checksum is sent
       await tester.tap(find.byKey(const ValueKey('create-task-direct-download-toggle')));
-      await tester.tap(find.text('Confirm'));
+      await tester.tap(find.text('確認'));
       await tester.pumpAndSettle();
 
       expect(submitted?.opts?.extra, isNotNull);
@@ -1087,32 +1087,32 @@ void main() {
     await tester.pumpAndSettle();
 
     // Expand advanced options
-    await tester.tap(find.text('Advanced'));
+    await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
 
     // Test 1: "abc" for SHA-256
     await tester.tap(find.text('SHA-256'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('create-task-checksum-expected')), 'abc');
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
     expect(submitted, isNull);
 
     // Test 2: 64 x "g" (non-hex) for SHA-256
     await tester.enterText(find.byKey(const ValueKey('create-task-checksum-expected')), 'g' * 64);
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
     expect(submitted, isNull);
 
     // Test 3: 63 x "a" (invalid length) for SHA-256
     await tester.enterText(find.byKey(const ValueKey('create-task-checksum-expected')), 'a' * 63);
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
     expect(submitted, isNull);
 
     // Test 4: 65 x "a" (invalid length) for SHA-256
     await tester.enterText(find.byKey(const ValueKey('create-task-checksum-expected')), 'a' * 65);
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
     expect(submitted, isNull);
 
@@ -1120,7 +1120,7 @@ void main() {
     await tester.tap(find.text('MD5'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('create-task-checksum-expected')), 'a' * 64);
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
     expect(submitted, isNull);
 
@@ -1132,7 +1132,7 @@ void main() {
       find.byKey(const ValueKey('create-task-checksum-expected')),
       '0123456789ABCDEF0123456789ABCDEF',
     );
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
     expect(submitted, isNotNull);
     var extra = OptsExtraHttp.fromJson(Map<String, dynamic>.from(submitted!.opts!.extra! as Map));
@@ -1144,7 +1144,7 @@ void main() {
     pending.set(CreateTask(req: Request(url: 'https://example.com/file2.zip')));
     router.go('/create');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Advanced'));
+    await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('SHA-1'));
     await tester.pumpAndSettle();
@@ -1152,7 +1152,7 @@ void main() {
       find.byKey(const ValueKey('create-task-checksum-expected')),
       'da39a3ee5e6b4b0d3255bfef95601890afd80709',
     );
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
     expect(submitted, isNotNull);
     extra = OptsExtraHttp.fromJson(Map<String, dynamic>.from(submitted!.opts!.extra! as Map));
@@ -1164,7 +1164,7 @@ void main() {
     pending.set(CreateTask(req: Request(url: 'https://example.com/file3.zip')));
     router.go('/create');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Advanced'));
+    await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('SHA-256'));
     await tester.pumpAndSettle();
@@ -1172,7 +1172,7 @@ void main() {
       find.byKey(const ValueKey('create-task-checksum-expected')),
       'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
     );
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
     expect(submitted, isNotNull);
     extra = OptsExtraHttp.fromJson(Map<String, dynamic>.from(submitted!.opts!.extra! as Map));
@@ -1184,10 +1184,10 @@ void main() {
     pending.set(CreateTask(req: Request(url: 'https://example.com/file4.zip')));
     router.go('/create');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Advanced'));
+    await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('create-task-checksum-expected')), '   ');
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
     expect(submitted, isNotNull);
     extra = OptsExtraHttp.fromJson(Map<String, dynamic>.from(submitted!.opts!.extra! as Map));
@@ -1255,12 +1255,12 @@ void main() {
     await tester.pumpAndSettle();
 
     // Advanced options should hide the checksum field
-    await tester.tap(find.text('Advanced'));
+    await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('create-task-checksum-expected')), findsNothing);
 
     // Confirm creation
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -1301,11 +1301,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Advanced'));
+    await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Checksum Algorithm'), findsOneWidget);
-    expect(find.text('Checksum Hash'), findsOneWidget);
+    expect(find.text('チェックサムのアルゴリズム'), findsOneWidget);
+    expect(find.text('チェックサムのハッシュ'), findsOneWidget);
   });
 
   testWidgets('category shortcut highlights the current directory and toggles off when tapped again', (tester) async {
@@ -1313,7 +1313,7 @@ void main() {
       tester,
       downloadDir: 'C:/Downloads',
       categories: [
-        DownloadCategory(name: 'Archives', path: 'E:/Archives'),
+        DownloadCategory(name: 'アーカイブ', path: 'E:/Archives'),
         DownloadCategory(name: 'Videos', path: 'F:/Videos'),
       ],
     );
@@ -1347,7 +1347,7 @@ void main() {
       tester,
       downloadDir: 'C:/Downloads',
       categories: [
-        DownloadCategory(name: 'Archives', path: 'E:/Archives'),
+        DownloadCategory(name: 'アーカイブ', path: 'E:/Archives'),
         DownloadCategory(name: 'Videos', path: 'F:/Videos'),
       ],
     );
@@ -1374,8 +1374,8 @@ void main() {
     final palette = await _pumpCreateTaskForSubmit(
       tester,
       categories: [
-        DownloadCategory(name: 'Program', path: 'C:/Downloads/Program'),
-        DownloadCategory(name: 'Archives', path: 'E:/Archives'),
+        DownloadCategory(name: 'プログラム', path: 'C:/Downloads/Program'),
+        DownloadCategory(name: 'アーカイブ', path: 'E:/Archives'),
       ],
       onCreate: (task) => submitted = task,
     );
@@ -1398,8 +1398,8 @@ void main() {
     final palette = await _pumpCreateTaskForSubmit(
       tester,
       categories: [
-        DownloadCategory(name: 'Program', path: 'C:/Downloads/Program'),
-        DownloadCategory(name: 'Archives', path: 'E:/Archives'),
+        DownloadCategory(name: 'プログラム', path: 'C:/Downloads/Program'),
+        DownloadCategory(name: 'アーカイブ', path: 'E:/Archives'),
       ],
       onCreate: (task) => submitted = task,
     );
@@ -1458,7 +1458,7 @@ void main() {
 
     final suggestion = find.byKey(const ValueKey('resolve-category-directory'));
     expect(suggestion, findsNothing);
-    expect(find.text('File List'), findsOneWidget);
+    expect(find.text('ファイル一覧'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1468,7 +1468,7 @@ void main() {
       downloadDir: 'C:/Downloads',
       url: 'https://example.com/setup.exe',
       categories: [
-        DownloadCategory(name: 'Program', path: 'C:/Downloads/Program', extensions: const ['exe']),
+        DownloadCategory(name: 'プログラム', path: 'C:/Downloads/Program', extensions: const ['exe']),
       ],
       onCreate: (task) {},
     );
@@ -1491,7 +1491,7 @@ void main() {
       downloadDir: 'C:/Downloads',
       url: 'https://example.com/setup.exe',
       categories: [
-        DownloadCategory(name: 'Program', path: 'C:/Downloads/Program', extensions: const ['exe']),
+        DownloadCategory(name: 'プログラム', path: 'C:/Downloads/Program', extensions: const ['exe']),
       ],
       onCreate: (task) => submitted = task,
     );
@@ -1552,7 +1552,7 @@ void main() {
 
     final shown = find.byKey(const ValueKey('resolve-category-directory'));
     expect(shown, findsNothing);
-    expect(find.text('File List'), findsOneWidget);
+    expect(find.text('ファイル一覧'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1766,14 +1766,14 @@ void _ftpTests() {
     await tester.enterText(find.byKey(urlInput), 'FTP://files.example/pub/big.iso');
     await tester.pump();
     expect(find.byKey(tlsSelect), findsOneWidget);
-    expect(find.descendant(of: find.byKey(tlsSelect), matching: find.text('None')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(tlsSelect), matching: find.text('なし')), findsOneWidget);
 
     await tester.tap(find.byKey(tlsSelect));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('create-task-ftp-tls-implicit')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('create-task-ftp-tls-explicit')));
     await tester.pumpAndSettle();
-    expect(find.descendant(of: find.byKey(tlsSelect), matching: find.text('Explicit TLS (FTPES)')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(tlsSelect), matching: find.text('明示的TLS（FTPES）')), findsOneWidget);
 
     await tester.enterText(find.byKey(connectionsInput), '64');
     await tester.pump();
@@ -1816,16 +1816,16 @@ void _ftpTests() {
     );
 
     expect(_fieldText(tester, 'create-task-connections-input'), '6');
-    expect(find.descendant(of: find.byKey(tlsSelect), matching: find.text('Implicit TLS (FTPS)')), findsOneWidget);
-    await tester.tap(find.text('Advanced'));
+    expect(find.descendant(of: find.byKey(tlsSelect), matching: find.text('暗黙的TLS（FTPS）')), findsOneWidget);
+    await tester.tap(find.text('詳細'));
     await tester.pumpAndSettle();
     // The HTTP tab holds the certificate and post-download switches FTP uses; trackers stay hidden.
     expect(find.byKey(const ValueKey('create-task-skip-verify-cert')), findsOneWidget);
-    expect(find.text('Trackers'), findsNothing);
+    expect(find.text('トラッカー'), findsNothing);
     // Checksum verification is HTTP only, so an FTP link does not offer it.
     expect(find.byKey(const ValueKey('create-task-checksum-expected')), findsNothing);
 
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
     expect(submitted?.reqs?.single.req?.url, 'ftp://files.example/pub/linux.torrent');
     expect(submitted?.reqs?.single.req?.extra, {'tls': 'implicit'});
@@ -1852,7 +1852,7 @@ void _ftpTests() {
     expect(find.byKey(tlsSelect), findsNothing);
     await tester.enterText(find.byKey(connectionsInput), '64');
     await tester.pump();
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pumpAndSettle();
 
     expect(submitted, hasLength(1));
@@ -1892,7 +1892,7 @@ void _ftpTests() {
     await _pumpCreateRoute(tester, registry);
     await tester.enterText(find.byKey(urlInput), 'https://example.com/a.zip\nftpes://files.example/folder');
     await tester.enterText(find.byKey(connectionsInput), '64');
-    await tester.tap(find.text('Confirm'));
+    await tester.tap(find.text('確認'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(resolvedUrls, ['https://example.com/a.zip', 'ftpes://files.example/folder']);

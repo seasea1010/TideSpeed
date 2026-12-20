@@ -48,7 +48,7 @@ void main() {
         find.byWidgetPredicate((widget) => widget is Semantics && widget.properties.expanded == true),
         findsOneWidget,
       );
-      await tester.tap(find.text('Advanced'));
+      await tester.tap(find.text('詳細'));
       await tester.pumpAndSettle();
       expect(expanded, isFalse);
       expect(tester.takeException(), isNull);

@@ -107,7 +107,7 @@ void main() {
     // Submenus follow their anchor with a persistent ticker while open.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    final manualUpdate = find.text('Update manually');
+    final manualUpdate = find.text('手動で更新');
     expect(manualUpdate, findsOneWidget);
     expect(dispatchContextMenu(tester.getCenter(manualUpdate), tester.view.viewId), isTrue);
 

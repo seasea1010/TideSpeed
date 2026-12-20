@@ -94,7 +94,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('login-submit-button')));
     await tester.pump();
 
-    expect(find.text('Please enter your username'), findsOneWidget);
-    expect(find.text('Please enter your password'), findsOneWidget);
+    expect(find.text('ユーザー名を入力してください'), findsOneWidget);
+    expect(find.text('パスワードを入力してください'), findsOneWidget);
   });
 }

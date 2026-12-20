@@ -26,7 +26,7 @@ void main() {
                   child: Builder(
                     builder: (context) => Localizations.override(
                       context: context,
-                      locale: const Locale('zh'),
+                      locale: const Locale('ja'),
                       child: MediaQuery(
                         data: MediaQueryData(textScaler: TextScaler.linear(scale)),
                         child: Center(

@@ -112,7 +112,7 @@ void main() {
               final tasks = ref.watch(tasksControllerProvider).value?.tasks;
               return shad.PrimaryButton(
                 onPressed: tasks == null ? null : () => showTaskFileBrowserDialog(context, tasks.single),
-                child: const Text('Open'),
+                child: const Text('開く'),
               );
             },
           ),
@@ -120,7 +120,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Open'));
+    await tester.tap(find.text('開く'));
     await tester.pumpAndSettle();
     expect(find.text('first.txt'), findsOneWidget);
     controller.rename();

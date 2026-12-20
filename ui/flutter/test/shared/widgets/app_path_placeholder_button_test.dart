@@ -21,7 +21,7 @@ void main() {
           home: Center(child: AppPathPlaceholderButton(controller: controller)),
         ),
       );
-      await tester.tap(find.text('Insert Placeholder'));
+      await tester.tap(find.text('プレースホルダーを挿入'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('%year% — Current year'), findsOneWidget);
@@ -36,7 +36,7 @@ void main() {
       expect(find.text('%year% — Current year'), findsNothing);
       for (final variable in ['%month%', '%day%', '%date%']) {
         controller.text = '/downloads/';
-        await tester.tap(find.text('Insert Placeholder'));
+        await tester.tap(find.text('プレースホルダーを挿入'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         await tester.tap(find.byKey(ValueKey('path-placeholder-$variable')));

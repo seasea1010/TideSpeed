@@ -13,27 +13,27 @@ void main() {
       await _pumpPage(tester, width, const ExtensionsState());
       expect(find.byType(AppEmptyState), findsOneWidget);
       expect(find.byKey(const ValueKey('extensions-empty-illustration')), findsOneWidget);
-      expect(find.text('No extensions'), findsOneWidget);
+      expect(find.text('拡張機能がありません'), findsOneWidget);
       expect(find.byKey(const ValueKey('extensions-initial-skeleton')), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('empty installed list matches the market and can switch tabs at width $width', (tester) async {
       await _pumpPage(tester, width, const ExtensionsState(listFilter: ExtensionListFilter.installed));
-      expect(find.text('No extensions'), findsOneWidget);
+      expect(find.text('拡張機能がありません'), findsOneWidget);
       expect(find.byKey(const ValueKey('extensions-empty-browse')), findsNothing);
-      await tester.tap(find.text('Market'));
+      await tester.tap(find.text('ストア'));
       await tester.pumpAndSettle();
       final container = ProviderScope.containerOf(tester.element(find.byType(ExtensionsPage)));
       expect(container.read(extensionsControllerProvider).value!.listFilter, ExtensionListFilter.market);
-      expect(find.text('No extensions'), findsOneWidget);
+      expect(find.text('拡張機能がありません'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('empty search explains no matches at width $width', (tester) async {
       await _pumpPage(tester, width, const ExtensionsState(storeQuery: 'no-match'));
       expect(find.byKey(const ValueKey('extensions-empty-illustration')), findsOneWidget);
-      expect(find.text('No matching extensions found'), findsOneWidget);
+      expect(find.text('条件に合う拡張機能が見つかりませんでした'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -41,13 +41,13 @@ void main() {
       final controller = _FailedExtensionsController();
       await _pumpPage(tester, width, const ExtensionsState(), controller: controller);
       expect(find.byKey(const ValueKey('extensions-error-illustration')), findsOneWidget);
-      expect(find.text('Unable to load extensions'), findsOneWidget);
+      expect(find.text('拡張機能を読み込めませんでした'), findsOneWidget);
       expect(find.textContaining('test-network-error'), findsNothing);
       await tester.tap(find.byKey(const ValueKey('extensions-error-retry')));
       await tester.pumpAndSettle();
       expect(controller.retryCalls, 1);
       expect(find.byKey(const ValueKey('extensions-error-state')), findsNothing);
-      expect(find.text('No extensions'), findsOneWidget);
+      expect(find.text('拡張機能がありません'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

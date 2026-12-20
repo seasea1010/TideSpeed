@@ -186,7 +186,7 @@ void main() {
   testWidgets('the phone meta line follows the task state', (tester) async {
     await _pumpCard(tester, size: const Size(390, 400), textScale: 1, task: _paused);
     expect(find.text('630 MB'), findsOneWidget);
-    expect(find.text('Pause'), findsOneWidget);
+    expect(find.text('一時停止'), findsOneWidget);
 
     await _pumpCard(
       tester,
@@ -207,11 +207,11 @@ void main() {
       ),
     );
     expect(find.text('630 MB'), findsOneWidget);
-    expect(find.text('Waiting'), findsOneWidget);
+    expect(find.text('待機中'), findsOneWidget);
 
     await _pumpCard(tester, size: const Size(390, 400), textScale: 1, task: _done);
     expect(find.text('2.0 GB'), findsOneWidget);
-    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('完了'), findsOneWidget);
     expect(find.text('12.34 MB/s'), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
@@ -248,7 +248,7 @@ void main() {
     expect(card.left, greaterThanOrEqualTo(0));
     expect(card.right, lessThanOrEqualTo(390));
     expect(find.text('630 MB'), findsOneWidget);
-    expect(find.text('Pause'), findsOneWidget);
+    expect(find.text('一時停止'), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('a speed whose digits change does not change the card height', (tester) async {
@@ -404,7 +404,7 @@ void main() {
     await _pumpCard(tester, size: const Size(1280, 400), textScale: 1, task: _paused);
     final bar = tester.getRect(find.byType(TaskCardProgressBar));
     final size = tester.getRect(find.text('410 MB / 630 MB'));
-    final state = tester.getRect(find.text('Pause'));
+    final state = tester.getRect(find.text('一時停止'));
     // The two groups line up with the ends of the progress bar above them.
     expect(size.left, moreOrLessEquals(bar.left, epsilon: 1));
     expect(state.right, moreOrLessEquals(bar.right, epsilon: 1));
@@ -417,7 +417,7 @@ void main() {
     final bar = tester.getRect(find.byType(TaskCardProgressBar));
     // The phone layout starts with the total size and ends with the state.
     final size = tester.getRect(find.text('630 MB'));
-    final state = tester.getRect(find.text('Pause'));
+    final state = tester.getRect(find.text('一時停止'));
     expect(size.left, moreOrLessEquals(bar.left, epsilon: 1));
     expect(state.right, moreOrLessEquals(bar.right, epsilon: 1));
     expect(tester.takeException(), isNull);

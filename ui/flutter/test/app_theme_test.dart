@@ -55,7 +55,7 @@ void main() {
           home: SizedBox.expand(
             child: AppDetailDrawer(
               open: true,
-              title: 'Details',
+              title: '詳細',
               onClose: () {},
               drawerKey: drawerKey,
               child: const SizedBox(),
