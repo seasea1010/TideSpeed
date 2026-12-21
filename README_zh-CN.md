@@ -1,5 +1,7 @@
 > **Tidespeed**（代号：seaspeed）是 GopeedLab 的 [Gopeed](https://github.com/GopeedLab/gopeed) 的分支版本，全面修正了日语界面、刷新了主题，并强化了下载默认设置。原作 Gopeed 的致谢与 GPL-3.0 许可证保留如下。Tidespeed 的名称与图标不在 GPL-3.0 适用范围内，未经许可请勿用于其他产品或分发。重新分发时须保留 [NOTICE.md](NOTICE.md) 中的出处声明。
 
+主页：https://tidespeed.pages.dev
+
 # [![](_docs/img/banner.svg)](https://github.com/seasea1010/TideSpeed)
 
 [![Test Status](https://github.com/seasea1010/TideSpeed/workflows/test/badge.svg)](https://github.com/seasea1010/TideSpeed/actions?query=workflow%3Atest)
@@ -10,7 +12,7 @@
 
 ## 🚀 介绍
 
-**Tidespeed 是一款免费开源的现代化高速下载器**，适用于桌面端、移动端和 Web。支持 **HTTP、FTP、HLS、BitTorrent 种子、磁力链接和 ed2k**。
+**Tidespeed 是一款免费开源的现代化高速下载器**，适用于桌面端和移动端。支持 **HTTP、FTP、HLS、BitTorrent 种子、磁力链接和 ed2k**。
 
 ## ✨ 主要特性
 
@@ -22,16 +24,18 @@
 - 💻 **全平台覆盖** — 支持 Windows、macOS、Linux、Android 和 iOS。
 - 🎨 **个性化主题** — 支持跟随系统、浅色、深色三种模式，以及 8 种主题强调色。
 - 📐 **响应式界面** — 任务列表、导航、设置和详情视图会针对手机、平板及可调整大小的桌面窗口自动布局。
-- 🗣️ **20+ 种界面语言** — 支持简体中文、繁体中文、英语、日语、韩语等多种语言。
-- 🌐 **浏览器接管** — 支持 Chrome、Edge、Firefox 等兼容浏览器，将下载任务直接发送到 Tidespeed。
+- 🗣️ **日语界面** — 界面仅提供日语，已全面重译。
+- 🌐 **浏览器接管** — 专用 Chrome 扩展将下载发送到 Tidespeed；内置浏览器（Windows/macOS）可直接下载 GitHub Actions 产物，登录信息保存在加密的配置文件中。
 - 🧩 **JavaScript 扩展** — 扩展视频网站、AI 模型站、网盘等更多下载源。
 - 🎬 **内置 FFmpeg** — JavaScript 扩展可直接调用随 Tidespeed 分发的 WebAssembly 运行时，将独立视频轨与音频轨免转码合并。
 - 🔌 **开放接口** — 通过 REST API、CLI、Webhook 和下载后脚本进行自动化。
 - 🛠️ **常用内置能力** — 自定义 Header 与 User-Agent、代理、GitHub 镜像、通知和自动解压。
+- 🤖 **自动化与安全** — 自动规则、带宽计划、重复检测、镜像自动切换、统计/标签/智能文件夹、VirusTotal 扫描、扩展安装前权限警告、Liquid Glass 与字体更换。
 
 ## ⬇️ 下载
 
-- [GitHub Releases](https://github.com/seasea1010/TideSpeed/releases)
+- [GitHub Releases](https://github.com/seasea1010/TideSpeed/releases) — v2.0.1 正在准备中，先发布 Windows 版。
+- [主页](https://tidespeed.pages.dev) · [Wiki](https://github.com/seasea1010/TideSpeed/wiki) · [Chrome 扩展（CRX）](https://github.com/seasea1010/TideSpeed/raw/main/browser-extension/tidespeed-chrome-extension.crx)
 
 ### 🛠️ 命令行工具
 
@@ -129,18 +133,6 @@ cd ui/flutter
 flutter build ios --no-codesign
 ```
 
-#### Web 端
-
-构建命令：
-
-```bash
-cd ui/flutter
-flutter build web
-cd ../../
-rm -rf cmd/web/dist
-cp -r ui/flutter/build/web cmd/web/dist
-CGO_ENABLED=0 go build -tags nosqlite,web -ldflags="-s -w" -o bin/ github.com/GopeedLab/gopeed/cmd/web
-```
 
 ## ❤️ 感谢
 

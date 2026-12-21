@@ -1,5 +1,7 @@
 > **Tidespeed** (tên mã: seaspeed) là bản fork của [Gopeed](https://github.com/GopeedLab/gopeed) của GopeedLab, với giao diện tiếng Nhật được sửa toàn diện, chủ đề giao diện được làm mới và các giá trị mặc định khi tải xuống được tăng cường. Ghi công cho Gopeed gốc và giấy phép GPL-3.0 vẫn được giữ nguyên bên dưới. Tên và biểu tượng Tidespeed không thuộc phạm vi GPL-3.0; vui lòng không sử dụng cho sản phẩm hoặc bản phân phối khác khi chưa được phép. Khi phân phối lại, phải giữ thông báo ghi nguồn trong [NOTICE.md](NOTICE.md).
 
+Trang chủ: https://tidespeed.pages.dev
+
 # [![](_docs/img/banner.svg)](https://github.com/seasea1010/TideSpeed)
 
 [![Trạng thái kiểm tra](https://github.com/seasea1010/TideSpeed/workflows/test/badge.svg)](https://github.com/seasea1010/TideSpeed/actions?query=workflow%3Atest)
@@ -10,7 +12,7 @@
 
 ## 🚀 Giới thiệu
 
-**Tidespeed là trình quản lý tải xuống hiện đại, tốc độ cao dành cho máy tính, thiết bị di động và web.** Tidespeed miễn phí, mã nguồn mở và hỗ trợ **HTTP, FTP, HLS, tệp BitTorrent, liên kết magnet và ed2k**.
+**Tidespeed là trình quản lý tải xuống hiện đại, tốc độ cao dành cho máy tính và thiết bị di động.** Tidespeed miễn phí, mã nguồn mở và hỗ trợ **HTTP, FTP, HLS, tệp BitTorrent, liên kết magnet và ed2k**.
 
 ## ✨ Tính năng chính
 
@@ -22,16 +24,18 @@
 - 💻 **Đa nền tảng** — Windows, macOS, Linux, Android và iOS.
 - 🎨 **Giao diện tùy biến** — hỗ trợ chế độ theo hệ thống, sáng, tối và 8 màu nhấn.
 - 📐 **Bố cục thích ứng** — danh sách tác vụ, điều hướng, cài đặt và màn hình chi tiết tự điều chỉnh cho điện thoại, máy tính bảng và cửa sổ desktop có thể thay đổi kích thước.
-- 🗣️ **Hơn 20 ngôn ngữ giao diện** — gồm tiếng Việt, tiếng Anh, tiếng Trung giản thể và phồn thể, tiếng Nhật, tiếng Hàn cùng nhiều ngôn ngữ khác.
-- 🌐 **Tích hợp trình duyệt** — gửi tải xuống từ Chrome, Edge, Firefox và các trình duyệt tương thích sang Tidespeed.
+- 🗣️ **Giao diện tiếng Nhật** — giao diện chỉ có tiếng Nhật, đã dịch lại toàn bộ.
+- 🌐 **Tích hợp trình duyệt** — tiện ích Chrome chuyên dụng gửi tải xuống sang Tidespeed; trình duyệt tích hợp (Windows/macOS) tải trực tiếp artifact của GitHub Actions với hồ sơ đăng nhập được mã hóa.
 - 🧩 **Tiện ích JavaScript** — thêm nguồn tải từ nền tảng video, kho mô hình AI, lưu trữ đám mây và nhiều dịch vụ khác.
 - 🎬 **FFmpeg tích hợp** — tiện ích JavaScript có thể dùng môi trường WebAssembly đi kèm Tidespeed để ghép luồng hình ảnh và âm thanh riêng biệt mà không cần mã hóa lại.
 - 🔌 **Giao diện mở** — REST API, CLI, webhook và script sau khi tải.
 - 🛠️ **Công cụ tích hợp** — Header/User-Agent tùy chỉnh, proxy, mirror GitHub, thông báo và tự động giải nén.
+- 🤖 **Tự động hóa & an toàn** — quy tắc tự động, lịch giới hạn băng thông, phát hiện trùng lặp, chuyển mirror tự động, thống kê/thẻ/thư mục thông minh, quét VirusTotal, cảnh báo quyền khi cài tiện ích, Liquid Glass và đổi phông chữ.
 
 ## ⬇️ Tải về
 
-- [GitHub Releases](https://github.com/seasea1010/TideSpeed/releases)
+- [GitHub Releases](https://github.com/seasea1010/TideSpeed/releases) — v2.0.1 đang được chuẩn bị; bản Windows ra trước.
+- [Trang chủ](https://tidespeed.pages.dev) · [Wiki](https://github.com/seasea1010/TideSpeed/wiki) · [Tiện ích Chrome (CRX)](https://github.com/seasea1010/TideSpeed/raw/main/browser-extension/tidespeed-chrome-extension.crx)
 
 ### 🛠️ Công cụ dòng lệnh
 
@@ -127,18 +131,6 @@ cd ui/flutter
 flutter build ios --no-codesign
 ```
 
-#### Web
-
-command:
-
-```bash
-cd ui/flutter
-flutter build web
-cd ../../
-rm -rf cmd/web/dist
-cp -r ui/flutter/build/web cmd/web/dist
-CGO_ENABLED=0 go build -tags nosqlite,web -ldflags="-s -w" -o bin/ github.com/GopeedLab/gopeed/cmd/web
-```
 
 ## ❤️ Tín dụng
 

@@ -12,7 +12,7 @@ Homepage: https://tidespeed.pages.dev
 
 ## 🚀 Introduction
 
-**Tidespeed is a modern, high-speed download manager for desktop, mobile, and the web.** It’s free and open source, with support for **HTTP, FTP, HLS, BitTorrent files, magnet links, and ed2k**.
+**Tidespeed is a modern, high-speed download manager for desktop and mobile.** It’s free and open source, with support for **HTTP, FTP, HLS, BitTorrent files, magnet links, and ed2k**.
 
 ## ✨ Features
 
@@ -24,16 +24,21 @@ Homepage: https://tidespeed.pages.dev
 - 💻 **Cross-platform** — available for Windows, macOS, Linux, Android, and iOS.
 - 🎨 **Customizable appearance** — follow your system theme or choose light or dark mode, with eight accent colors.
 - 📐 **Responsive interface** — task lists, navigation, settings, and detail views adapt to phones, tablets, and resizable desktop windows.
-- 🗣️ **Available in 20+ languages** — including English, Simplified and Traditional Chinese, Japanese, Korean, and many more.
-- 🌐 **Browser integration** — send downloads from Chrome, Edge, Firefox, and other compatible browsers directly to Tidespeed.
+- 🗣️ **Japanese UI** — the interface is Japanese-only, fully retranslated from the original machine translation.
+- 🌐 **Browser integration** — a dedicated Chrome extension sends downloads to Tidespeed, and the built-in browser (Windows/macOS) can download GitHub Actions artifacts directly with your login kept in an encrypted profile.
 - 🧩 **JavaScript extensions** — add support for video platforms, AI model hubs, cloud storage services, and other download sources.
 - 🎬 **Built-in FFmpeg** — JavaScript extensions can use the bundled WebAssembly runtime to merge separate video and audio tracks without re-encoding.
 - 🔌 **Automation-ready** — integrate with Tidespeed through its REST API, CLI, webhooks, and post-download scripts.
 - 🛠️ **Built-in essentials** — customize headers and the User-Agent, use proxies and GitHub mirrors, receive notifications, and extract archives automatically.
+- 🤖 **Automation rules** — route downloads by extension, filename, domain, size, or protocol; schedule bandwidth limits by time of day; detect duplicates; auto-switch slow GitHub downloads to a mirror; and check file integrity before resuming.
+- 📊 **Library tools** — download statistics, tags, smart folders, and clipboard watching for download links.
+- 🔒 **Safety checks** — VirusTotal scanning for completed tasks and installed extensions, a permission warning before installing extensions, Defender scanning after downloads (Windows), and post-download action chains.
+- 🎨 **Appearance** — optional Liquid Glass floating panels and font selection (system fonts, font files, or Google Fonts).
 
 ## ⬇️ Download
 
-- [GitHub Releases](https://github.com/seasea1010/TideSpeed/releases)
+- [GitHub Releases](https://github.com/seasea1010/TideSpeed/releases) — v2.0.1 is in preparation; Windows builds come first.
+- [Homepage](https://tidespeed.pages.dev) · [Wiki](https://github.com/seasea1010/TideSpeed/wiki) · [Chrome extension (CRX)](https://github.com/seasea1010/TideSpeed/raw/main/browser-extension/tidespeed-chrome-extension.crx)
 
 ### 🛠️ Command-line tool
 
@@ -133,18 +138,6 @@ cd ui/flutter
 flutter build ios --no-codesign
 ```
 
-#### Web
-
-Build the web app and server:
-
-```bash
-cd ui/flutter
-flutter build web
-cd ../../
-rm -rf cmd/web/dist
-cp -r ui/flutter/build/web cmd/web/dist
-CGO_ENABLED=0 go build -tags nosqlite,web -ldflags="-s -w" -o bin/ github.com/GopeedLab/gopeed/cmd/web
-```
 
 ## ❤️ Credits
 
