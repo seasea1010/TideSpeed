@@ -31,11 +31,24 @@ enum UpdateChannel {
 
 const _channelEnv = String.fromEnvironment('UPDATE_CHANNEL');
 
+/// Marker file the Windows installer payload carries next to the exe.
+/// Portable and installer packages share one flutter build (building
+/// twice just to bake in a dart-define doubled the Windows build), so
+/// the channel is detected from this marker at runtime instead.
+const windowsInstallerMarkerName = 'tidespeed-installer.txt';
+
+bool hasWindowsInstallerMarker(String exeDir) =>
+    File(path.join(exeDir, windowsInstallerMarkerName)).existsSync();
+
 UpdateChannel? get updateChannel {
   for (final channel in UpdateChannel.values) {
     if (channel.name == _channelEnv) return channel;
   }
-  if (Util.isWindows()) return UpdateChannel.windowsPortable;
+  if (Util.isWindows()) {
+    return hasWindowsInstallerMarker(path.dirname(Platform.resolvedExecutable))
+        ? UpdateChannel.windowsInstaller
+        : UpdateChannel.windowsPortable;
+  }
   if (Util.isMacos()) return UpdateChannel.macosDmg;
   if (Util.isAndroid()) return UpdateChannel.androidApk;
   if (Util.isIOS()) return UpdateChannel.iosIpa;

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +47,14 @@ void main() {
     ]) {
       expect(appUpdateAssetName('2.0.0', channel, 'arm64'), isEmpty);
     }
+  });
+
+  test('windows installer marker detection', () async {
+    final dir = await Directory.systemTemp.createTemp('tidespeed-marker-');
+    addTearDown(() => dir.delete(recursive: true));
+    expect(hasWindowsInstallerMarker(dir.path), isFalse);
+    await File('${dir.path}/$windowsInstallerMarkerName').writeAsString('installer');
+    expect(hasWindowsInstallerMarker(dir.path), isTrue);
   });
 
   test('selects the matching bilingual release notes', () {
