@@ -69,27 +69,80 @@
   .hero-note { margin-top: 14px; color: #8fb2c1; font-size: 13px; }
 
   .mock {
-    background: #ffffff; color: #1a1a1c; border-radius: 14px;
-    border: 1px solid #d8e2e7; padding: 0 0 18px;
-    font-size: 13px; max-width: 760px; margin: 44px auto 0; text-align: left;
+    background: #0b0f14; color: #e6edf3; border-radius: 12px;
+    border: 1px solid #232c36; overflow: hidden;
+    font-size: 13px; max-width: 860px; margin: 44px auto 0; text-align: left;
+    line-height: 1.5;
   }
-  .mock-bar {
-    display: flex; align-items: center; gap: 8px;
-    padding: 12px 16px; border-bottom: 1px solid #e8eef1;
+  .mock-body { display: grid; grid-template-columns: 56px 196px 1fr; min-height: 380px; }
+  .mock-rail {
+    background: #0e141b; border-right: 1px solid #1c242e;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 14px 0; gap: 18px; color: #9aa7b4;
   }
-  .mock-bar .dot { width: 10px; height: 10px; border-radius: 50%; background: #d5dee3; }
-  .mock-bar .title { margin-left: 6px; font-weight: 700; color: #40525c; }
-  .mock-body { display: grid; grid-template-columns: 132px 1fr; }
-  .mock-side { padding: 16px 14px; border-right: 1px solid #e8eef1; color: #5c6b73; }
-  .mock-side div { padding: 5px 8px; border-radius: 6px; white-space: nowrap; }
-  .mock-side .on { background: #e6f4f7; color: #0b2e3f; font-weight: 700; }
-  .mock-main { padding: 16px 18px 4px; }
-  .task { margin-bottom: 16px; }
+  .mock-rail img { width: 26px; height: 26px; border-radius: 6px; }
+  .mock-rail svg { width: 20px; height: 20px; display: block; }
+  .mock-rail .on {
+    background: #173f42; color: #e6edf3; border-radius: 999px;
+    padding: 5px 12px; margin: -5px 0;
+  }
+  .mock-pane {
+    background: #10161e; border-right: 1px solid #1c242e;
+    padding: 18px 14px 14px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .mock-pane h4 { margin: 0 4px 12px; font-size: 13px; font-weight: 600; color: #c9d4de; }
+  .mock-filter {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 10px; border-radius: 8px; color: #c9d4de; white-space: nowrap;
+  }
+  .mock-filter svg { width: 16px; height: 16px; flex: none; }
+  .mock-filter .count {
+    margin-left: auto; background: #1d2733; color: #9aa7b4;
+    border-radius: 999px; padding: 0 7px; font-size: 11px; line-height: 18px;
+  }
+  .mock-filter.on { background: #173f42; color: #ffffff; font-weight: 700; }
+  .mock-filter.on .count { background: #0e2c2f; color: #c9d4de; }
+  .mock-speed {
+    margin-top: auto; border: 1px solid #232c36; border-radius: 8px;
+    padding: 10px 12px; display: flex; align-items: center; gap: 10px;
+    color: #9aa7b4; font-size: 11px;
+  }
+  .mock-speed svg { width: 44px; height: 26px; flex: none; }
+  .mock-speed .vals { margin-left: auto; text-align: right; white-space: nowrap; }
+  .mock-speed b { color: #e6edf3; font-size: 12px; }
+  .mock-main { padding: 18px 20px; min-width: 0; }
+  .mock-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
+  .mock-search {
+    display: flex; align-items: center; gap: 8px; color: #7d8b99;
+    background: #111922; border: 1px solid #232c36; border-radius: 8px;
+    padding: 8px 12px; width: 260px; max-width: 45%;
+  }
+  .mock-search svg { width: 15px; height: 15px; flex: none; }
+  .mock-search span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mock-create {
+    margin-left: auto; background: #ffffff; color: #0b0f14; font-weight: 700;
+    border-radius: 8px; padding: 8px 16px; white-space: nowrap;
+  }
+  .mock-iconbtn {
+    width: 36px; height: 36px; flex: none; display: grid; place-items: center;
+    background: #111922; border: 1px solid #232c36; border-radius: 8px; color: #c9d4de;
+  }
+  .mock-iconbtn svg { width: 16px; height: 16px; }
+  .task {
+    background: #10161e; border: 1px solid #1c242e; border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 12px;
+  }
   .task .name { font-weight: 700; display: flex; justify-content: space-between; gap: 10px; }
-  .task .meta { color: #7a878f; font-size: 12px; }
-  .bar { height: 7px; border-radius: 4px; background: #e6edf0; margin-top: 6px; overflow: hidden; }
-  .bar i { display: block; height: 100%; background: var(--cyan); border-radius: 4px; }
+  .task .name span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task .meta { color: #7d8b99; font-size: 12px; margin-top: 2px; }
+  .bar { height: 6px; border-radius: 3px; background: #1d2733; margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--cyan); border-radius: 3px; }
   .bar.done i { background: #79c476; }
+  @media (max-width: 680px) {
+    .mock-body { grid-template-columns: 48px 1fr; }
+    .mock-pane { display: none; }
+    .mock-search { display: none; }
+  }
 
   main { padding: 56px 0 8px; }
   section { margin-bottom: 56px; }
@@ -196,34 +249,48 @@
       </div>
       <p class="hero-note">無料・オープンソース（GPL-3.0）・Windows / macOS / Linux / Android / iOS 対応</p>
     </div>
-    <!-- TODO: 最新版のスクリーンショットが撮れたら、このモックを screenshot.png に差し替える -->
+    <!-- モックは実アプリのスクリーンショットを参考にHTML/CSS要素で再現 -->
     <div class="mock" aria-hidden="true">
-      <div class="mock-bar">
-        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-        <span class="title">Tidespeed</span>
-      </div>
       <div class="mock-body">
-        <div class="mock-side">
-          <div class="on">ダウンロード中</div>
-          <div>完了</div>
-          <div>カテゴリ</div>
-          <div>拡張機能</div>
-          <div>設定</div>
+        <div class="mock-rail">
+          <img src="icon.png" alt="">
+          <span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4a2 2 0 1 1 4 0v2h5v5h-2a2 2 0 1 0 0 4h2v5h-5v-2a2 2 0 1 0-4 0v2H4v-5h2a2 2 0 1 0 0-4H4V6h5V4Z"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/></svg>
+        </div>
+        <div class="mock-pane">
+          <h4>タスク</h4>
+          <div class="mock-filter on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/></svg>ダウンロード中<span class="count">2</span></div>
+          <div class="mock-filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>完了<span class="count">1</span></div>
+          <div class="mock-filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>失敗<span class="count">0</span></div>
+          <div class="mock-speed">
+            <svg viewBox="0 0 48 28" fill="none" stroke="#3a4654" stroke-width="2" stroke-linecap="round"><path d="M4 24a20 20 0 0 1 40 0"/><path d="M24 24 34 12" stroke="#c9d4de"/><circle cx="24" cy="24" r="2.5" fill="#c9d4de" stroke="none"/></svg>
+            <div class="vals">↓ <b>58.4</b> MB/s<br>↑ <b>1.2</b> MB/s</div>
+          </div>
         </div>
         <div class="mock-main">
+          <div class="mock-toolbar">
+            <div class="mock-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>ダウンロードを検索...</span></div>
+            <span class="mock-create">＋ タスクを作成</span>
+            <span class="mock-iconbtn"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span>
+            <span class="mock-iconbtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l12-7z"/></svg></span>
+            <span class="mock-iconbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span>
+            <span class="mock-iconbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M4 12h7M4 18h4M17 4v13M13.5 13.5 17 17l3.5-3.5"/></svg></span>
+          </div>
           <div class="task">
-            <div class="name"><span>ubuntu-24.04.iso</span><span>68%</span></div>
-            <div class="meta">4.1 GB / 6.0 GB ・ 32接続</div>
+            <div class="name"><span>ubuntu-24.04-desktop-amd64.iso</span><span>68%</span></div>
+            <div class="meta">4.1 GB / 6.0 GB ・ 42.0 MB/s ・ 残り約45秒 ・ 32接続</div>
             <div class="bar"><i style="width:68%"></i></div>
           </div>
           <div class="task">
             <div class="name"><span>video.mp4</span><span>34%</span></div>
-            <div class="meta">HLS ・ セグメント16並列</div>
+            <div class="meta">HLS ・ 16.4 MB/s ・ 残り約3分 ・ セグメント16並列</div>
             <div class="bar"><i style="width:34%"></i></div>
           </div>
           <div class="task">
             <div class="name"><span>archive.zip</span><span>完了</span></div>
-            <div class="meta">自動で展開済み</div>
+            <div class="meta">248 MB ・ 自動で展開済み</div>
             <div class="bar done"><i style="width:100%"></i></div>
           </div>
         </div>
