@@ -84,6 +84,7 @@ jobs:
       - uses: subosito/flutter-action@v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
       - name: Run the shared category rule table on the ui side
         working-directory: ui/flutter
         run: |
@@ -103,6 +104,7 @@ jobs:
       - uses: subosito/flutter-action@v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
       - name: Prepare Flutter tests
         working-directory: ui/flutter
         run: |
@@ -142,6 +144,7 @@ jobs:
         if: runner.os == 'macOS'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
       - name: Test Windows FFmpeg memory and stream lifecycle
         if: runner.os == 'Windows'
         run: go test -v -count=1 -timeout 180s ./pkg/download/engine/ffmpeg ./pkg/download/engine/inject/stream ./pkg/download/engine
@@ -273,6 +276,7 @@ jobs:
         with:
           channel: ${{ matrix.flutter_channel || 'stable' }}
           flutter-version: ${{ matrix.flutter_version || env.FLUTTER_VERSION }}
+          cache: true
       - if: runner.os == 'Windows'
         run: |
           go build -tags nosqlite -ldflags="-w -s" -buildmode=c-shared -o ui/flutter/windows/libgopeed.dll github.com/GopeedLab/gopeed/bind/desktop
@@ -307,6 +311,7 @@ jobs:
       - uses: subosito/flutter-action@v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
       - run: |
           go install golang.org/x/mobile/cmd/gomobile@latest
           go get golang.org/x/mobile/bind
@@ -354,6 +359,7 @@ jobs:
       - uses: subosito/flutter-action@v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
       - name: Build
         run: |
           cd ui/flutter
@@ -377,6 +383,7 @@ jobs:
       - uses: subosito/flutter-action@v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
       - name: Build
         run: |
           cd ui/flutter
@@ -422,6 +429,7 @@ jobs:
       - uses: subosito/flutter-action@v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
       - name: Analyze and run all Flutter tests
         working-directory: ui/flutter
         run: |
