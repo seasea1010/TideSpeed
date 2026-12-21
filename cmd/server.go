@@ -37,7 +37,7 @@ func Start(cfg *model.StartConfig) error {
 		}
 
 		downloadDir := downloadCfg.DownloadDir
-		// Set default download dir, in docker, it will be ${exe}/Downloads, else it will be ${user}/Downloads
+		// Set default download dir to ${user}/Downloads.
 		if downloadDir == "" {
 			if base.InDocker == "true" {
 				downloadDir = filepath.Join(filepath.Dir(cfg.StorageDir), "Downloads")

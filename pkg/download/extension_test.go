@@ -2063,3 +2063,42 @@ func waitForTaskStatus(t *testing.T, downloader *Downloader, id string, status b
 	snapshot, err := downloader.RuntimeStatus(id)
 	t.Fatalf("timeout waiting for task %s status %s: got %+v, error=%v", id, status, snapshot, err)
 }
+
+// A script that registers no handler must not re-run the previous
+// script's handler: the Events map used to be shared across scripts.
+func TestExtensionTriggerDoesNotReuseHandlers(t *testing.T) {
+	d := NewDownloader(&DownloaderConfig{Storage: NewMemStorage(), StorageDir: t.TempDir()})
+	if err := d.Setup(); err != nil {
+		t.Fatal(err)
+	}
+	defer d.Clear()
+	install := func(name, script string) {
+		t.Helper()
+		dir := t.TempDir()
+		manifest := `{"name":"` + name + `","title":"` + name + `","version":"0.0.1",` +
+			`"scripts":[{"event":"onStart","match":{"labels":["test"]},"entry":"index.js"}]}`
+		for file, content := range map[string]string{"manifest.json": manifest, "index.js": script} {
+			if err := os.WriteFile(filepath.Join(dir, file), []byte(content), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := d.InstallExtensionByFolder(dir, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	install("counter", `gopeed.events.onStart(async ctx => {
+		const n = parseInt(ctx.task.meta.req.labels.count || "0", 10) + 1;
+		await ctx.task.meta.req.putLabel('count', String(n));
+	});`)
+	// Matches the same event but registers nothing.
+	install("silent", `gopeed.logger.info("no handler here");`)
+
+	req := &base.Request{URL: "https://example.com/file", Labels: map[string]string{"test": "true"}}
+	task := &Task{Protocol: "http", Meta: &fetcher.FetcherMeta{Req: req, Opts: &base.Options{}}}
+	if err := d.triggerOnStart(task); err != nil {
+		t.Fatal(err)
+	}
+	if req.Labels["count"] != "1" {
+		t.Fatalf("onStart ran %q times, want exactly 1", req.Labels["count"])
+	}
+}

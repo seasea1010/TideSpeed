@@ -252,17 +252,11 @@ media duration. Matroska/WebM use deterministic identifiers and live muxing
 for the non-seekable WASM output.
 
 
-## Agent / MCP automation
+## Automation
 
-Call MCP `resolve_task` first for supported URLs so matching enabled
-extensions can run `onResolve`. If the result contains an `id`, pass it as
-`rid` to `create_task`; for multi-file BitTorrent resources use the original
-file indexes in `opts.selectFiles`. If it returns independent `res.files`
-without an ID, create each selected file with its complete `file.req` and
-`opts.name = file.name`. Preserve all request fields, especially labels, even
-when multiple files share the same URL.
-
-REST clients can submit the same selected members in `reqs` through
-`POST /api/v1/tasks/batch`. See the [batch API documentation](../../../../_docs/task-batch-api.md).
+REST clients can resolve a URL first so matching enabled extensions can
+run `onResolve`, then submit the selected files in `reqs` through
+`POST /api/v1/tasks/batch`. See the
+[batch API documentation](../../../../_docs/task-batch-api.md).
 Do not reconstruct a raw URL request in place of an extension-resolved file
 request: this bypasses URL-matching resolution and loses its processing context.

@@ -10,6 +10,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../api/model/create_task.dart';
+import '../../../../app/application/app_runtime_controller.dart';
 import '../../../../api/model/request.dart';
 import '../../../../app/router/app_router.dart';
 import '../../../../core/security/secure_storage.dart';
@@ -18,10 +19,13 @@ import '../../../../core/window/app_window_chrome.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../shared/theme/app_design_tokens.dart';
 import '../../../../shared/theme/app_palette.dart';
+import '../../../../shared/widgets/app_dialog.dart';
+import '../../../../shared/widgets/app_glass.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../../shared/widgets/app_tooltip.dart';
 import '../../../home/presentation/widgets/primary_rail.dart';
+import '../../application/browser_profile_vault.dart';
 
 /// Whether the built-in browser can run on this platform.
 ///
@@ -64,18 +68,164 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   int _webViewGeneration = 0;
   Timer? _initWatchdog;
 
+  // Windows: the WebView2 profile lives in an explicit user-data
+  // folder that BrowserProfileVault decrypts before first open and
+  // seals on app exit. The WebView is only built once it is ready.
+  WebViewEnvironment? _environment;
+  Future<void> Function()? _environmentDisposer;
+  bool _profileReady = false;
+  bool _preparingProfile = false;
+  String? _profileError;
+
+  bool get _isWindows => !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+
   @override
   void initState() {
     super.initState();
     _addressController.text = _lastUrl ?? _homeUrl;
     unawaited(_restoreLastUrl());
-    _armInitWatchdog();
+    if (_isWindows && browserPageSupported) {
+      unawaited(_prepareProfile());
+    } else {
+      _profileReady = true;
+      _armInitWatchdog();
+    }
+  }
+
+  Future<bool> _profileEncryptionEnabled() async {
+    try {
+      final runtime = await ref.read(appRuntimeControllerProvider.future).timeout(const Duration(seconds: 10));
+      return runtime.downloaderConfig.extra.browserProfileEncryption;
+    } catch (_) {
+      // Config not loaded yet: default on, matching ExtraConfig.
+      return ref.read(appRuntimeControllerProvider).value?.downloaderConfig.extra.browserProfileEncryption ?? true;
+    }
+  }
+
+  Future<void> _prepareProfile() async {
+    if (_preparingProfile) return;
+    _preparingProfile = true;
+    if (mounted) {
+      setState(() {
+        _profileError = null;
+      });
+    }
+    try {
+      final enabled = await _profileEncryptionEnabled();
+      final vault = BrowserProfileVault.instance;
+      BrowserProfilePrepareResult result;
+      try {
+        result = await vault.prepare(encryptionEnabled: enabled);
+      } on BrowserProfileDecryptException catch (error) {
+        if (!mounted) return;
+        final choice = await _showDecryptFailureDialog(plainAvailable: error.plainAvailable);
+        if (!mounted) return;
+        if (choice == _DecryptFailureChoice.usePlain) {
+          final dir = await vault.usePlainAfterDecryptFailure();
+          result = BrowserProfilePrepareResult(profileDir: dir, source: BrowserProfileSource.plainOnly);
+        } else if (choice == _DecryptFailureChoice.startFresh) {
+          final dir = await vault.startFreshAfterDecryptFailure();
+          result = BrowserProfilePrepareResult(profileDir: dir, source: BrowserProfileSource.none);
+        } else {
+          // Cancelled: do not open the browser, do not touch the
+          // encrypted file.
+          setState(() => _profileError = 'decrypt-cancelled');
+          return;
+        }
+      }
+      if (result.crashLeftover && mounted) {
+        showAppToast(context, context.l10n.browserProfileCrashLeftover);
+      }
+      final environment = await WebViewEnvironment.create(
+        settings: WebViewEnvironmentSettings(userDataFolder: result.profileDir.path),
+      );
+      if (!mounted) {
+        await environment.dispose();
+        return;
+      }
+      _environment = environment;
+      _environmentDisposer = () async {
+        final env = _environment;
+        _environment = null;
+        // Sealing for exit/update/shutdown disposed the environment.
+        // If the app survives (update failed, shutdown cancelled),
+        // the page must not rebuild the WebView on the default
+        // user-data folder; show the retry state instead, which
+        // re-prepares (decrypts) the profile.
+        if (mounted) {
+          setState(() {
+            _profileReady = false;
+            _profileError = 'sealed-for-exit';
+            _webViewCreated = false;
+            _controller = null;
+          });
+        }
+        await env?.dispose();
+      };
+      vault.registerEnvironmentDisposer(_environmentDisposer);
+      setState(() {
+        _profileReady = true;
+        _profileError = null;
+      });
+      _armInitWatchdog();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _profileError = error.toString());
+        showAppToast(context, error.toString(), type: AppToastType.error);
+      }
+    } finally {
+      _preparingProfile = false;
+    }
+  }
+
+  Future<_DecryptFailureChoice?> _showDecryptFailureDialog({required bool plainAvailable}) async {
+    final overlay = showAppDialog<_DecryptFailureChoice>(
+      context: context,
+      barrierDismissable: false,
+      builder: (dialogContext) => AlertDialog(
+        barrierColor: Colors.transparent,
+        key: const ValueKey('browser-profile-decrypt-failed-dialog'),
+        title: Text(dialogContext.l10n.browserProfileDecryptFailedTitle),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Text(dialogContext.l10n.browserProfileDecryptFailed),
+        ),
+        actions: [
+          SecondaryButton(onPressed: () => closeOverlay(dialogContext, null), child: Text(dialogContext.l10n.cancel)),
+          if (plainAvailable)
+            SecondaryButton(
+              onPressed: () => closeOverlay(dialogContext, _DecryptFailureChoice.usePlain),
+              child: Text(dialogContext.l10n.browserProfileUsePlain),
+            ),
+          PrimaryButton(
+            onPressed: () => closeOverlay(dialogContext, _DecryptFailureChoice.startFresh),
+            child: Text(dialogContext.l10n.browserProfileStartFresh),
+          ),
+        ],
+      ),
+    );
+    return overlay.future;
   }
 
   @override
   void dispose() {
     _initWatchdog?.cancel();
     _addressController.dispose();
+    // Closing the browser page disposes the WebView2 environment so
+    // its browser process exits instead of lingering with cookies in
+    // memory. The plaintext profile stays until app exit seals it;
+    // reopening the page recreates the environment on the same
+    // folder. Only clear the vault disposer if it is still ours.
+    final environment = _environment;
+    _environment = null;
+    if (environment != null) {
+      // Only clear the vault disposer if it is still ours; a newer
+      // page may already have registered its own.
+      if (identical(BrowserProfileVault.instance.environmentDisposer, _environmentDisposer)) {
+        BrowserProfileVault.instance.registerEnvironmentDisposer(null);
+      }
+      unawaited(environment.dispose());
+    }
     super.dispose();
   }
 
@@ -93,6 +243,10 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   }
 
   void _retryWebView() {
+    if (_isWindows && !_profileReady) {
+      unawaited(_prepareProfile());
+      return;
+    }
     setState(() {
       _webViewError = null;
       _webViewCreated = false;
@@ -219,7 +373,11 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
     try {
       final headers = <String, String>{};
       try {
-        final cookies = await CookieManager.instance().getCookies(url: WebUri(url));
+        final cookieManager = CookieManager.instance(
+          webViewEnvironment: _environment,
+          profileId: _environment == null ? _profileId : null,
+        );
+        final cookies = await cookieManager.getCookies(url: WebUri(url));
         if (cookies.isNotEmpty) {
           headers['Cookie'] = cookies.map((c) => '${c.name}=${c.value}').join('; ');
         }
@@ -237,6 +395,8 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
         ),
       );
       await AppRouter.openCreateTask(createTask: createTask);
+      // Do not keep the cookie string around longer than the handoff.
+      headers.clear();
     } catch (error) {
       if (mounted) showAppToast(context, error.toString(), type: AppToastType.error);
     } finally {
@@ -279,7 +439,10 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(
-                top: isDesktop && AppWindowChrome.reservesHeaderInset ? AppDesignTokens.windowHeaderHeight : 0,
+                top: isDesktop
+                    ? (AppWindowChrome.reservesHeaderInset ? AppDesignTokens.windowHeaderHeight : 0) +
+                          AppGlassScope.contentTopInset(context)
+                    : 0,
               ),
               child: content,
             ),
@@ -414,7 +577,11 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
           children: [
             Icon(Icons.error_outline_rounded, size: 40, color: palette.textMuted),
             const SizedBox(height: 16),
-            Text(context.l10n.browserInitTimeout, textAlign: TextAlign.center, style: TextStyle(color: palette.textMuted)),
+            Text(
+              context.l10n.browserInitTimeout,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: palette.textMuted),
+            ),
             const SizedBox(height: 20),
             Wrap(
               spacing: 12,
@@ -435,16 +602,32 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   }
 
   Widget _buildWebView() {
-    if (_webViewError != null) {
+    if (_webViewError != null || _profileError != null) {
       return _buildWebViewError(context, AppPalette.of(context));
+    }
+    if (!_profileReady) {
+      final palette = AppPalette.of(context);
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(context.l10n.browserProfilePreparing, style: TextStyle(color: palette.textMuted)),
+          ],
+        ),
+      );
     }
     return InAppWebView(
       key: ValueKey('tidespeed-browser-webview-$_webViewGeneration'),
+      webViewEnvironment: _environment,
       initialUrlRequest: URLRequest(url: WebUri(_lastUrl ?? _homeUrl)),
       initialSettings: InAppWebViewSettings(
         // Dedicated persistent profile: cookies and login state survive
-        // restarts, separate from extension WebViews.
-        profileId: _profileId,
+        // restarts, separate from extension WebViews. On Windows the
+        // explicit WebView2 user-data folder (see BrowserProfileVault)
+        // replaces profileId, which the Windows plugin ignores.
+        profileId: _environment == null ? _profileId : null,
         javaScriptEnabled: true,
         useShouldOverrideUrlLoading: true,
         mediaPlaybackRequiresUserGesture: false,
@@ -457,11 +640,7 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
       onReceivedError: (controller, request, error) {
         if (request.isForMainFrame != true || !mounted) return;
         setState(() => _progress = 1);
-        showAppToast(
-          context,
-          '${context.l10n.browserLoadError}: ${error.description}',
-          type: AppToastType.error,
-        );
+        showAppToast(context, '${context.l10n.browserLoadError}: ${error.description}', type: AppToastType.error);
       },
       onReceivedHttpError: (controller, request, errorResponse) {
         if (request.isForMainFrame != true || !mounted) return;
@@ -519,3 +698,5 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
     );
   }
 }
+
+enum _DecryptFailureChoice { usePlain, startFresh }

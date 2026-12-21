@@ -1,6 +1,7 @@
 enum TaskEventType {
   done(1, 'task.done'),
-  error(2, 'task.error');
+  error(2, 'task.error'),
+  virusTotal(64, 'task.virustotal');
 
   const TaskEventType(this.mask, this.wireName);
 
@@ -20,12 +21,21 @@ extension TaskEventTypeSet on Set<TaskEventType> {
 }
 
 class TaskEvent {
-  const TaskEvent({required this.type, required this.taskId, required this.name, this.error});
+  const TaskEvent({
+    required this.type,
+    required this.taskId,
+    required this.name,
+    this.error,
+    this.virusTotalDetected = 0,
+    this.virusTotalTotal = 0,
+  });
 
   final TaskEventType type;
   final String taskId;
   final String name;
   final String? error;
+  final int virusTotalDetected;
+  final int virusTotalTotal;
 
   factory TaskEvent.fromJson(Map<String, dynamic> json) {
     return TaskEvent(
@@ -33,6 +43,8 @@ class TaskEvent {
       taskId: json['taskId'] as String,
       name: json['name'] as String? ?? '',
       error: json['error'] as String?,
+      virusTotalDetected: json['virusTotalDetected'] as int? ?? 0,
+      virusTotalTotal: json['virusTotalTotal'] as int? ?? 0,
     );
   }
 }

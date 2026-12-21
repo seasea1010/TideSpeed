@@ -1,6 +1,8 @@
 package download
 
 import (
+	"fmt"
+	"os"
 	"sync"
 )
 
@@ -25,6 +27,9 @@ func NewExtractionJob(id string, execute func()) *ExtractionJob {
 
 // Wait blocks until the job has been executed
 func (j *ExtractionJob) Wait() {
+	if j == nil || j.done == nil {
+		return
+	}
 	<-j.done
 }
 
@@ -82,6 +87,12 @@ func (q *ExtractionQueue) Stop() {
 // The job will be executed when its turn comes (FIFO order)
 // Returns the job so the caller can wait for completion if needed
 func (q *ExtractionQueue) Enqueue(job *ExtractionJob) *ExtractionJob {
+	if job == nil {
+		return nil
+	}
+	if job.done == nil {
+		job.done = make(chan struct{})
+	}
 	q.mu.Lock()
 	defer q.mu.Unlock()
 
@@ -175,13 +186,20 @@ func (q *ExtractionQueue) worker() {
 		q.jobs = q.jobs[1:]
 		q.mu.Unlock()
 
-		// Execute the job outside the lock
-		if job.Execute != nil {
-			job.Execute()
-		}
-
-		// Signal that the job is done
-		close(job.done)
+		// Execute the job outside the lock. A panicking job must not kill
+		// the only worker: every later extraction (and anything queued
+		// behind it) would silently never run.
+		func() {
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					fmt.Fprintf(os.Stderr, "extraction job %s panicked: %v\n", job.ID, recovered)
+				}
+				close(job.done)
+			}()
+			if job.Execute != nil {
+				job.Execute()
+			}
+		}()
 	}
 }
 

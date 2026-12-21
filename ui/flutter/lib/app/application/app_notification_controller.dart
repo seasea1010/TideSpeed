@@ -170,6 +170,14 @@ class AppNotificationController extends AsyncNotifier<AppNotificationState> {
               taskId: event.taskId,
               withActions: true,
             );
+          case TaskEventType.virusTotal:
+            await _showNotification(
+              locale: locale,
+              title: locale.virusTotalNotificationTitle,
+              body: locale.virusTotalNotificationBody(event.name, event.virusTotalDetected, event.virusTotalTotal),
+              taskId: event.taskId,
+              withActions: false,
+            );
           case TaskEventType.error:
             // A failed download has no usable output to open, so no buttons.
             await _showNotification(
@@ -214,13 +222,25 @@ class AppNotificationController extends AsyncNotifier<AppNotificationState> {
         windows: WindowsNotificationDetails(
           actions: [
             if (target != null && target.canOpenFile)
-              WindowsAction(content: locale.openFile, arguments: NotificationActionSpec(id: _openFileAction, path: target.path).encode()),
+              WindowsAction(
+                content: locale.openFile,
+                arguments: NotificationActionSpec(id: _openFileAction, path: target.path).encode(),
+              ),
             if (target != null)
-              WindowsAction(content: locale.openFolder, arguments: NotificationActionSpec(id: _openFolderAction, path: target.path).encode()),
+              WindowsAction(
+                content: locale.openFolder,
+                arguments: NotificationActionSpec(id: _openFolderAction, path: target.path).encode(),
+              ),
           ],
         ),
       );
-      await _plugin.show(id: _notificationId++, title: title, body: body, notificationDetails: details, payload: payload);
+      await _plugin.show(
+        id: _notificationId++,
+        title: title,
+        body: body,
+        notificationDetails: details,
+        payload: payload,
+      );
     } catch (error, stackTrace) {
       logger.w('show notification failed (taskId=$taskId)', error, stackTrace);
     }

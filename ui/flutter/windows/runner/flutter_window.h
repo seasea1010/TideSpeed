@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "secure_storage_channel.h"
+#include "session_end_channel.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -32,6 +33,9 @@ class FlutterWindow : public Win32Window {
 
   // TPM/DPAPI secure storage channel (kept alive for the window lifetime).
   std::unique_ptr<SecureStorageChannel> secure_storage_channel_;
+
+  // OS shutdown/logoff notification channel (profile sealing).
+  std::unique_ptr<SessionEndChannel> session_end_channel_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

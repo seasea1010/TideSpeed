@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -381,7 +382,7 @@ func mergeReqExtra(cur *base.Request, incoming *base.Request) error {
 // folder of the dropped plan is removed too: this only runs while the
 // fetcher is quiescent, so no run can still be writing into it.
 func (f *Fetcher) dropPlanLocked() {
-	if f.state != nil && f.state.StagingDir != "" {
+	if f.state != nil && f.validStagingDirLocked(f.state.StagingDir) {
 		os.RemoveAll(f.state.StagingDir)
 	}
 	f.state = nil
@@ -472,6 +473,12 @@ func (f *Fetcher) Start() (err error) {
 		run.cancel()
 		close(run.done)
 		return err
+	}
+	// Drop a stale result (e.g. ErrPaused from the previous run) so the
+	// next Wait observes only this run.
+	select {
+	case <-f.DoneCh:
+	default:
 	}
 	f.activeRun = run
 	f.mu.Unlock()
@@ -574,6 +581,12 @@ func (f *Fetcher) supervise(run *hlsRun) {
 
 	if run.ctx.Err() != nil {
 		f.clearActiveRun(run)
+		// Wake the completion watcher: a paused run reports ErrPaused
+		// instead of leaving Wait blocked until the next resume.
+		select {
+		case f.DoneCh <- fetcher.ErrPaused:
+		default:
+		}
 		return
 	}
 	var err error
@@ -584,9 +597,13 @@ func (f *Fetcher) supervise(run *hlsRun) {
 		if run.ctx.Err() != nil {
 			// Paused while the merge was in flight (it aborts between
 			// segments and removes its partial output) or just after it
-			// finished: keep the staged segments and exit silently; the
-			// next run re-merges.
+			// finished: keep the staged segments and exit; the next run
+			// re-merges. Still wake Wait with ErrPaused.
 			f.clearActiveRun(run)
+			select {
+			case f.DoneCh <- fetcher.ErrPaused:
+			default:
+			}
 			return
 		}
 		if err == nil {
@@ -765,6 +782,22 @@ func (t *trackingReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// bandwidthReader charges each read to the global rate limiter after it
+// returns, so the stall timer inside keeps measuring the network.
+type bandwidthReader struct {
+	r    io.Reader
+	wait func(ctx context.Context, n int)
+	ctx  context.Context
+}
+
+func (br *bandwidthReader) Read(p []byte) (int, error) {
+	n, err := br.r.Read(p)
+	if n > 0 {
+		br.wait(br.ctx, n)
+	}
+	return n, err
+}
+
 // tryGetSegmentToFile performs one download attempt, streaming the response
 // body into partPath (decrypting on the fly when key is non-nil) and
 // enforcing maxSegmentSize on the transferred bytes. On failure the partial
@@ -793,7 +826,11 @@ func (f *Fetcher) tryGetSegmentToFile(run *hlsRun, seg *Segment, key, iv []byte,
 	// Read at most one byte past the limit so an oversized body is detected
 	// without streaming it all to disk first. ContentLength is only a hint;
 	// this is the actual enforcement (chunked or lying servers included).
-	src := &trackingReader{r: io.LimitReader(&stallReader{rc: resp.Body, timeout: f.timeout()}, maxSegmentSize+1)}
+	body := io.Reader(&stallReader{rc: resp.Body, timeout: f.timeout()})
+	if f.Ctl != nil && f.Ctl.WaitBandwidth != nil {
+		body = &bandwidthReader{r: body, wait: f.Ctl.WaitBandwidth, ctx: run.ctx}
+	}
+	src := &trackingReader{r: io.LimitReader(body, maxSegmentSize+1)}
 	var written int64
 	var copyErr error
 	if key != nil {
@@ -957,22 +994,124 @@ func segmentPath(tempDir string, idx int64) string {
 // not orphan the staged segments. It lives next to the task output, which is
 // exactly opts.Path for a single-file task. Must be called with f.mu held.
 func (f *Fetcher) resolveStagingDirLocked() string {
-	if f.state.StagingDir == "" {
-		if f.state.StagingID == "" {
-			// Legacy state (or a hand-crafted plan): migrate to a fresh task
-			// owned identity. The old URL-hash folder is deliberately not
-			// reused: its contents cannot be proven to belong to this plan,
-			// and sharing it with another same-URL task is exactly the bug
-			// being fixed. It is left behind as orphaned temp data.
-			f.state.StagingID = randomStagingID()
-		}
+	if !validStagingID(f.state.StagingID) {
+		// Legacy state (or a hand-crafted plan): migrate to a fresh task
+		// owned identity. The old URL-hash folder is deliberately not
+		// reused: its contents cannot be proven to belong to this plan,
+		// and sharing it with another same-URL task is exactly the bug
+		// being fixed. It is left behind as orphaned temp data. A crafted
+		// ID containing path separators is replaced the same way, so it
+		// can never steer the staging folder elsewhere.
+		f.state.StagingID = randomStagingID()
+		f.state.StagingDir = ""
+	}
+	if !f.validStagingDirLocked(f.state.StagingDir) {
+		// A persisted staging folder is only trusted when it is exactly
+		// the folder this task would derive: directly inside the
+		// download directory and named for this staging ID. Anything
+		// else (hand-edited state pointing at an arbitrary directory)
+		// is discarded without deleting it, and the folder is
+		// re-derived. Every RemoveAll of a staging folder goes through
+		// this validation, so it can never remove an unrelated tree.
 		dir := ""
 		if f.meta.Opts != nil {
 			dir = f.meta.Opts.Path
 		}
 		f.state.StagingDir = filepath.Join(dir, tempDirPrefix+f.state.StagingID)
+		if info, err := os.Lstat(f.state.StagingDir); err == nil && info.Mode()&os.ModeSymlink != 0 {
+			// Remove only the link itself, never its target, so segment
+			// writes cannot be redirected out of the download directory.
+			_ = os.Remove(f.state.StagingDir)
+		}
 	}
 	return f.state.StagingDir
+}
+
+// validStagingID reports whether id is a plain identifier with no path
+// meaning. Generated IDs are lowercase hex.
+func validStagingID(id string) bool {
+	if id == "" || len(id) > 64 {
+		return false
+	}
+	for _, r := range id {
+		if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') && r != '-' && r != '_' {
+			return false
+		}
+	}
+	return true
+}
+
+// validStagingDirLocked reports whether dir is exactly this task's
+// staging folder: named tempDirPrefix+StagingID and directly inside the
+// download directory, compared on resolved paths so ".." spellings and
+// symlinked parents cannot disguise a different location.
+func (f *Fetcher) validStagingDirLocked(dir string) bool {
+	if dir == "" || !validStagingID(f.state.StagingID) {
+		return false
+	}
+	if filepath.Base(dir) != tempDirPrefix+f.state.StagingID {
+		return false
+	}
+	if info, err := os.Lstat(dir); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		// Segment writes would follow the link out of the download
+		// directory; never trust a symlinked staging folder.
+		return false
+	}
+	downloadDir := ""
+	if f.meta.Opts != nil {
+		downloadDir = f.meta.Opts.Path
+	}
+	if strings.TrimSpace(downloadDir) == "" {
+		return false
+	}
+	resolvedParent, err := resolvePathForCompare(filepath.Dir(dir))
+	if err != nil {
+		return false
+	}
+	resolvedDownload, err := resolvePathForCompare(downloadDir)
+	if err != nil {
+		return false
+	}
+	return resolvedParent == resolvedDownload
+}
+
+// resolvePathForCompare makes a path absolute and resolves symlinks for
+// the longest existing prefix.
+func resolvePathForCompare(path string) (string, error) {
+	abs, err := filepath.Abs(filepath.Clean(path))
+	if err != nil {
+		return "", err
+	}
+	resolved := abs
+	suffix := ""
+	for {
+		if _, err := os.Lstat(resolved); err != nil {
+			if !errors.Is(err, os.ErrNotExist) {
+				return "", err
+			}
+			parent := filepath.Dir(resolved)
+			if parent == resolved {
+				break
+			}
+			if suffix == "" {
+				suffix = filepath.Base(resolved)
+			} else {
+				suffix = filepath.Join(filepath.Base(resolved), suffix)
+			}
+			resolved = parent
+			continue
+		}
+		evaluated, err := filepath.EvalSymlinks(resolved)
+		if err != nil {
+			return "", err
+		}
+		resolved = evaluated
+		break
+	}
+	if suffix != "" {
+		resolved = filepath.Join(resolved, suffix)
+	}
+	return filepath.Clean(resolved), nil
 }
 
 // prefetchSize probes segment Content-Length via HEAD. Any failure resets all

@@ -27,7 +27,7 @@ void main() {
       ),
     };
     final json = config.toJson();
-    expect(json['githubMirror'], {'enabled': false, 'mirrors': []});
+    expect(json['githubMirror'], {'enabled': false, 'mirrors': [], 'autoSwitchSlow': true});
     expect(json['extra'], isNot(contains('githubMirror')));
     expect(json['extra'], isNot(contains('bt')));
     expect((json['protocolConfig'] as Map)['bt']['customTrackers'], ['udp://example.com:80/announce']);

@@ -45,7 +45,6 @@ void main() {
     final config = DownloaderConfig()
       ..api = ApiServerConfig(
         enable: true,
-        mcpEnable: true,
         network: 'tcp',
         address: '127.0.0.1:4321',
         token: 'secret',
@@ -53,7 +52,6 @@ void main() {
 
     final decoded = DownloaderConfig.fromJson(config.toJson()).api;
     expect(decoded.enable, isTrue);
-    expect(decoded.mcpEnable, isTrue);
     expect(decoded.network, 'tcp');
     expect(decoded.address, '127.0.0.1:4321');
     expect(decoded.token, 'secret');
@@ -106,9 +104,7 @@ void main() {
       ..windowState = WindowStateConfig(isMaximized: true, width: 1280, height: 720)
       ..bookmarks = {'downloads': 'D:/Downloads'}
       ..createHistory = ['https://example.com/file.zip']
-      ..runAsMenubarApp = true
-      ..analyticsEnabled = false
-      ..deviceId = 'client-id';
+      ..runAsMenubarApp = true;
 
     final decoded = DownloaderConfig.fromJson(config.toJson()).extra;
     expect(decoded.windowState.isMaximized, isTrue);
@@ -117,8 +113,6 @@ void main() {
     expect(decoded.bookmarks, {'downloads': 'D:/Downloads'});
     expect(decoded.createHistory, ['https://example.com/file.zip']);
     expect(decoded.runAsMenubarApp, isTrue);
-    expect(decoded.analyticsEnabled, isFalse);
-    expect(decoded.deviceId, 'client-id');
   });
 
   test('the interface scale defaults to the system density and round-trips', () {
@@ -130,25 +124,11 @@ void main() {
     expect(ExtraConfig.fromJson(config.toJson()).uiScalePercent, 150);
   });
 
-  test('usage analytics is opt-in and defaults off', () {
-    expect(DownloaderConfig().extra.analyticsEnabled, isFalse);
-    expect(ExtraConfig.fromJson(null).analyticsEnabled, isFalse);
-    expect(ExtraConfig.fromJson({}).analyticsEnabled, isFalse);
-    expect(ExtraConfig.fromJson({'analyticsEnabled': true}).analyticsEnabled, isTrue);
-  });
+  test('legacy analytics keys in a stored config are ignored', () {
+    final config = ExtraConfig.fromJson({'analyticsEnabled': true, 'deviceId': 'old-id', 'analyticsClientId': 'x'});
 
-  test('legacy analytics client IDs are ignored without migration', () {
-    final config = ExtraConfig.fromJson({'analyticsClientId': 'AP3A.241105.008'});
-
-    expect(config.deviceId, isEmpty);
-    expect(config.toJson(), isNot(contains('analyticsClientId')));
-  });
-
-  test('analytics fallback ID uses only its dedicated config field', () {
-    final config = ExtraConfig.fromJson({'analyticsClientId': 'AP3A.241105.008', 'deviceId': 'stored-fallback'});
-
-    expect(config.deviceId, 'stored-fallback');
-    expect(config.toJson()['deviceId'], 'stored-fallback');
+    expect(config.toJson(), isNot(contains('analyticsEnabled')));
+    expect(config.toJson(), isNot(contains('deviceId')));
     expect(config.toJson(), isNot(contains('analyticsClientId')));
   });
 

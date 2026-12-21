@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,18 +15,17 @@ import '../../../../app/application/app_runtime_controller.dart';
 import '../../../../app/application/location_keep_alive.dart';
 import '../../../../app/application/continued_processing.dart';
 import '../../../../core/common/start_config.dart';
-import '../../../../core/network/gopeed/gopeed_transport.dart';
 import '../../../../core/utils/breakpoints.dart';
 import '../../../../core/window/app_window_chrome.dart';
 import '../../../../shared/services/download_directory_picker.dart';
 import '../../../../shared/theme/app_design_tokens.dart';
 import '../../../../shared/theme/app_palette.dart';
 import '../../../../shared/widgets/app_choice_segmented_control.dart';
+import '../../../../shared/widgets/app_glass.dart';
 import '../../../../shared/widgets/app_loading_button.dart';
 import '../../../../shared/widgets/app_number_input.dart';
 import '../../../../shared/widgets/app_path_picker_field.dart';
 import '../../../../shared/widgets/app_text_field.dart';
-import '../../../../shared/widgets/app_tooltip.dart';
 import '../../../../shared/widgets/app_ui_scale.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../../shared/widgets/responsive_menu_layout.dart';
@@ -36,12 +34,13 @@ import '../../../../util/log_util.dart';
 import '../../../../util/package_info.dart';
 import '../../../../util/scheme_register/scheme_register.dart';
 import '../../../../util/util.dart';
-import '../../../auth/presentation/widgets/web_logout_button.dart';
+import '../../../browser/application/browser_profile_vault.dart';
 import '../../../home/presentation/widgets/primary_rail.dart';
 import '../../application/settings_controller.dart';
 import '../widgets/app_update_dialog.dart';
+import '../widgets/bandwidth_schedule_setting.dart';
 import '../widgets/download_categories_setting.dart';
-import '../widgets/mcp_agent_setup.dart';
+import '../widgets/download_rules_setting.dart';
 import '../widgets/settings_font_control.dart';
 import '../widgets/settings_language_select.dart';
 import '../widgets/settings_startup_window_select.dart';
@@ -62,11 +61,6 @@ String _maskedWebhookUrl(String url) {
   final uri = Uri.tryParse(url);
   if (uri == null || uri.host.isEmpty) return '••••••••';
   return '${uri.scheme}://${uri.host}/••••••••';
-}
-
-String webApiDisplayAddress(Uri pageUri) {
-  final host = pageUri.host.toLowerCase() == 'localhost' ? '127.0.0.1' : pageUri.host;
-  return Uri(host: host, port: pageUri.hasPort ? pageUri.port : null).authority;
 }
 
 class SettingsPage extends ConsumerStatefulWidget {
@@ -100,9 +94,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   final _proxyUserController = TextEditingController();
   final _proxyPasswordController = TextEditingController();
   final _customTrackersController = TextEditingController();
+  final _bandwidthManualLimitController = TextEditingController();
+  final _postDownloadCommandController = TextEditingController();
   final _apiHostController = TextEditingController();
   final _apiPortController = TextEditingController();
   final _apiTokenController = TextEditingController();
+  final _virusTotalApiKeyController = TextEditingController();
 
   DownloaderConfig? _config;
   StartConfig? _startConfig;
@@ -137,6 +134,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _proxyUserController,
     _proxyPasswordController,
     _customTrackersController,
+    _virusTotalApiKeyController,
+    _bandwidthManualLimitController,
+    _postDownloadCommandController,
   ];
 
   List<TextEditingController> get _startTextControllers => [
@@ -183,9 +183,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           _ErrorState(error: error, onRetry: () => ref.read(settingsControllerProvider.notifier).reload()),
       data: (state) {
         _syncConfig(state.config);
-        if (kIsWeb) {
-          _syncWebStartConfig(state.config.api, runtimeState);
-        } else if (runtimeState != null) {
+        if (runtimeState != null) {
           _syncStartConfig(runtimeState.startConfig);
         }
         return ResponsiveMenuLayout<_SettingsSection>(
@@ -265,7 +263,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
     return Padding(
       padding: EdgeInsets.only(
-        top: isDesktop && AppWindowChrome.reservesHeaderInset ? AppDesignTokens.windowHeaderHeight : 0,
+        top: isDesktop
+            ? (AppWindowChrome.reservesHeaderInset ? AppDesignTokens.windowHeaderHeight : 0) +
+                  AppGlassScope.contentTopInset(context)
+            : 0,
       ),
       child: Column(
         children: [
@@ -314,9 +315,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     AppRuntimeState? runtimeState,
   ) {
     final apiConfigDirty = _startConfig != null && _startDraftSignature() != _loadedStartSignature;
-    final canEditApiConfig = !kIsWeb && _apiServerAction == null;
+    final canEditApiConfig = _apiServerAction == null;
     final apiServerVisualState = _apiServerVisualState(runtimeState);
-    final palette = AppPalette.of(context);
     switch (section) {
       case _SettingsSection.basic:
         return _SettingsSectionStack(
@@ -431,6 +431,34 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ),
                     ),
                   ),
+                  if (Util.isWindows())
+                    SettingsItem(
+                      title: context.l10n.browserProfileEncryption,
+                      subtitle: context.l10n.browserProfileEncryptionDescription,
+                      child: shad.Switch(
+                        key: const ValueKey('browser-profile-encryption-switch'),
+                        value: config.extra.browserProfileEncryption,
+                        onChanged: (value) {
+                          _mutateConfig((next) => next.extra.browserProfileEncryption = value);
+                          if (!value) {
+                            final decryptFailedMessage = context.l10n.browserProfileDecryptFailed;
+                            // Turning encryption off restores the
+                            // plaintext profile right away instead of
+                            // leaving it sealed until the browser is
+                            // next opened.
+                            unawaited(
+                              _runAction(() async {
+                                try {
+                                  await BrowserProfileVault.instance.restorePlaintext();
+                                } catch (_) {
+                                  throw StateError(decryptFailedMessage);
+                                }
+                              }),
+                            );
+                          }
+                        },
+                      ),
+                    ),
                   if (Util.isWindows() || Util.isLinux())
                     SettingsItem(
                       title: context.l10n.launchAtStartup,
@@ -522,18 +550,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ),
                   ),
                   SettingsItem(
-                    title: context.l10n.analyticsEnabled,
-                    subtitle: context.l10n.analyticsEnabledDesc,
-                    child: shad.Switch(
-                      value: config.extra.analyticsEnabled,
-                      onChanged: (value) => _mutateConfig((next) {
-                        next.extra.analyticsEnabled = value;
-                        // Opting out also forgets the analytics client ID.
-                        if (!value) next.extra.deviceId = '';
-                      }),
-                    ),
-                  ),
-                  SettingsItem(
                     title: context.l10n.notifyWhenNewVersion,
                     child: shad.Switch(
                       value: config.extra.notifyWhenNewVersion,
@@ -593,6 +609,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ),
                   ),
                   SettingsItem(
+                    title: context.l10n.downloadRules,
+                    subtitle: context.l10n.downloadRulesDescription,
+                    child: DownloadRulesControl(
+                      rules: config.rules,
+                      categories: config.categories,
+                      categoryDisplayName: _categoryName,
+                      onChanged: (rules) => _mutateConfig((next) => next.rules = rules),
+                    ),
+                  ),
+                  SettingsItem(
                     title: context.l10n.maxRunning,
                     subtitle: context.l10n.maxRunningDescription,
                     child: _NumberSettingControl(
@@ -636,6 +662,56 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     child: shad.Switch(
                       value: config.autoDeleteMissingFileTasks,
                       onChanged: (value) => _mutateConfig((next) => next.autoDeleteMissingFileTasks = value),
+                    ),
+                  ),
+                  SettingsItem(
+                    title: context.l10n.bandwidthManualLimit,
+                    subtitle: context.l10n.bandwidthManualLimitDesc,
+                    child: _NumberSettingControl(
+                      fieldKey: const ValueKey('bandwidth-manual-limit-input'),
+                      controller: _bandwidthManualLimitController,
+                      min: 0,
+                      max: 1048576,
+                    ),
+                  ),
+                  SettingsItem(
+                    title: context.l10n.bandwidthScheduleEnable,
+                    subtitle: context.l10n.bandwidthScheduleDesc,
+                    child: shad.Switch(
+                      value: config.bandwidth.scheduleEnabled,
+                      onChanged: (value) => _mutateConfig((next) => next.bandwidth.scheduleEnabled = value),
+                    ),
+                  ),
+                  if (config.bandwidth.scheduleEnabled)
+                    SettingsItem(
+                      title: context.l10n.bandwidthRules,
+                      child: BandwidthRulesControl(
+                        rules: config.bandwidth.rules,
+                        onChanged: (rules) => _mutateConfig((next) => next.bandwidth.rules = rules),
+                      ),
+                    ),
+                  SettingsItem(
+                    title: context.l10n.postDownloadDefenderScan,
+                    subtitle: context.l10n.postDownloadDefenderScanDesc,
+                    child: shad.Switch(
+                      value: config.postDownload.defenderScan,
+                      onChanged: (value) => _mutateConfig((next) => next.postDownload.defenderScan = value),
+                    ),
+                  ),
+                  SettingsItem(
+                    title: context.l10n.postDownloadOpenFolder,
+                    child: shad.Switch(
+                      value: config.postDownload.openFolder,
+                      onChanged: (value) => _mutateConfig((next) => next.postDownload.openFolder = value),
+                    ),
+                  ),
+                  SettingsItem(
+                    title: context.l10n.postDownloadCommand,
+                    subtitle: context.l10n.postDownloadCommandDesc,
+                    child: _TextSettingControl(
+                      fieldKey: const ValueKey('post-download-command-input'),
+                      controller: _postDownloadCommandController,
+                      hintText: context.l10n.postDownloadCommandHint,
                     ),
                   ),
                 ],
@@ -927,20 +1003,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       enabled: canEditApiConfig,
                     ),
                   ),
-                  if (!kIsWeb)
-                    SettingsItem(
-                      title: context.l10n.apiToken,
-                      child: _TextSettingControl(
-                        controller: _apiTokenController,
-                        obscureText: true,
-                        enabled: canEditApiConfig,
-                      ),
+                  SettingsItem(
+                    title: context.l10n.apiToken,
+                    child: _TextSettingControl(
+                      controller: _apiTokenController,
+                      obscureText: true,
+                      enabled: canEditApiConfig,
                     ),
-                  McpSettingsItem(
-                    enabled: _startConfig?.mcpEnable ?? false,
-                    readOnly: !canEditApiConfig,
-                    onChanged: (value) => setState(() => _startConfig?.mcpEnable = value),
-                    onOpenAgentSetup: () => unawaited(_openMcpAgentSetup(runtimeState)),
                   ),
                   Align(
                     alignment: Alignment.centerRight,
@@ -949,27 +1018,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       runSpacing: 8,
                       alignment: WrapAlignment.end,
                       children: [
-                        if (kIsWeb)
-                          AppTooltip(
-                            message: context.l10n.webApiConfigReadOnlyHelp,
-                            child: Padding(
-                              key: const ValueKey('web-api-config-help'),
-                              padding: const EdgeInsets.all(8),
-                              child: Icon(Icons.help_outline, size: 17, color: palette.textMuted),
-                            ),
-                          ),
-                        if (kIsWeb) const WebLogoutButton(),
                         AppLoadingButton(
                           key: const ValueKey('toggle-api-server-button'),
                           onPressed: canEditApiConfig && runtimeState != null ? _toggleApiServer : null,
                           loading: _apiServerAction == _ApiServerAction.toggle,
                           icon: Icon(
-                            kIsWeb || (runtimeState?.apiServerState.running ?? false)
+                            (runtimeState?.apiServerState.running ?? false)
                                 ? Icons.stop_circle_outlined
                                 : Icons.play_circle_outline,
                           ),
                           child: Text(
-                            kIsWeb || (runtimeState?.apiServerState.running ?? false)
+                            (runtimeState?.apiServerState.running ?? false)
                                 ? context.l10n.stopApiServer
                                 : context.l10n.startApiServer,
                           ),
@@ -985,6 +1044,30 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           child: Text(context.l10n.save),
                         ),
                       ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _SettingsBlock(
+              title: context.l10n.virusTotal,
+              child: _SettingsGroup(
+                children: [
+                  SettingsItem(
+                    title: context.l10n.virusTotalApiKey,
+                    subtitle: context.l10n.virusTotalApiKeyDesc,
+                    child: _TextSettingControl(
+                      fieldKey: const ValueKey('virustotal-api-key-input'),
+                      controller: _virusTotalApiKeyController,
+                      obscureText: true,
+                    ),
+                  ),
+                  SettingsItem(
+                    title: context.l10n.virusTotalAutoLookup,
+                    subtitle: context.l10n.virusTotalAutoLookupDesc,
+                    child: shad.Switch(
+                      value: config.virusTotal.autoLookup,
+                      onChanged: (value) => _mutateConfig((next) => next.virusTotal.autoLookup = value),
                     ),
                   ),
                 ],
@@ -1054,6 +1137,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       onChanged: (value) => _mutateConfig((next) => next.githubMirror.enabled = value),
                     ),
                   ),
+                  if (config.githubMirror.enabled)
+                    SettingsItem(
+                      title: context.l10n.githubMirrorAutoSwitchSlow,
+                      subtitle: context.l10n.githubMirrorAutoSwitchSlowDesc,
+                      child: shad.Switch(
+                        value: config.githubMirror.autoSwitchSlow,
+                        onChanged: (value) => _mutateConfig((next) => next.githubMirror.autoSwitchSlow = value),
+                      ),
+                    ),
                   SettingsItem(
                     title: context.l10n.githubMirror,
                     child: SettingsListEditor(
@@ -1128,7 +1220,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     title: context.l10n.logDirectory,
                     subtitle: _logDirectoryLabel,
                     child: shad.SecondaryButton(
-                      onPressed: kIsWeb ? null : _openLogDirectory,
+                      onPressed: _openLogDirectory,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -1181,6 +1273,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _proxyUserController.text = _config!.proxy.usr;
     _proxyPasswordController.text = _config!.proxy.pwd;
     _customTrackersController.text = _config!.protocolConfig.bt.customTrackers.join('\n');
+    _virusTotalApiKeyController.text = _config!.virusTotal.apiKey;
+    _bandwidthManualLimitController.text = _config!.bandwidth.manualLimitKBps.clamp(0, 1048576).toString();
+    _postDownloadCommandController.text = _config!.postDownload.command;
     _syncingControllers = false;
   }
 
@@ -1195,7 +1290,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         _startConfig!.address == config.address &&
         _startConfig!.apiToken == config.apiToken) {
       _startConfig!.apiEnable = config.apiEnable;
-      _startConfig!.mcpEnable = config.mcpEnable;
       _loadedStartSignature = signature;
       return;
     }
@@ -1212,19 +1306,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
     _apiTokenController.text = _startConfig!.apiToken;
     _syncingStartControllers = false;
-  }
-
-  void _syncWebStartConfig(ApiServerConfig config, AppRuntimeState? runtimeState) {
-    final webConfig = StartConfig()
-      ..network = 'tcp'
-      ..address = webApiDisplayAddress(_webApiUri(runtimeState))
-      ..apiEnable = true
-      ..mcpEnable = config.mcpEnable
-      ..storage = ''
-      ..storageDir = ''
-      ..refreshInterval = 0
-      ..apiToken = config.token;
-    _syncStartConfig(webConfig);
   }
 
   void _scheduleTextSave() {
@@ -1340,6 +1421,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     config.proxy.usr = _proxyUserController.text.trim();
     config.proxy.pwd = _proxyPasswordController.text;
     config.protocolConfig.bt.customTrackers = _lines(_customTrackersController.text);
+    config.virusTotal.apiKey = _virusTotalApiKeyController.text.trim();
+    config.bandwidth.manualLimitKBps = _boundedInt(
+      _bandwidthManualLimitController,
+      fallback: config.bandwidth.manualLimitKBps,
+      min: 0,
+      max: 1048576,
+    );
+    config.postDownload.command = _postDownloadCommandController.text.trim();
   }
 
   Future<bool> _saveConfig() async {
@@ -1714,12 +1803,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   String _startSignature(StartConfig config) {
-    return '${config.apiEnable}|${config.mcpEnable}|${config.network}|${config.address}|${config.apiToken}';
+    return '${config.apiEnable}|${config.network}|${config.address}|${config.apiToken}';
   }
 
   String _startDraftSignature() {
     final address = _joinHostPort(_apiHostController.text, _apiPortController.text);
-    return '${_startConfig?.apiEnable ?? false}|${_startConfig?.mcpEnable ?? false}|tcp|$address|${_apiTokenController.text.trim()}';
+    return '${_startConfig?.apiEnable ?? false}|tcp|$address|${_apiTokenController.text.trim()}';
   }
 
   StartConfig _copyStartConfig(StartConfig config) {
@@ -1727,7 +1816,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ..network = config.network
       ..address = config.address
       ..apiEnable = config.apiEnable
-      ..mcpEnable = config.mcpEnable
       ..storage = config.storage
       ..storageDir = config.storageDir
       ..refreshInterval = config.refreshInterval
@@ -1784,40 +1872,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
   }
 
-  Future<void> _openMcpAgentSetup(AppRuntimeState? runtimeState) async {
-    final mcpRunning = kIsWeb
-        ? (_startConfig?.mcpEnable ?? false)
-        : runtimeState?.apiServerState.running == true && runtimeState?.apiServerState.mcpEnabled == true;
-    await showMcpAgentSetupDialog(
-      context,
-      endpoint: _mcpEndpoint(runtimeState),
-      apiToken: _apiTokenController.text.trim(),
-      mcpRunning: mcpRunning,
-      allowManualApiTokenTemplate: kIsWeb,
-    );
-  }
-
-  String _mcpEndpoint(AppRuntimeState? runtimeState) {
-    if (kIsWeb) {
-      return webMcpEndpoint(_webApiUri(runtimeState));
-    }
-
-    final apiState = runtimeState?.apiServerState;
-    final address = apiState != null && apiState.running && apiState.network == 'tcp'
-        ? apiState.runningAddress()
-        : _joinHostPort(_apiHostController.text, _apiPortController.text);
-    final parts = _splitHostPort(address);
-    var host = parts.host;
-    if (host.startsWith('[') && host.endsWith(']')) {
-      host = host.substring(1, host.length - 1);
-    }
-    if (host == '0.0.0.0' || host == '::') {
-      host = host == '::' ? '::1' : '127.0.0.1';
-    }
-    final port = int.tryParse(parts.port);
-    return Uri(scheme: 'http', host: host, port: port, path: '/mcp').toString();
-  }
-
   bool _looksLikeTcpAddress(String address) {
     final separator = address.lastIndexOf(':');
     if (separator <= 0 || separator == address.length - 1) {
@@ -1868,10 +1922,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   String? _apiServerRuntimeDetails(AppRuntimeState? runtimeState) {
     if (runtimeState == null) return null;
-    if (kIsWeb) {
-      final apiUri = _webApiUri(runtimeState);
-      return '${apiUri.scheme}://${webApiDisplayAddress(apiUri)}';
-    }
     final apiState = runtimeState.apiServerState;
     final details = <String>[];
     if (apiState.running) {
@@ -1885,14 +1935,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return details.isEmpty ? null : details.join('\n');
   }
 
-  Uri _webApiUri(AppRuntimeState? runtimeState) {
-    final address = runtimeState?.startConfig.address ?? '';
-    return Uri.parse(normalizeWebApiBaseUrl(address, Uri.base));
-  }
-
   _ApiServerVisualState _apiServerVisualState(AppRuntimeState? runtimeState) {
     if (runtimeState == null) return _ApiServerVisualState.loading;
-    if (kIsWeb) return _ApiServerVisualState.running;
     final apiState = runtimeState.apiServerState;
     if (apiState.running) return _ApiServerVisualState.running;
     if (apiState.lastError.isNotEmpty) return _ApiServerVisualState.failed;

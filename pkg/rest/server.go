@@ -7,11 +7,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"os"
-	"path"
-	"path/filepath"
-	"regexp"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -19,7 +14,6 @@ import (
 	goapi "github.com/GopeedLab/gopeed/pkg/api"
 	"github.com/GopeedLab/gopeed/pkg/base"
 	"github.com/GopeedLab/gopeed/pkg/download"
-	"github.com/GopeedLab/gopeed/pkg/mcpserver"
 	"github.com/GopeedLab/gopeed/pkg/rest/model"
 	"github.com/GopeedLab/gopeed/pkg/util"
 	"github.com/gorilla/mux"
@@ -45,9 +39,6 @@ func Start(startCfg *model.StartConfig) (port int, err error) {
 		startCfg = &model.StartConfig{}
 	}
 	startCfg.Init()
-	if err = startCfg.Validate(); err != nil {
-		return 0, err
-	}
 	if err = initializeCore(startCfg); err != nil {
 		return 0, err
 	}
@@ -63,7 +54,6 @@ func Start(startCfg *model.StartConfig) (port int, err error) {
 			apiConfig.Init()
 		}
 		startCfg.ApiEnable = &apiConfig.Enable
-		startCfg.MCPEnable = apiConfig.MCPEnable
 		startCfg.Network = apiConfig.Network
 		startCfg.Address = apiConfig.Address
 		startCfg.ApiToken = apiConfig.Token
@@ -75,11 +65,10 @@ func Start(startCfg *model.StartConfig) (port int, err error) {
 		return 0, nil
 	}
 	config := &base.APIServerConfig{
-		Enable:    true,
-		MCPEnable: startCfg.MCPEnable,
-		Network:   startCfg.Network,
-		Address:   startCfg.Address,
-		Token:     startCfg.ApiToken,
+		Enable:  true,
+		Network: startCfg.Network,
+		Address: startCfg.Address,
+		Token:   startCfg.ApiToken,
 	}
 	port, startErr := apiServer.startWithConfigLocked(startCfg, config)
 	if startErr != nil && startCfg.NativeMode {
@@ -116,7 +105,17 @@ func buildServer(startCfg *model.StartConfig, continueOnStartup bool) (*http.Ser
 		startCfg = &model.StartConfig{}
 	}
 	startCfg.Init()
-	if err := startCfg.Validate(); err != nil {
+
+	// A non-loopback bind without a token would expose the full API
+	// unauthenticated; refuse to start instead. This also covers a
+	// persisted config that predates the check.
+	apiCfg := &base.APIServerConfig{
+		Enable:  true,
+		Network: startCfg.Network,
+		Address: startCfg.Address,
+		Token:   startCfg.ApiToken,
+	}
+	if err := apiCfg.Validate(); err != nil {
 		return nil, nil, err
 	}
 
@@ -158,102 +157,16 @@ func buildServer(startCfg *model.StartConfig, continueOnStartup bool) (*http.Ser
 			WriteStatusJson(w, response.StatusCode, response.Body)
 		})
 	}
-	if startCfg.MCPEnable {
-		r.Path("/mcp").Handler(mcpserver.NewHandler(Downloader))
-	} else {
-		r.Path("/mcp").Handler(http.NotFoundHandler())
-	}
-	// Reserve the endpoint namespace so the web UI catch-all cannot serve it.
-	r.PathPrefix("/mcp/").Handler(http.NotFoundHandler())
 
 	enableApiToken := startCfg.ApiToken != ""
-	enableWebAuth := startCfg.WebEnable && startCfg.WebAuth != nil
-	var webSessions *webSessionStore
-	var loginAttempts *loginLimiter
-	if enableWebAuth {
-		webSessions = newWebSessionStore()
-		loginAttempts = newLoginLimiter()
-	}
-	if enableWebAuth {
-		r.Methods(http.MethodPost).Path("/api/web/login").HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			client := clientAddress(r)
-			if retryAfter, locked := loginAttempts.retryAfter(client); locked {
-				writeLoginLocked(w, retryAfter)
-				return
-			}
-			var loginReq model.WebAuth
-			if !ReadJson(r, w, &loginReq) {
-				// Malformed bodies count as failures too, so the
-				// limiter cannot be bypassed by sending garbage.
-				loginAttempts.recordFailure(client)
-				return
-			}
-			if !webAuthCredentialsMatch(&loginReq, startCfg.WebAuth) {
-				if retryAfter, locked := loginAttempts.recordFailure(client); locked {
-					writeLoginLocked(w, retryAfter)
-					return
-				}
-				WriteStatusJson(w, http.StatusUnauthorized, model.NewErrorResult("unauthorized", model.CodeUnauthorized))
-				return
-			}
-			loginAttempts.recordSuccess(client)
-			sessionID, expiresAt, err := webSessions.create()
-			if err != nil {
-				WriteJson(w, model.NewErrorResult(err.Error()))
-				return
-			}
-			http.SetCookie(w, &http.Cookie{
-				Name:     webAuthCookieName,
-				Value:    sessionID,
-				Path:     "/",
-				MaxAge:   int(webAuthSessionTTL.Seconds()),
-				Expires:  expiresAt,
-				HttpOnly: true,
-				Secure:   requestUsesHTTPS(r),
-				SameSite: http.SameSiteLaxMode,
-			})
-			WriteJson(w, model.NewNilResult())
-		})
-		// Logout invalidates the session server-side and clears the
-		// cookie. It is exempt from the auth middleware below so an
-		// already-expired cookie can still be cleared; it only ever
-		// deletes the session named by the caller's own cookie.
-		r.Methods(http.MethodPost).Path("/api/web/logout").HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if cookie, err := r.Cookie(webAuthCookieName); err == nil {
-				webSessions.delete(cookie.Value)
-			}
-			http.SetCookie(w, &http.Cookie{
-				Name:     webAuthCookieName,
-				Value:    "",
-				Path:     "/",
-				MaxAge:   -1,
-				Expires:  time.Unix(0, 0),
-				HttpOnly: true,
-				Secure:   requestUsesHTTPS(r),
-				SameSite: http.SameSiteLaxMode,
-			})
-			WriteJson(w, model.NewNilResult())
-		})
-	}
-	// Reserve the API namespace before the web file handler, including unknown
-	// endpoints and unsupported methods on otherwise known API paths.
-	r.Path("/api").Handler(http.NotFoundHandler())
-	r.PathPrefix("/api/").Handler(http.NotFoundHandler())
-	if startCfg.WebEnable {
-		r.PathPrefix("/fs/tasks").Handler(webFileHandler(new(taskFileSystem)))
-		r.PathPrefix("/fs/extensions").Handler(webFileHandler(new(extensionFileSystem)))
-		r.PathPrefix("/").Handler(newWebAssetsHandler(startCfg.WebFS, startCfg.WebFSImmutable))
-	}
-	if enableApiToken || enableWebAuth {
+	if enableApiToken {
 		writeUnauthorized := func(w http.ResponseWriter, r *http.Request) {
 			WriteStatusJson(w, http.StatusUnauthorized, model.NewErrorResult("unauthorized", model.CodeUnauthorized))
 		}
 
 		r.Use(func(h http.Handler) http.Handler {
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				protectedPath := strings.HasPrefix(r.URL.Path, "/api/") || isProtectedWebFilePath(r.URL.Path) ||
-					(startCfg.MCPEnable && isMCPPath(r.URL.Path))
-				if r.URL.Path == "/api/web/login" || r.URL.Path == "/api/web/logout" || !protectedPath {
+				if !strings.HasPrefix(r.URL.Path, "/api/") {
 					h.ServeHTTP(w, r)
 					return
 				}
@@ -271,20 +184,6 @@ func buildServer(startCfg *model.StartConfig, continueOnStartup bool) (*http.Ser
 					}
 				}
 
-				if enableWebAuth {
-					cookie, err := r.Cookie(webAuthCookieName)
-					if err != nil {
-						writeUnauthorized(w, r)
-						return
-					}
-					if !webSessions.valid(cookie.Value) {
-						writeUnauthorized(w, r)
-						return
-					}
-
-					h.ServeHTTP(w, r)
-					return
-				}
 				writeUnauthorized(w, r)
 			})
 		})
@@ -310,14 +209,14 @@ func buildServer(startCfg *model.StartConfig, continueOnStartup bool) (*http.Ser
 		})
 	})
 
-	// No CORS headers are emitted: the web UI is served from this same
-	// origin, and non-browser API/MCP clients do not need CORS. Cross-origin
+	// No CORS headers are emitted: non-browser API clients do not need
+	// CORS. Cross-origin
 	// browser access is rejected instead of being allowed for every origin.
 	//
 	// ReadHeaderTimeout and IdleTimeout bound slow-loris style stalls.
-	// ReadTimeout/WriteTimeout are deliberately unset: resolving,
-	// installing extensions and serving downloaded files over /fs can
-	// legitimately take far longer than any fixed whole-request budget.
+	// ReadTimeout/WriteTimeout are deliberately unset: resolving and
+	// installing extensions can legitimately take far longer than any
+	// fixed whole-request budget.
 	server := &http.Server{
 		Handler:           protectHandler(startCfg.Network, startCfg.Address, r),
 		ReadHeaderTimeout: 10 * time.Second,
@@ -365,24 +264,12 @@ func (w *statusTrackingWriter) Unwrap() http.ResponseWriter {
 	return w.ResponseWriter
 }
 
-func writeLoginLocked(w http.ResponseWriter, retryAfter time.Duration) {
-	seconds := int(retryAfter.Round(time.Second).Seconds())
-	if seconds < 1 {
-		seconds = 1
-	}
-	w.Header().Set("Retry-After", strconv.Itoa(seconds))
-	WriteStatusJson(w, http.StatusTooManyRequests,
-		model.NewErrorResult("too many login attempts, try again later", model.CodeUnauthorized))
-}
-
 // maxRequestBodyBytes bounds request bodies per endpoint. The generous
 // limits cover batch task creation (many URLs with headers) and config
 // updates; everything else is small JSON. File downloads are responses,
 // not request bodies, so they are unaffected.
 func maxRequestBodyBytes(urlPath string) int64 {
 	switch {
-	case urlPath == "/api/web/login" || urlPath == "/api/web/logout":
-		return 16 << 10
 	case urlPath == "/api/v1/tasks/batch":
 		return 32 << 20
 	case urlPath == "/api/v1/tasks" || urlPath == "/api/v1/resolve" ||
@@ -390,12 +277,10 @@ func maxRequestBodyBytes(urlPath string) int64 {
 		// Generous: a resolve/create body can carry a .torrent file as
 		// a base64 data URI.
 		return 16 << 20
-	case isMCPPath(urlPath):
-		return 16 << 20
 	case strings.HasPrefix(urlPath, "/api/"):
 		return 4 << 20
 	default:
-		// Web assets and /fs files are GET-only in practice.
+		// Non-API paths are not served; keep the cap small.
 		return 64 << 10
 	}
 }
@@ -427,15 +312,13 @@ func writeBodyReadError(w http.ResponseWriter, err error) {
 	WriteJson(w, model.NewErrorResult(err.Error()))
 }
 
-// protectHandler guards the whole server (REST API, MCP, web UI and file
-// routes) against cross-site browser requests and DNS rebinding:
+// protectHandler guards the whole server (REST API routes) against cross-site browser requests and DNS rebinding:
 //
 //   - Host validation runs first. A rebinding site is same-origin from the
 //     browser's point of view, so only an allowlist of Host values (loopback
 //     names/addresses and the configured bind host) stops it.
 //   - http.NewCrossOriginProtection then rejects non-safe cross-origin
-//     requests (the same protection the MCP handler already applies to
-//     itself). Requests without an Origin header, such as curl or other
+//     requests. Requests without an Origin header, such as curl or other
 //     non-browser API clients, are unaffected.
 func protectHandler(network, address string, next http.Handler) http.Handler {
 	return hostValidationHandler(network, address,
@@ -523,11 +406,9 @@ func startConfigForAPIServer(config *base.APIServerConfig) *model.StartConfig {
 		Network:        config.Network,
 		Address:        config.Address,
 		ApiEnable:      &enabled,
-		MCPEnable:      config.MCPEnable,
 		ApiToken:       config.Token,
 		NativeMode:     true,
 		Storage:        model.StorageMem,
-		WebEnable:      false,
 		ProductionMode: true,
 	}
 }
@@ -542,7 +423,7 @@ func cloneAPIServerConfig(config *base.APIServerConfig) *base.APIServerConfig {
 
 func sameAPIServerConfig(left, right *base.APIServerConfig) bool {
 	return left != nil && right != nil &&
-		left.Enable == right.Enable && left.MCPEnable == right.MCPEnable && left.Network == right.Network &&
+		left.Enable == right.Enable && left.Network == right.Network &&
 		left.Address == right.Address && left.Token == right.Token
 }
 
@@ -581,7 +462,11 @@ func initializeCore(startCfg *model.StartConfig) error {
 		WebViewProvider:   startCfg.WebViewProvider,
 	}
 	if startCfg.Storage == model.StorageBolt {
-		downloadCfg.Storage = download.NewBoltStorage(startCfg.StorageDir)
+		storage, err := download.OpenBoltStorage(startCfg.StorageDir)
+		if err != nil {
+			return err
+		}
+		downloadCfg.Storage = storage
 	} else {
 		downloadCfg.Storage = download.NewMemStorage()
 	}
@@ -600,158 +485,6 @@ func initializeCore(startCfg *model.StartConfig) error {
 	}
 	APIService = service
 	return nil
-}
-
-func isProtectedWebFilePath(urlPath string) bool {
-	return urlPath == "/fs" || strings.HasPrefix(urlPath, "/fs/")
-}
-
-func isMCPPath(urlPath string) bool {
-	return urlPath == "/mcp" || strings.HasPrefix(urlPath, "/mcp/")
-}
-
-func requestUsesHTTPS(r *http.Request) bool {
-	if r.TLS != nil {
-		return true
-	}
-	forwardedProto := strings.TrimSpace(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0])
-	return strings.EqualFold(forwardedProto, "https")
-}
-
-func resolvePath(urlPath string, prefix string) (identity string, path string, err error) {
-	// remove prefix
-	clearPath := strings.TrimPrefix(urlPath, prefix)
-	// match extension identity, eg: /fs/extensions/identity/xxx
-	reg := regexp.MustCompile(`^/([^/]+)/(.*)$`)
-	if !reg.MatchString(clearPath) {
-		err = os.ErrNotExist
-		return
-	}
-	matched := reg.FindStringSubmatch(clearPath)
-	if len(matched) != 3 {
-		err = os.ErrNotExist
-		return
-	}
-	return matched[1], matched[2], nil
-}
-
-// webFileHandler serves downloaded task files and extension files.
-// The content is untrusted (it came from the network), so it is served
-// sandboxed: a downloaded HTML file must not run script in the web UI's
-// origin, where it could call the API with the session cookie.
-func webFileHandler(fileSystem http.FileSystem) http.Handler {
-	files := http.FileServer(fileSystem)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		files.ServeHTTP(w, r)
-	})
-}
-
-// openWithinRoot opens relPath (slash-separated, relative to rootDir)
-// without ever leaving rootDir: os.OpenRoot rejects ".." escapes and
-// symlinks that point outside the root, including races where a path
-// component is swapped for a symlink after a check. Directories are
-// refused so FileServer never renders a listing or an index.html from
-// inside a download.
-func openWithinRoot(rootDir, relPath string) (http.File, error) {
-	if rootDir == "" {
-		return nil, os.ErrNotExist
-	}
-	cleaned := strings.TrimPrefix(path.Clean("/"+relPath), "/")
-	if cleaned == "" || cleaned == "." {
-		return nil, os.ErrNotExist
-	}
-	root, err := os.OpenRoot(rootDir)
-	if err != nil {
-		return nil, os.ErrNotExist
-	}
-	file, err := root.Open(filepath.FromSlash(cleaned))
-	if err != nil {
-		// os.OpenRoot also rejects an absolute symlink whose target is
-		// inside the root ("path escapes from parent"), so retry via the
-		// fully resolved location when that location stays inside.
-		file, err = openResolvedWithinRoot(root, rootDir, cleaned)
-		if err != nil {
-			root.Close()
-			return nil, os.ErrNotExist
-		}
-	}
-	info, err := file.Stat()
-	if err != nil || info.IsDir() || !info.Mode().IsRegular() {
-		file.Close()
-		root.Close()
-		return nil, os.ErrNotExist
-	}
-	return &rootFile{File: file, root: root}, nil
-}
-
-// openResolvedWithinRoot is the fallback for paths os.OpenRoot refuses
-// outright, notably an absolute symlink pointing back inside the root.
-// The target is fully resolved and must stay inside the resolved root;
-// the file is then opened through root by its root-relative resolved
-// path, so OpenRoot still enforces containment at open time: a component
-// swapped for a symlink to outside after the check is rejected, and one
-// swapped to somewhere else inside the root stays inside by definition.
-func openResolvedWithinRoot(root *os.Root, rootDir, cleaned string) (*os.File, error) {
-	resolvedRoot, err := filepath.EvalSymlinks(rootDir)
-	if err != nil {
-		return nil, err
-	}
-	resolvedTarget, err := filepath.EvalSymlinks(filepath.Join(rootDir, filepath.FromSlash(cleaned)))
-	if err != nil {
-		return nil, err
-	}
-	rel, err := filepath.Rel(resolvedRoot, resolvedTarget)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return nil, os.ErrNotExist
-	}
-	return root.Open(rel)
-}
-
-type rootFile struct {
-	*os.File
-	root *os.Root
-}
-
-func (f *rootFile) Close() error {
-	err := f.File.Close()
-	if rootErr := f.root.Close(); err == nil {
-		err = rootErr
-	}
-	return err
-}
-
-// handle task file resource
-type taskFileSystem struct {
-}
-
-func (e *taskFileSystem) Open(name string) (http.File, error) {
-	identity, relPath, err := resolvePath(name, "/fs/tasks")
-	if err != nil {
-		return nil, err
-	}
-	task := Downloader.GetTask(identity)
-	if task == nil || task.Meta == nil || task.Meta.Res == nil || task.Meta.Opts == nil {
-		return nil, os.ErrNotExist
-	}
-	return openWithinRoot(task.Meta.RootDirPath(), relPath)
-}
-
-// handle extension file resource
-type extensionFileSystem struct {
-}
-
-func (e *extensionFileSystem) Open(name string) (http.File, error) {
-	identity, relPath, err := resolvePath(name, "/fs/extensions")
-	if err != nil {
-		return nil, err
-	}
-	extension, err := Downloader.GetExtension(identity)
-	if err != nil {
-		return nil, os.ErrNotExist
-	}
-	return openWithinRoot(Downloader.ExtensionPath(extension), relPath)
 }
 
 func ReadJson(r *http.Request, w http.ResponseWriter, v any) bool {

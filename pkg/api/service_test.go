@@ -399,3 +399,58 @@ func TestPutConfigPartialMerge(t *testing.T) {
 		t.Fatalf("maxRunning = %d, want clamped to 1", got.MaxRunning)
 	}
 }
+
+func TestGetConfigMasksSecretsOverHTTP(t *testing.T) {
+	d := download.NewDownloader(&download.DownloaderConfig{StorageDir: t.TempDir(), TempDir: t.TempDir(), FetchManagers: []fetcher.FetcherManager{&httpProtocol.FetcherManager{}}})
+	if err := d.Setup(); err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	service, err := NewService(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put := func(body string) {
+		t.Helper()
+		if response := service.Dispatch(http.MethodPut, "/api/v1/config", nil, []byte(body), nil); response.StatusCode != http.StatusOK {
+			t.Fatalf("PUT config failed: %+v", response)
+		}
+	}
+	put(`{"api":{"enable":true,"token":"real-token"},"proxy":{"enable":true,"usr":"user","pwd":"real-password"}}`)
+
+	// The in-process desktop UI still reads the real values.
+	inProcess := serviceTestRequest[*base.DownloaderStoreConfig](t, service, http.MethodGet, "/api/v1/config", nil)
+	if inProcess.API.Token != "real-token" || inProcess.Proxy.Pwd != "real-password" {
+		t.Fatalf("in-process config should carry real secrets: %+v / %+v", inProcess.API, inProcess.Proxy)
+	}
+
+	// An HTTP request (no InProcess flag) only sees the mask.
+	httpResponse := service.getConfig(&Context{Method: http.MethodGet, Path: "/api/v1/config"})
+	raw, err := json.Marshal(httpResponse.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var masked struct {
+		Data *base.DownloaderStoreConfig `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &masked); err != nil {
+		t.Fatal(err)
+	}
+	if masked.Data.API.Token != base.SecretMask || masked.Data.Proxy.Pwd != base.SecretMask {
+		t.Fatalf("HTTP config must mask secrets: %+v / %+v", masked.Data.API, masked.Data.Proxy)
+	}
+
+	// Sending the masked config back keeps the stored secrets.
+	maskedBody, err := json.Marshal(masked.Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(string(maskedBody))
+	stored, err := d.GetConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.API.Token != "real-token" || stored.Proxy.Pwd != "real-password" {
+		t.Fatalf("masked round trip overwrote secrets: %+v / %+v", stored.API, stored.Proxy)
+	}
+}

@@ -19,6 +19,7 @@ import (
 	"github.com/GopeedLab/gopeed/pkg/base"
 	enginewebview "github.com/GopeedLab/gopeed/pkg/download/engine/webview"
 	"github.com/GopeedLab/gopeed/pkg/util"
+	"github.com/GopeedLab/gopeed/pkg/virustotal"
 	gonanoid "github.com/matoous/go-nanoid/v2"
 )
 
@@ -30,6 +31,10 @@ type ResolveResult struct {
 	// a single file, a category matches and its directory passes the white list
 	// check. It is a hint for the ui, the create call decides the final path.
 	SuggestedDownloadDir string `json:"suggestedDownloadDir,omitempty"`
+	// Duplicates lists existing tasks that look like this download (same
+	// normalized URL, or same save directory and file name). Advisory
+	// only; the ui shows a warning and creation still proceeds.
+	Duplicates []*DuplicateWarning `json:"duplicates,omitempty"`
 }
 
 // TaskGroup stores the directory shared by independently scheduled tasks.
@@ -84,6 +89,23 @@ type Task struct {
 	// classified or renamed again. A task stored before this flag existed
 	// does not have it and keeps its directory and name.
 	NeedsPreparation bool `json:"needsPreparation,omitempty"`
+	// ResumeValidator is the strong ETag (or Last-Modified) the server sent
+	// when the download last ran, kept so a resume can tell whether the
+	// remote file changed underneath the partial download.
+	ResumeValidator string `json:"resumeValidator,omitempty"`
+	// ResumeWarning is set when a resume found the remote size/validator
+	// changed; the task is left paused with its partial file untouched.
+	// Only an explicit continue of this task acknowledges the warning;
+	// automatic starts (startup, continue-all, queue refill) never do.
+	ResumeWarning string `json:"resumeWarning,omitempty"`
+
+	// resumeAck is set by an explicit Continue/ContinueBatch naming this
+	// task while ResumeWarning is showing, and consumed by the resume
+	// check of the start it causes. Not persisted.
+	resumeAck bool
+	// VirusTotal is the latest VirusTotal report for the downloaded
+	// file, from a manual scan or the automatic hash lookup.
+	VirusTotal *virustotal.Report `json:"virusTotal,omitempty"`
 
 	group *TaskGroup
 
@@ -121,7 +143,6 @@ type Task struct {
 // Task so detail pages can poll progress without repeatedly transferring the
 // full task object.
 type TaskRuntimeStatus struct {
-	// Also used by MCP task summaries while the task is running.
 	Uploading       bool                `json:"-"`
 	UpdatedAt       time.Time           `json:"-"`
 	Status          base.Status         `json:"status"`

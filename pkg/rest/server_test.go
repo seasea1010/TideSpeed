@@ -14,7 +14,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"github.com/GopeedLab/gopeed/internal/test"
@@ -645,128 +644,27 @@ func TestUpdateCheckExtension(t *testing.T) {
 	})
 }
 
-func TestFsExtension(t *testing.T) {
-	doTest(func() {
-		identity := httpRequestCheckOk[string](http.MethodPost, "/api/v1/extensions", installExtensionReq)
-		statusCode, _ := doHttpRequest0(http.MethodGet, "/fs/extensions/"+identity+"/icon.png", nil, nil)
-		if statusCode != http.StatusOK {
-			t.Errorf("FsExtension() got = %v, want %v", statusCode, http.StatusOK)
-		}
-	})
-}
-
-func TestFsExtensionFail(t *testing.T) {
-	doTest(func() {
-		statusCode, _ := doHttpRequest0(http.MethodGet, "/fs/extensions/not_exist/icon.png", nil, nil)
-		if statusCode != http.StatusNotFound {
-			t.Errorf("TestFsExtensionFail() got = %v, want %v", statusCode, http.StatusNotFound)
-		}
-	})
-}
-
-func TestWebFsEnhance(t *testing.T) {
-	indexHtml := `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-	<meta charset="UTF-8">
-	<title>index</title>
-</head>
-<body>
-	<h1>index</h1>
-</body>
-</html>
-`
-	webDistPath := "dist"
-	os.MkdirAll("dist", os.ModePerm)
-	if err := os.WriteFile(filepath.Join(webDistPath, "index.html"), []byte(indexHtml), os.ModePerm); err != nil {
-		panic(err)
-	}
-	defer os.RemoveAll(webDistPath)
-
-	doTest0(func(cfg *model.StartConfig) {
-		cfg.WebFS = os.DirFS(webDistPath)
-	}, func() {
-		// First request no cache
-		code, header, _ := doHttpRequest1(http.MethodGet, "/index.html", map[string]string{
-			"Accept-Encoding": "gzip",
-		}, nil)
-		if code != http.StatusOK {
-			t.Errorf("TestWebFsEnhance() got = %v, want %v", code, http.StatusOK)
-		}
-		// Check header last-modified
-		if _, ok := header["Last-Modified"]; !ok {
-			t.Errorf("TestWebFsEnhance() missing key = %v", "Last-Modified")
-		}
-		// Check gzip compress
-		if _, ok := header["Content-Encoding"]; !ok || header["Content-Encoding"] != "gzip" {
-			t.Errorf("TestWebFsEnhance() no gzip compress")
-		}
-
-		// Request with If-Modified-Since
-		ifModifiedSince := header["Last-Modified"]
-		code, _, _ = doHttpRequest1(http.MethodGet, "/index.html", map[string]string{
-			"If-Modified-Since": ifModifiedSince,
-		}, nil)
-		if code != http.StatusNotModified {
-			t.Errorf("TestWebFsEnhance() got = %v, want %v", code, http.StatusNotModified)
-		}
-
-		// Request with un gzip
-		code, header, _ = doHttpRequest1(http.MethodGet, "/index.html?t=123", nil, nil)
-		if code != http.StatusOK {
-			t.Errorf("TestWebFsEnhance() got = %v, want %v", code, http.StatusOK)
-		}
-		// Check no gzip compress
-		if _, ok := header["Content-Encoding"]; ok && header["Content-Encoding"] == "gzip" {
-			t.Errorf("TestWebFsEnhance() has gzip compress")
-		}
-	})
-}
-
 func TestUnknownAPIPathsReturn404(t *testing.T) {
-	for _, webEnabled := range []bool{false, true} {
-		t.Run(fmt.Sprintf("web=%t", webEnabled), func(t *testing.T) {
-			doTest0(func(cfg *model.StartConfig) {
-				cfg.WebEnable = webEnabled
-				cfg.WebFS = fstest.MapFS{
-					"index.html":     &fstest.MapFile{Data: []byte("<html>app</html>")},
-					"api/static.txt": &fstest.MapFile{Data: []byte("must not serve API paths as files")},
-					"apiary":         &fstest.MapFile{Data: []byte("namespace boundary")},
-				}
-			}, func() {
-				paths := []string{"/api", "/api/", "/api/missing", "/api/v1/missing", "/api/web/missing", "/api/web/login", "/api/static.txt"}
-				for _, path := range paths {
-					for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodHead} {
-						code, body := doHttpRequest0(method, path, nil, nil)
-						if code != http.StatusNotFound {
-							t.Fatalf("%s %s status %d, want 404: %s", method, path, code, body)
-						}
-						if strings.Contains(string(body), "<html>app</html>") {
-							t.Fatalf("%s %s fell through to web files", method, path)
-						}
-					}
-				}
-				// Known API routes still run, while unsupported methods use the API fallback.
-				code, _ := doHttpRequest0(http.MethodGet, "/api/v1/info", nil, nil)
-				if code != http.StatusOK {
-					t.Fatalf("known API status %d, want 200", code)
-				}
-				code, _ = doHttpRequest0(http.MethodPost, "/api/v1/info", nil, nil)
+	doTest(func() {
+		paths := []string{"/", "/api", "/api/", "/api/missing", "/api/v1/missing", "/api/web/login", "/fs/tasks/x"}
+		for _, path := range paths {
+			for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete, http.MethodHead} {
+				code, body := doHttpRequest0(method, path, nil, nil)
 				if code != http.StatusNotFound {
-					t.Fatalf("unsupported API method status %d, want 404", code)
+					t.Fatalf("%s %s status %d, want 404: %s", method, path, code, body)
 				}
-				if webEnabled {
-					for path, want := range map[string]string{"/": "<html>app</html>", "/apiary": "namespace boundary"} {
-						code, body := doHttpRequest0(http.MethodGet, path, map[string]string{"Accept-Encoding": "identity"}, nil)
-						if code != http.StatusOK || !strings.Contains(string(body), want) {
-							t.Fatalf("web file %s status %d body %s", path, code, body)
-						}
-					}
-				}
-			})
-		})
-	}
+			}
+		}
+		// Known API routes still run; unsupported methods are rejected.
+		code, _ := doHttpRequest0(http.MethodGet, "/api/v1/info", nil, nil)
+		if code != http.StatusOK {
+			t.Fatalf("known API status %d, want 200", code)
+		}
+		code, _ = doHttpRequest0(http.MethodPost, "/api/v1/info", nil, nil)
+		if code != http.StatusMethodNotAllowed {
+			t.Fatalf("unsupported API method status %d, want 405", code)
+		}
+	})
 }
 
 func TestTestWebhook(t *testing.T) {
@@ -883,7 +781,6 @@ func TestApiToken(t *testing.T) {
 	var cfg = &model.StartConfig{}
 	cfg.Init()
 	cfg.ApiToken = "123456"
-	cfg.MCPEnable = true
 	fileListener := doStart(cfg)
 	defer func() {
 		if err := fileListener.Close(); err != nil {
@@ -940,238 +837,31 @@ func TestApiToken(t *testing.T) {
 		t.Errorf("one valid token header status = %v, want %v", response.StatusCode, http.StatusOK)
 	}
 
-	mcpInitialize := map[string]any{
-		"jsonrpc": "2.0",
-		"id":      1,
-		"method":  "initialize",
-		"params": map[string]any{
-			"protocolVersion": "2025-11-25",
-			"capabilities":    map[string]any{},
-			"clientInfo":      map[string]any{"name": "gopeed-test", "version": "1.0.0"},
-		},
-	}
-	status, _ = doHttpRequest0(http.MethodPost, "/mcp", map[string]string{
-		"Accept":       "application/json, text/event-stream",
-		"Content-Type": "application/json",
-	}, mcpInitialize)
-	if status != http.StatusUnauthorized {
-		t.Errorf("unauthenticated MCP status = %v, want %v", status, http.StatusUnauthorized)
-	}
-	status, _ = doHttpRequest0(http.MethodPost, "/mcp", map[string]string{
-		"Accept":        "application/json, text/event-stream",
-		"Content-Type":  "application/json",
-		"Authorization": "Bearer " + cfg.ApiToken,
-	}, mcpInitialize)
-	if status != http.StatusOK {
-		t.Errorf("Bearer-authenticated MCP status = %v, want %v", status, http.StatusOK)
-	}
-
 }
 
-func TestMCPRouteToggle(t *testing.T) {
-	initialize := map[string]any{
-		"jsonrpc": "2.0",
-		"id":      1,
-		"method":  "initialize",
-		"params": map[string]any{
-			"protocolVersion": "2025-11-25",
-			"capabilities":    map[string]any{},
-			"clientInfo": map[string]any{
-				"name":    "gopeed-test",
-				"version": "1.0.0",
-			},
-		},
-	}
-	headers := map[string]string{
-		"Accept":       "application/json, text/event-stream",
-		"Content-Type": "application/json",
-	}
+func TestConfigSecretsMaskedOverHTTP(t *testing.T) {
+	doTest(func() {
+		cfg := httpRequestCheckOk[*base.DownloaderStoreConfig](http.MethodGet, "/api/v1/config", nil)
+		cfg.API = &base.APIServerConfig{Enable: false, Token: "real-token"}
+		cfg.Proxy = &base.DownloaderProxyConfig{Enable: true, Usr: "user", Pwd: "real-password"}
+		httpRequestCheckOk[any](http.MethodPut, "/api/v1/config", cfg)
 
-	t.Run("disabled", func(t *testing.T) {
-		cfg := (&model.StartConfig{Storage: model.StorageMem, ApiToken: "secret"}).Init()
-		fileListener := doStart(cfg)
-		defer fileListener.Close()
-		defer Stop()
+		masked := httpRequestCheckOk[*base.DownloaderStoreConfig](http.MethodGet, "/api/v1/config", nil)
+		if masked.API.Token != base.SecretMask || masked.Proxy.Pwd != base.SecretMask {
+			t.Fatalf("config over HTTP must mask secrets: %+v / %+v", masked.API, masked.Proxy)
+		}
 
-		status, _ := doHttpRequest0(http.MethodPost, "/mcp", headers, initialize)
-		if status != http.StatusNotFound {
-			t.Fatalf("disabled MCP status = %d, want %d", status, http.StatusNotFound)
+		// Round-tripping the masked config must not overwrite the
+		// stored secrets with the mask.
+		httpRequestCheckOk[any](http.MethodPut, "/api/v1/config", masked)
+		stored, err := Downloader.GetConfig()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stored.API.Token != "real-token" || stored.Proxy.Pwd != "real-password" {
+			t.Fatalf("masked round trip overwrote secrets: %+v / %+v", stored.API, stored.Proxy)
 		}
 	})
-
-	t.Run("enabled", func(t *testing.T) {
-		cfg := (&model.StartConfig{Storage: model.StorageMem, MCPEnable: true}).Init()
-		fileListener := doStart(cfg)
-		defer fileListener.Close()
-		defer Stop()
-
-		status, _ := doHttpRequest0(http.MethodPost, "/mcp", headers, initialize)
-		if status != http.StatusOK {
-			t.Fatalf("enabled MCP status = %d, want %d", status, http.StatusOK)
-		}
-	})
-}
-
-func TestBuildServerRejectsWebAPITokenWithoutWebAuth(t *testing.T) {
-	cfg := (&model.StartConfig{
-		Storage:   model.StorageMem,
-		WebEnable: true,
-		ApiToken:  "123456",
-	}).Init()
-
-	server, listener, err := BuildServer(cfg)
-	if err == nil {
-		if listener != nil {
-			listener.Close()
-		}
-		if server != nil {
-			server.Close()
-		}
-		t.Fatal("BuildServer() should reject an API token without web authentication")
-	}
-	if server != nil || listener != nil {
-		t.Fatal("invalid web authentication config must fail before opening a listener")
-	}
-}
-
-func TestAuthorization(t *testing.T) {
-	var cfg = &model.StartConfig{}
-	cfg.Init()
-	cfg.ApiToken = "123456"
-	cfg.WebEnable = true
-	cfg.WebAuth = &model.WebAuth{
-		Username: "admin",
-		Password: "123456",
-	}
-	fileListener := doStart(cfg)
-	defer func() {
-		if err := fileListener.Close(); err != nil {
-			panic(err)
-		}
-		Stop()
-	}()
-
-	status, _ := doHttpRequest0(http.MethodPost, "/api/web/login", nil, &model.WebAuth{
-		Username: "xxx",
-		Password: "xxx",
-	})
-	if status != http.StatusUnauthorized {
-		t.Errorf("TestAuthorization() got = %v, want %v", status, http.StatusUnauthorized)
-	}
-
-	status, _ = doHttpRequest0(http.MethodGet, "/api/v1/config", nil, nil)
-	if status != http.StatusUnauthorized {
-		t.Errorf("TestAuthorization() got = %v, want %v", status, http.StatusUnauthorized)
-	}
-	status, _ = doHttpRequest0(http.MethodGet, "/api/v1/config", map[string]string{
-		"Authorization": "Bearer invalid-session",
-	}, nil)
-	if status != http.StatusUnauthorized {
-		t.Errorf("Bearer-authenticated API status = %v, want %v", status, http.StatusUnauthorized)
-	}
-
-	status, _ = doHttpRequest0(http.MethodGet, "/api/v1/config", map[string]string{
-		"Cookie": webAuthCookieName + "=invalid-session",
-	}, nil)
-	if status != http.StatusUnauthorized {
-		t.Errorf("TestAuthorization() got = %v, want %v", status, http.StatusUnauthorized)
-	}
-
-	status, loginHeaders, loginBody := doHttpRequest1(http.MethodPost, "/api/web/login", nil, cfg.WebAuth)
-	if status != http.StatusOK {
-		t.Fatalf("cookie login got = %v, want %v", status, http.StatusOK)
-	}
-	setCookie := loginHeaders["Set-Cookie"]
-	if !strings.Contains(setCookie, webAuthCookieName+"=") ||
-		!strings.Contains(setCookie, "HttpOnly") ||
-		!strings.Contains(setCookie, "SameSite=Lax") {
-		t.Fatalf("unexpected auth cookie: %q", setCookie)
-	}
-	cookieHeader := strings.SplitN(setCookie, ";", 2)[0]
-	sessionID := strings.TrimPrefix(cookieHeader, webAuthCookieName+"=")
-	if sessionID == "" || strings.Contains(string(loginBody), sessionID) {
-		t.Fatalf("session id must only be returned in the HttpOnly cookie")
-	}
-	status, _ = doHttpRequest0(http.MethodGet, "/api/v1/config", map[string]string{
-		"Cookie": cookieHeader,
-	}, nil)
-	if status != http.StatusOK {
-		t.Errorf("cookie authorization got = %v, want %v", status, http.StatusOK)
-	}
-	status, _ = doHttpRequest0(http.MethodGet, "/fs/extensions/not_exist/icon.png", nil, nil)
-	if status != http.StatusUnauthorized {
-		t.Errorf("unauthenticated fs request got = %v, want %v", status, http.StatusUnauthorized)
-	}
-	status, _ = doHttpRequest0(http.MethodGet, "/fs/extensions/not_exist/icon.png", map[string]string{
-		"Cookie": cookieHeader,
-	}, nil)
-	if status != http.StatusNotFound {
-		t.Errorf("authenticated fs request got = %v, want %v", status, http.StatusNotFound)
-	}
-	status, _ = doHttpRequest0(http.MethodGet, "/fs/tasks/not_exist/file.png", nil, nil)
-	if status != http.StatusUnauthorized {
-		t.Errorf("unauthenticated task fs request got = %v, want %v", status, http.StatusUnauthorized)
-	}
-	status, _ = doHttpRequest0(http.MethodGet, "/fs/tasks/not_exist/file.png", map[string]string{
-		"Cookie": cookieHeader,
-	}, nil)
-	if status != http.StatusNotFound {
-		t.Errorf("authenticated task fs request got = %v, want %v", status, http.StatusNotFound)
-	}
-	status, _ = doHttpRequest0(http.MethodGet, "/fs/future-resource", nil, nil)
-	if status != http.StatusUnauthorized {
-		t.Errorf("unauthenticated future /fs route got = %v, want %v", status, http.StatusUnauthorized)
-	}
-	status, _ = doHttpRequest0(http.MethodGet, "/fs/future-resource", map[string]string{
-		"Authorization": "Bearer " + sessionID,
-	}, nil)
-	if status != http.StatusUnauthorized {
-		t.Errorf("Bearer-only future /fs route got = %v, want %v", status, http.StatusUnauthorized)
-	}
-
-	status, _ = doHttpRequest0(http.MethodGet, "/api/v1/config", map[string]string{
-		"X-Api-Token": cfg.ApiToken,
-	}, nil)
-	if status != http.StatusOK {
-		t.Errorf("TestAuthorization() got = %v, want %v", status, http.StatusOK)
-	}
-	status, _ = doHttpRequest0(http.MethodGet, "/api/v1/config", map[string]string{
-		"Cookie":      cookieHeader,
-		"X-Api-Token": cfg.ApiToken,
-	}, nil)
-	if status != http.StatusOK {
-		t.Errorf("cookie and API token authorization got = %v, want %v", status, http.StatusOK)
-	}
-
-	status, _ = doHttpRequest0(http.MethodGet, "/api/v1/config", map[string]string{
-		"Cookie":      cookieHeader,
-		"X-Api-Token": "",
-	}, nil)
-	if status != http.StatusUnauthorized {
-		t.Errorf("TestAuthorization() got = %v, want %v", status, http.StatusUnauthorized)
-	}
-}
-
-func TestWebSessionStoreExpiry(t *testing.T) {
-	now := time.Date(2026, time.August, 30, 12, 0, 0, 0, time.UTC)
-	store := newWebSessionStore()
-	store.now = func() time.Time { return now }
-
-	sessionID, expiresAt, err := store.create()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if sessionID == "" || expiresAt != now.Add(webAuthSessionTTL) {
-		t.Fatalf("unexpected session: id=%q expiresAt=%v", sessionID, expiresAt)
-	}
-	if !store.valid(sessionID) {
-		t.Fatal("new session should be valid")
-	}
-
-	now = expiresAt
-	if store.valid(sessionID) {
-		t.Fatal("expired session should be invalid")
-	}
 }
 
 func TestBuildServerPropagatesWebViewProvider(t *testing.T) {
@@ -1245,7 +935,6 @@ func doTest0(onStart func(cfg *model.StartConfig), handler func()) {
 		cfg.Storage = storage
 		cfg.StorageDir = ".test_storage"
 		cfg.DownloadConfig = (&base.DownloaderStoreConfig{DownloadDir: downloadDir}).Init()
-		cfg.WebEnable = true
 		if onStart != nil {
 			onStart(cfg)
 		}

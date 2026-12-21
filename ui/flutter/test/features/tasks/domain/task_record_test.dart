@@ -74,6 +74,19 @@ void main() {
     expect(record.canUpdateUrl, isFalse);
   });
 
+  test('group tags are the union of member tags in first-seen order', () {
+    final record = taskRecordsFromApi([
+      groupTestTask('first', parentId: 'group', tags: ['仕事', '動画']),
+      groupTestTask('second', parentId: 'group', tags: ['動画', 'ゲーム']),
+      groupTestTask('third', parentId: 'group'),
+    ]).single;
+    expect(record.tags, ['仕事', '動画', 'ゲーム']);
+    // A group whose members are all untagged stays untagged, so the
+    // untagged smart folder and tag filtering keep working on groups.
+    final untagged = taskRecordsFromApi([groupTestTask('plain', parentId: 'group')]).single;
+    expect(untagged.tags, isEmpty);
+  });
+
   test('group preserves uploading while member upload speed is momentarily zero', () {
     final member = groupTestTask('uploading', parentId: 'group');
     member.uploading = true;
@@ -337,6 +350,7 @@ api.Task groupTestTask(
   int usedNanoseconds = 0,
   String directory = '/downloads/folder',
   String name = 'file.txt',
+  List<String> tags = const [],
 }) => api.Task.fromJson({
   'id': id,
   'name': name,
@@ -355,7 +369,10 @@ api.Task groupTestTask(
   'updatedAt': '2026-01-02T00:00:00Z',
   'doneAt': status == 'done' ? '2026-01-03T00:00:00Z' : null,
   'meta': {
-    'req': {'url': 'https://example.com/$id'},
+    'req': {
+      'url': 'https://example.com/$id',
+      if (tags.isNotEmpty) 'labels': {Request.tagsLabel: tags.join(',')},
+    },
     'opts': {'path': directory, 'name': name, 'size': size},
     if (size > 0)
       'res': {

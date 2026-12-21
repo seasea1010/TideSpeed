@@ -19,43 +19,15 @@
 - 🌱 **Bộ công cụ BT đầy đủ** — hỗ trợ khám phá Peer qua DHT, truyền tải uTP, Web Seed, chọn tệp, quản lý tracker (bao gồm tracker WebTorrent), xem Peer/mảnh và kiểm soát seed theo tỷ lệ hoặc thời gian.
 - 📋 **Quản lý tác vụ thực tế** — tạm dừng, tiếp tục, thử lại, thao tác hàng loạt, tìm kiếm, bộ lọc, danh mục và khôi phục khi khởi động.
 - 🪶 **Trải nghiệm native gọn nhẹ** — giao diện chính được Flutter kết xuất native. Không Electron. Không vỏ bọc WebView. Kích thước nhỏ hơn, ít tốn tài nguyên hơn và phản hồi nhanh hơn.
-- 💻 **Đa nền tảng** — Windows, macOS, Linux, Android, iOS, Web, Docker và QNAP.
+- 💻 **Đa nền tảng** — Windows, macOS, Linux, Android và iOS.
 - 🎨 **Giao diện tùy biến** — hỗ trợ chế độ theo hệ thống, sáng, tối và 8 màu nhấn.
 - 📐 **Bố cục thích ứng** — danh sách tác vụ, điều hướng, cài đặt và màn hình chi tiết tự điều chỉnh cho điện thoại, máy tính bảng và cửa sổ desktop có thể thay đổi kích thước.
 - 🗣️ **Hơn 20 ngôn ngữ giao diện** — gồm tiếng Việt, tiếng Anh, tiếng Trung giản thể và phồn thể, tiếng Nhật, tiếng Hàn cùng nhiều ngôn ngữ khác.
 - 🌐 **Tích hợp trình duyệt** — gửi tải xuống từ Chrome, Edge, Firefox và các trình duyệt tương thích sang Tidespeed.
 - 🧩 **Tiện ích JavaScript** — thêm nguồn tải từ nền tảng video, kho mô hình AI, lưu trữ đám mây và nhiều dịch vụ khác.
 - 🎬 **FFmpeg tích hợp** — tiện ích JavaScript có thể dùng môi trường WebAssembly đi kèm Tidespeed để ghép luồng hình ảnh và âm thanh riêng biệt mà không cần mã hóa lại.
-- 🤖 **Tích hợp AI** — cung cấp giao diện MCP (tên máy chủ: `tidespeed`) để kết nối với các AI Agent tương thích và tạo, kiểm tra hoặc quản lý tác vụ tải xuống bằng ngôn ngữ tự nhiên.
-- 🔌 **Giao diện mở** — REST API, CLI, Web UI có xác thực, webhook và script sau khi tải.
+- 🔌 **Giao diện mở** — REST API, CLI, webhook và script sau khi tải.
 - 🛠️ **Công cụ tích hợp** — Header/User-Agent tùy chỉnh, proxy, mirror GitHub, thông báo và tự động giải nén.
-
-## 🤖 Tích hợp AI
-
-Sau khi kết nối Tidespeed với AI Agent, bạn có thể quản lý tải xuống bằng ngôn ngữ tự nhiên. Tên máy chủ MCP là `tidespeed`; khi cần mã thông báo API, hãy truyền qua biến môi trường `TIDESPEED_API_TOKEN`. Ví dụ, hãy nói với AI Agent:
-
-> Hãy tải xuống phiên bản Tidespeed mới nhất dành cho Windows
-
-| Tool | Mô tả |
-| --- | --- |
-| `resolve_task` | Phân tích URL hoặc URI tải xuống và trả về thông tin tài nguyên cùng danh sách tệp trước khi tạo tác vụ. |
-| `create_task` | Tạo và bắt đầu tác vụ từ ID tài nguyên đã phân tích hoặc từ yêu cầu tải xuống trực tiếp. |
-| `list_tasks` | Liệt kê tác vụ và có thể lọc theo ID hoặc trạng thái. |
-| `get_task` | Lấy yêu cầu, tài nguyên, tùy chọn và tiến độ hiện tại của một tác vụ. |
-| `get_task_status` | Lấy trạng thái chạy rút gọn và tiến độ của từng tệp trong một tác vụ. |
-| `get_task_stats` | Lấy số liệu thống kê theo giao thức, gồm kết nối HTTP hoặc Peer và dữ liệu seed của BitTorrent. |
-| `pause_task` | Tạm dừng tác vụ. |
-| `continue_task` | Tiếp tục tác vụ đã tạm dừng hoặc bị lỗi. |
-| `delete_task` | Xóa tác vụ và có thể xóa cả các tệp đã tải xuống. |
-| `list_extensions`, `get_extension` | Xem phiên bản, trạng thái bật và các tùy chọn của tiện ích đã cài đặt. |
-| `install_extension` | Cài đặt từ URL kho Git (có thể thêm `#thư-mục-con`) hoặc đường dẫn tuyệt đối đến thư mục phát triển trên máy chạy Tidespeed. |
-| `set_extension_enabled`, `update_extension_settings` | Bật, tắt tiện ích hoặc thay đổi từng tùy chọn trong manifest. |
-| `check_extension_update`, `update_extension` | Kiểm tra và cài đặt bản cập nhật từ kho Git trong manifest. |
-| `uninstall_extension` | Gỡ tiện ích và xóa dữ liệu đã lưu. Mã nguồn trong thư mục phát triển được giữ lại. |
-
-Khi phát triển, hãy biên dịch tiện ích nếu cần rồi gọi `install_extension` với đường dẫn tuyệt đối đến thư mục dự án trên máy chạy Tidespeed, ví dụ `{"path":"/work/tidespeed-extension-album"}`. Để cài từ kho Git, truyền `{"url":"https://github.com/owner/repository#extensions/album"}`.
-
-Sau khi cài đặt, dùng mã định danh vừa nhận để gọi `get_extension`. Với tiện ích phân tích liên kết, gọi `resolve_task` với một URL mẫu và kiểm tra các tệp trả về.
 
 ## ⬇️ Tải về
 
@@ -78,7 +50,7 @@ Dùng `--proxy http://127.0.0.1:7890` để đặt proxy cho cả quá trình ph
 
 ## 👨‍💻 Phát triển
 
-Ứng dụng Flutter nằm trong `ui/flutter`. Windows, macOS và Linux gọi lõi Go qua Dart FFI. Android và iOS dùng kênh nền tảng và gomobile. Flutter Web dùng REST API của Go. Ứng dụng native cũng có thể bật API này để tích hợp với công cụ bên ngoài.
+Ứng dụng Flutter nằm trong `ui/flutter`. Windows, macOS và Linux gọi lõi Go qua Dart FFI. Android và iOS dùng kênh nền tảng và gomobile. Ứng dụng native cũng có thể bật API này để tích hợp với công cụ bên ngoài.
 
 ### 🌍 Môi trường phát triển
 

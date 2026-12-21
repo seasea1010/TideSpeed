@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -119,11 +118,10 @@ func TestAPIServerLifecycleUsesPersistedConfigWithoutRestartingCore(t *testing.T
 	}
 
 	putAPIServerConfig(t, &base.APIServerConfig{
-		Enable:    true,
-		MCPEnable: true,
-		Network:   "tcp",
-		Address:   "127.0.0.1:0",
-		Token:     "secret",
+		Enable:  true,
+		Network: "tcp",
+		Address: "127.0.0.1:0",
+		Token:   "secret",
 	})
 	state, err := StartAPIServer()
 	if err != nil {
@@ -132,9 +130,6 @@ func TestAPIServerLifecycleUsesPersistedConfigWithoutRestartingCore(t *testing.T
 	port = state.RunningPort
 	if port == 0 {
 		t.Fatal("enabling the REST API did not open a TCP listener")
-	}
-	if !state.MCPEnabled {
-		t.Fatal("persisted MCP endpoint setting was not applied")
 	}
 
 	request, err := http.NewRequest(http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/api/v1/info", port), nil)
@@ -155,34 +150,10 @@ func TestAPIServerLifecycleUsesPersistedConfigWithoutRestartingCore(t *testing.T
 		t.Fatalf("REST API returned status %d", response.StatusCode)
 	}
 
-	mcpRequest, err := http.NewRequest(
-		http.MethodPost,
-		fmt.Sprintf("http://127.0.0.1:%d/mcp", port),
-		strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"gopeed-test","version":"1.0.0"}}}`),
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-	mcpRequest.Header.Set("Accept", "application/json, text/event-stream")
-	mcpRequest.Header.Set("Content-Type", "application/json")
-	mcpRequest.Header.Set("Authorization", "Bearer secret")
-	mcpResponse, err := http.DefaultClient.Do(mcpRequest)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = io.Copy(io.Discard, mcpResponse.Body)
-	mcpResponse.Body.Close()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if mcpResponse.StatusCode != http.StatusOK {
-		t.Fatalf("MCP endpoint returned status %d", mcpResponse.StatusCode)
-	}
-
 	putAPIServerConfig(t, &base.APIServerConfig{Enable: false})
 	if state, err := StopAPIServer(); err != nil {
 		t.Fatal(err)
-	} else if state.Running || state.MCPEnabled || state.RunningPort != 0 || state.PendingApply {
+	} else if state.Running || state.RunningPort != 0 || state.PendingApply {
 		t.Fatalf("unexpected stopped API server state: %#v", state)
 	}
 
@@ -220,6 +191,7 @@ func TestRestartAPIServerFailsFastAndLeavesListenerStopped(t *testing.T) {
 		Enable:  true,
 		Network: "unsupported-network",
 		Address: "invalid",
+		Token: "x",
 	})
 	state, err := RestartAPIServer()
 	if err == nil {
@@ -290,6 +262,7 @@ func TestNativeAPIServerAutoStartFailureKeepsCoreAvailable(t *testing.T) {
 		Enable:  true,
 		Network: "unsupported-network",
 		Address: "invalid",
+		Token: "x",
 	})
 	Stop()
 

@@ -20,32 +20,51 @@ class AppGlassScope extends InheritedWidget {
     return context.dependOnInheritedWidgetOfExactType<AppGlassScope>()?.enabled ?? true;
   }
 
+  /// Top inset desktop content must add while glass is on, matching the
+  /// floating sidebar slabs' margin so content headers line up with the
+  /// headers inside the slabs. Zero when glass is off (flush sidebar).
+  static double contentTopInset(BuildContext context) => of(context) ? AppDesignTokens.glassFloatingInset : 0;
+
   @override
   bool updateShouldNotify(AppGlassScope oldWidget) => enabled != oldWidget.enabled;
 }
 
-/// A Liquid Glass surface: translucent tint over a modest backdrop blur,
-/// a bright top edge and rim highlight, a soft inner sheen, and a gentle
-/// shadow, after Apple's material.
-///
-/// Performance rules, so this stays cheap:
-/// - only floating elements use it (rail, bottom navigation, dialogs via
-///   the shadcn surface blur); never full-screen or list items,
-/// - the blur radius is small ([AppDesignTokens.glassBlur]) and clipped
-///   to the surface, so the filtered area is just the element itself,
-/// - the surface sits behind a [RepaintBoundary], so scrolling content
-///   behind it does not repaint the glass layer itself,
-/// - with the settings toggle off, no filter is created at all and the
-///   surface renders opaquely, exactly like before.
-/// Saturation lift (about 1.25x) applied to whatever shows through the
-/// glass, matching the vibrancy of Apple's regular Liquid Glass.
+/// Saturation lift (about 1.4x) applied to whatever shows through the
+/// glass, matching the vibrancy of Apple's regular Liquid Glass. Over a
+/// uniform dark background this alone does nothing visible, which is why
+/// the surface itself also lifts its tint and carries a specular rim.
 const _saturationMatrix = <double>[
-  1.178, -0.135, -0.043, 0, 0, //
-  -0.072, 1.115, -0.043, 0, 0, //
-  -0.072, -0.135, 1.207, 0, 0, //
+  1.260, -0.190, -0.070, 0, 0, //
+  -0.110, 1.160, -0.070, 0, 0, //
+  -0.110, -0.190, 1.300, 0, 0, //
   0, 0, 0, 1, 0, //
 ];
 
+/// A Liquid Glass surface: a floating slab of glass, after Apple's
+/// material. The parts that make it read as glass, in order of how much
+/// they matter over a plain dark background:
+///
+/// - the slab floats: callers pass [floatingMargin] so the surface sits
+///   inset from the window edge with a soft shadow under it, instead of
+///   being a flush panel,
+/// - the tint is lifted brighter than the background behind it (in dark
+///   themes the old rail color was darker than the content background,
+///   so translucency was invisible),
+/// - a specular rim: the top and left edges catch light with a bright
+///   1px highlight that fades out toward the corners, the bottom edge
+///   gets a faint reflected line — the cheap stand-in for refraction
+///   bending light at the edge of the slab,
+/// - a diagonal inner sheen and a saturation-boosted backdrop blur.
+///
+/// Performance rules, so this stays cheap:
+/// - only floating elements use it (rail, sidebar, bottom navigation,
+///   dialogs via the shadcn surface blur); never full-screen or items,
+/// - the blur radius is modest ([AppDesignTokens.glassBlur]) and
+///   clipped to the surface, so the filtered area is just the element,
+/// - the surface sits behind a [RepaintBoundary], so scrolling content
+///   behind it does not repaint the glass layer itself,
+/// - with the settings toggle off, no filter or margin is applied and
+///   the surface renders opaquely, flush, exactly like before.
 class AppGlassSurface extends StatelessWidget {
   const AppGlassSurface({
     super.key,
@@ -55,12 +74,14 @@ class AppGlassSurface extends StatelessWidget {
     this.border,
     this.opacity = 0.72,
     this.shadow = true,
+    this.floatingMargin,
   });
 
   final Widget child;
 
-  /// Base tint; defaults to the palette rail background. A whisper of
-  /// the brand color is blended in so the glass picks up the theme.
+  /// Base tint; defaults to the palette rail background. While glass is
+  /// on it is lifted toward white and tinted with a whisper of the brand
+  /// color so the slab reads brighter than what is behind it.
   final Color? color;
   final BorderRadius borderRadius;
   final Border? border;
@@ -69,6 +90,10 @@ class AppGlassSurface extends StatelessWidget {
   /// stays readable over busy content behind it.
   final double opacity;
   final bool shadow;
+
+  /// Inset that makes the surface float as a slab. Only applied while
+  /// glass is on; with the toggle off the surface is flush and opaque.
+  final EdgeInsets? floatingMargin;
 
   @override
   Widget build(BuildContext context) {
@@ -81,38 +106,39 @@ class AppGlassSurface extends StatelessWidget {
       );
     }
     final dark = palette.bg.computeLuminance() < 0.2;
-    // Tint: mostly the surface color, a hint of brand so the glass feels
-    // lit by the app's own accent instead of plain gray.
-    final tint = Color.alphaBlend(palette.brand.withValues(alpha: dark ? 0.06 : 0.05), base);
-    // Rim highlight: brighter on the top edge, like light catching the
-    // upper rim of a glass slab; the sides get a fainter line. This is
-    // the cheap stand-in for refraction at the edge.
-    final rimTop = const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.28 : 0.75);
-    final rimSide = const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.10 : 0.35);
-    final rim =
-        border ??
-        Border(
-          top: BorderSide(color: rimTop),
-          left: BorderSide(color: rimSide),
-          right: BorderSide(color: rimSide),
-          bottom: BorderSide(color: palette.border.withValues(alpha: dark ? 0.55 : 0.45)),
-        );
-    return RepaintBoundary(
+    // Lift the tint above the background: in dark themes blend toward
+    // white so the slab is visibly lighter than the content behind it,
+    // in light themes keep it near the surface color. A hint of brand
+    // makes the glass feel lit by the app's own accent.
+    final lifted = Color.alphaBlend(const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.10 : 0.35), base);
+    final tint = Color.alphaBlend(palette.brand.withValues(alpha: dark ? 0.05 : 0.04), lifted);
+    final effectiveOpacity = (opacity - (dark ? 0.08 : 0.04)).clamp(0.0, 1.0);
+    final radius = floatingMargin != null && borderRadius == BorderRadius.zero
+        ? BorderRadius.circular(AppDesignTokens.glassRadius)
+        : borderRadius;
+    final surface = RepaintBoundary(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: borderRadius,
+          borderRadius: radius,
           boxShadow: shadow
               ? [
+                  // Contact shadow plus a wider ambient one: together
+                  // they sell the slab hovering above the content.
                   BoxShadow(
-                    color: const Color(0xFF0B2E3F).withValues(alpha: dark ? 0.35 : 0.12),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
+                    color: const Color(0xFF000000).withValues(alpha: dark ? 0.45 : 0.16),
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                  BoxShadow(
+                    color: const Color(0xFF0B2E3F).withValues(alpha: dark ? 0.30 : 0.10),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
                   ),
                 ]
               : null,
         ),
         child: ClipRRect(
-          borderRadius: borderRadius,
+          borderRadius: radius,
           child: BackdropFilter(
             // Regular-variant glass: blur plus a saturation lift, the
             // way Apple's material keeps colors behind it vivid instead
@@ -121,31 +147,135 @@ class AppGlassSurface extends StatelessWidget {
               outer: ImageFilter.blur(sigmaX: AppDesignTokens.glassBlur, sigmaY: AppDesignTokens.glassBlur),
               inner: const ColorFilter.matrix(_saturationMatrix),
             ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: borderRadius,
-                border: rim,
-                // Inner sheen: a barely-there vertical light falloff,
-                // brighter at the top where the rim catches light.
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color.alphaBlend(
-                      const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.07 : 0.16),
-                      tint,
-                    ).withValues(alpha: opacity),
-                    tint.withValues(alpha: opacity),
-                    Color.alphaBlend(palette.bg.withValues(alpha: 0.10), tint).withValues(alpha: opacity),
-                  ],
-                  stops: const [0, 0.45, 1],
+            child: Stack(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    // Inner sheen: light falls off diagonally from the
+                    // top-left, where the rim catches it, toward a
+                    // slightly deeper tone at the bottom-right.
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color.alphaBlend(
+                          const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.10 : 0.22),
+                          tint,
+                        ).withValues(alpha: effectiveOpacity),
+                        tint.withValues(alpha: effectiveOpacity),
+                        Color.alphaBlend(
+                          palette.bg.withValues(alpha: dark ? 0.16 : 0.08),
+                          tint,
+                        ).withValues(alpha: effectiveOpacity),
+                      ],
+                      stops: const [0, 0.45, 1],
+                    ),
+                  ),
+                  child: child,
                 ),
-              ),
-              child: child,
+                // Specular rim and sheen sit above the content, like
+                // light on the surface of the glass itself.
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: _GlassSpecularPainter(radius: radius, dark: dark),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
+    final margin = floatingMargin;
+    if (margin == null) return surface;
+    return Padding(padding: margin, child: surface);
   }
+}
+
+/// Paints the light on the slab: a bright specular line along the top
+/// and left edges that fades toward the corners, a faint reflected line
+/// along the bottom, and a soft diagonal sheen across the upper area.
+/// This edge light is most of what separates "glass slab" from "flat
+/// translucent panel" when the background behind is uniform.
+class _GlassSpecularPainter extends CustomPainter {
+  const _GlassSpecularPainter({required this.radius, required this.dark});
+
+  final BorderRadius radius;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = radius.resolve(TextDirection.ltr).toRRect(rect.deflate(0.5));
+    final corner = radius.topLeft.x;
+
+    // Faint full rim so every edge is defined against the background.
+    final rimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.16 : 0.55);
+    canvas.drawRRect(rrect, rimPaint);
+
+    // Diagonal sheen: a soft band of light across the top-left.
+    final sheenPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.07 : 0.14),
+          const Color(0xFFFFFFFF).withValues(alpha: 0),
+        ],
+        stops: const [0, 0.55],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, sheenPaint);
+
+    void edgeLine(Offset from, Offset to, double peakAlpha, {bool glow = false}) {
+      final shader = LinearGradient(
+        colors: [
+          const Color(0xFFFFFFFF).withValues(alpha: 0),
+          const Color(0xFFFFFFFF).withValues(alpha: peakAlpha),
+          const Color(0xFFFFFFFF).withValues(alpha: peakAlpha * 0.85),
+          const Color(0xFFFFFFFF).withValues(alpha: 0),
+        ],
+        stops: const [0, 0.18, 0.82, 1],
+      ).createShader(Rect.fromPoints(from, to));
+      if (glow) {
+        // Blurred copy under the crisp line: light bleeding a little
+        // into the glass next to the edge, like refraction.
+        canvas.drawLine(
+          from,
+          to,
+          Paint()
+            ..strokeWidth = 3
+            ..strokeCap = StrokeCap.round
+            ..shader = shader
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+        );
+      }
+      canvas.drawLine(
+        from,
+        to,
+        Paint()
+          ..strokeWidth = 1.2
+          ..strokeCap = StrokeCap.round
+          ..shader = shader,
+      );
+    }
+
+    final inset = corner * 0.55;
+    // Top edge: strongest specular.
+    edgeLine(Offset(inset, 0.6), Offset(size.width - inset, 0.6), dark ? 0.55 : 0.95, glow: true);
+    // Left edge: slightly weaker, light comes from the upper left.
+    edgeLine(Offset(0.6, inset), Offset(0.6, size.height - inset), dark ? 0.38 : 0.75, glow: true);
+    // Bottom edge: faint reflection bouncing back up.
+    edgeLine(Offset(inset, size.height - 0.6), Offset(size.width - inset, size.height - 0.6), dark ? 0.14 : 0.35);
+    // Right edge: barely there, just enough to close the slab.
+    edgeLine(Offset(size.width - 0.6, inset), Offset(size.width - 0.6, size.height - inset), dark ? 0.10 : 0.30);
+  }
+
+  @override
+  bool shouldRepaint(_GlassSpecularPainter oldDelegate) => radius != oldDelegate.radius || dark != oldDelegate.dark;
 }

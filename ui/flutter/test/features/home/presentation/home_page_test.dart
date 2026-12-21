@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gopeed/api/model/task.dart' as api;
 import 'package:gopeed/features/home/presentation/pages/home_page.dart';
+import 'package:gopeed/features/insights/presentation/widgets/library_bar.dart';
+import 'package:gopeed/shared/widgets/app_filter_chip.dart';
 import 'package:gopeed/features/home/presentation/widgets/primary_rail.dart';
 import 'package:gopeed/features/home/presentation/widgets/tasks_top_bar.dart';
 import 'package:gopeed/core/window/app_window_frame.dart';
@@ -113,7 +115,6 @@ class GroupRuntime extends AppRuntimeController {
     startConfig: StartConfig(),
     apiServerState: const ApiServerState(
       enabled: false,
-      mcpEnabled: false,
       running: false,
       network: '',
       address: '',
@@ -134,7 +135,11 @@ Future<void> settle(WidgetTester tester) async {
 
 Finder card(String id) => find.byWidgetPredicate((widget) => widget is TaskCard && widget.task.id == id);
 
-Future<({GroupTasks controller, GoRouter router})> showHome(WidgetTester tester, double width, {double textScale = 1}) async {
+Future<({GroupTasks controller, GoRouter router})> showHome(
+  WidgetTester tester,
+  double width, {
+  double textScale = 1,
+}) async {
   tester.view.physicalSize = Size(width, 900);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -466,62 +471,93 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the mobile header keeps its title on one line with the labelled create button at the default size', (
-    tester,
-  ) async {
-    await showHome(tester, 390);
-    expect(find.text('タスクを作成'), findsOneWidget);
-    final title = tester.getRect(find.text('タスク').first);
-    expect(title.height, lessThan(40));
-    expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  testWidgets(
+    'the mobile header keeps its title on one line with the labelled create button at the default size',
+    (tester) async {
+      await showHome(tester, 390);
+      expect(find.text('タスクを作成'), findsOneWidget);
+      final title = tester.getRect(find.text('タスク').first);
+      expect(title.height, lessThan(40));
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
-  testWidgets('at a large text size the header title keeps one line and the create button keeps a full target', (
-    tester,
-  ) async {
-    await showHome(tester, 390, textScale: 2);
-    // The title used to orphan its last character on a second line.
-    final title = tester.getRect(find.text('タスク').first);
-    expect(title.height, lessThan(70));
-    // The labelled button gives way to a plus instead of squeezing the title.
-    expect(find.text('タスクを作成'), findsNothing);
-    final create = find.byKey(const ValueKey('tasks-mobile-create-button'));
-    final target = tester.getRect(create);
-    expect(target.width, greaterThanOrEqualTo(AppDensity.mobile.headerButtonSize));
-    expect(target.height, greaterThanOrEqualTo(AppDensity.mobile.headerButtonSize));
-    expect(find.descendant(of: create, matching: find.byIcon(Icons.add)), findsOneWidget);
-    // The label is still the accessible name.
-    final semantics = tester.ensureSemantics();
-    expect(find.bySemanticsLabel('タスクを作成'), findsWidgets);
-    semantics.dispose();
-    expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  testWidgets(
+    'at a large text size the header title keeps one line and the create button keeps a full target',
+    (tester) async {
+      await showHome(tester, 390, textScale: 2);
+      // The title used to orphan its last character on a second line.
+      final title = tester.getRect(find.text('タスク').first);
+      expect(title.height, lessThan(70));
+      // The labelled button gives way to a plus instead of squeezing the title.
+      expect(find.text('タスクを作成'), findsNothing);
+      final create = find.byKey(const ValueKey('tasks-mobile-create-button'));
+      final target = tester.getRect(create);
+      expect(target.width, greaterThanOrEqualTo(AppDensity.mobile.headerButtonSize));
+      expect(target.height, greaterThanOrEqualTo(AppDensity.mobile.headerButtonSize));
+      expect(find.descendant(of: create, matching: find.byIcon(Icons.add)), findsOneWidget);
+      // The label is still the accessible name.
+      final semantics = tester.ensureSemantics();
+      expect(find.bySemanticsLabel('タスクを作成'), findsWidgets);
+      semantics.dispose();
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
-  testWidgets('the filter bar drops zero counts and keeps the selected tab in view at a large text size', (
-    tester,
-  ) async {
-    await showHome(tester, 390, textScale: 2);
-    // A `0` after a label is not worth the width it takes from the label; a
-    // real count still is.
-    expect(find.text('失敗'), findsOneWidget);
-    expect(find.text('失敗 0'), findsNothing);
-    expect(find.text('ダウンロード中 1'), findsOneWidget);
-    expect(find.text('完了'), findsOneWidget);
+  testWidgets(
+    'the filter bar drops zero counts and keeps the selected tab in view at a large text size',
+    (tester) async {
+      await showHome(tester, 390, textScale: 2);
+      // A `0` after a label is not worth the width it takes from the label; a
+      // real count still is.
+      expect(find.text('失敗'), findsOneWidget);
+      expect(find.text('失敗 0'), findsNothing);
+      expect(find.text('ダウンロード中 1'), findsOneWidget);
+      expect(find.text('完了'), findsOneWidget);
 
-    // The selected tab is fully on screen, not half scrolled out.
-    Rect visibleRect(String label) => tester.getRect(find.text(label));
-    var selected = visibleRect('ダウンロード中 1');
-    expect(selected.left, greaterThanOrEqualTo(0));
-    expect(selected.right, lessThanOrEqualTo(390));
+      // The selected tab is fully on screen, not half scrolled out.
+      Rect visibleRect(String label) => tester.getRect(find.text(label));
+      var selected = visibleRect('ダウンロード中 1');
+      expect(selected.left, greaterThanOrEqualTo(0));
+      expect(selected.right, lessThanOrEqualTo(390));
 
-    // Selecting a tab at the far end scrolls it fully into view.
-    await tester.drag(find.byType(SingleChildScrollView).first, const Offset(-400, 0));
-    await settle(tester);
-    await tester.tap(find.text('失敗'));
-    await settle(tester);
-    selected = visibleRect('失敗');
-    expect(selected.left, greaterThanOrEqualTo(0));
-    expect(selected.right, lessThanOrEqualTo(390));
-    expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+      // Selecting a tab at the far end scrolls it fully into view.
+      await tester.drag(find.byType(SingleChildScrollView).first, const Offset(-400, 0));
+      await settle(tester);
+      await tester.tap(find.text('失敗'));
+      await settle(tester);
+      selected = visibleRect('失敗');
+      expect(selected.left, greaterThanOrEqualTo(0));
+      expect(selected.right, lessThanOrEqualTo(390));
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'mobile shows the library bar and its smart-folder chips filter the list',
+    (tester) async {
+      await showHome(tester, 390);
+      expect(find.byType(LibraryBar), findsOneWidget);
+      // The three built-in smart folders; the group has no tags yet.
+      expect(find.byType(AppFilterChip), findsNWidgets(3));
+      // Clipboard watching is desktop-only, so only the stats button remains.
+      expect(find.byIcon(Icons.content_paste_off_rounded), findsNothing);
+      expect(find.byIcon(Icons.bar_chart_rounded), findsOneWidget);
+      expect(card('group'), findsOneWidget);
+
+      // The first chip is the large-files folder; the group is far below it.
+      await tester.tap(find.byType(AppFilterChip).first);
+      await settle(tester);
+      expect(card('group'), findsNothing);
+
+      await tester.tap(find.byType(AppFilterChip).first);
+      await settle(tester);
+      expect(card('group'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 }

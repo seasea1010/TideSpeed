@@ -22,8 +22,12 @@ class PrimaryRail extends StatelessWidget {
 
     return AppGlassSurface(
       color: palette.railBg,
-      shadow: false,
-      border: Border(right: BorderSide(color: palette.border.withValues(alpha: 0.6))),
+      floatingMargin: const EdgeInsets.fromLTRB(
+        AppDesignTokens.glassFloatingInset,
+        AppDesignTokens.glassFloatingInset,
+        4,
+        AppDesignTokens.glassFloatingInset,
+      ),
       child: Container(
         width: AppDesignTokens.railWidth,
         padding: EdgeInsets.only(top: AppWindowChrome.reservesHeaderInset ? AppDesignTokens.windowHeaderHeight : 0),
@@ -95,7 +99,8 @@ class PrimaryBottomNavigation extends StatelessWidget {
     final palette = AppPalette.of(context);
     return AppGlassSurface(
       color: palette.railBg,
-      border: Border(top: BorderSide(color: palette.border.withValues(alpha: 0.6))),
+      borderRadius: BorderRadius.circular(24),
+      floatingMargin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
       child: SafeArea(
         top: false,
         child: SizedBox(

@@ -7,7 +7,6 @@ import 'model/create_task_batch.dart';
 import 'model/downloader_config.dart';
 import 'model/extension.dart';
 import 'model/install_extension.dart';
-import 'model/login.dart';
 import 'model/resolve_result.dart';
 import 'model/resolve_task.dart';
 import 'model/patch_task.dart';
@@ -16,6 +15,7 @@ import 'model/switch_extension.dart';
 import 'model/task.dart';
 import 'model/update_check_extension_resp.dart';
 import 'model/update_extension_settings.dart';
+import 'model/virustotal.dart';
 
 class ApiTimeoutException implements Exception {
   const ApiTimeoutException(this.message);
@@ -32,10 +32,8 @@ void setTransportForTesting(GopeedTransport transport) {
   _transport = transport;
 }
 
-void init(String network, String address, String apiToken, {void Function()? onUnauthorized}) {
-  _transport = createGopeedTransport(
-    GopeedTransportConfig(network: network, address: address, apiToken: apiToken, onUnauthorized: onUnauthorized),
-  );
+void init(String network, String address, String apiToken) {
+  _transport = createGopeedTransport(GopeedTransportConfig(network: network, address: address, apiToken: apiToken));
 }
 
 void initDefault({String address = '127.0.0.1:9999', String apiToken = ''}) {
@@ -207,15 +205,6 @@ Future<void> testWebhook(String url) {
   return _parse<void>(() => _request('api/v1/webhook/test', method: 'POST', data: {'url': url}), null);
 }
 
-Future<void> login(LoginReq loginReq) {
-  return _parse<void>(() => _request('api/web/login', method: 'POST', data: loginReq.toJson()), null);
-}
-
-/// Invalidates the web session server-side and clears the session cookie.
-Future<void> logout() {
-  return _parse<void>(() => _request('api/web/logout', method: 'POST'), null);
-}
-
 String join(String path) {
   initDefault();
   return _transport!.join(path);
@@ -241,4 +230,20 @@ Future<void> triggerProtocolJob(String protocol, String name) => _parse<void>(
 Future<List<String>> getMirrorCandidates(String provider, String url) => _parse(
   () => _request('api/v1/mirrors/${Uri.encodeComponent(provider)}/candidates', method: 'POST', data: {'url': url}),
   (json) => List<String>.from(json['urls'] as List),
+);
+
+/// Hash lookup only unless [upload] is true, which the UI passes only
+/// after the user explicitly confirmed sharing the file with VirusTotal.
+Future<VirusTotalReport> scanTaskVirusTotal(String id, {bool upload = false}) => _parse(
+  () => _request('api/v1/tasks/${Uri.encodeComponent(id)}/virustotal', method: 'POST', data: {'upload': upload}),
+  (json) => VirusTotalReport.fromJson(json as Map<String, dynamic>),
+);
+
+Future<ExtensionVirusTotalResult> scanExtensionVirusTotal(String identity, {bool upload = false}) => _parse(
+  () => _request(
+    'api/v1/extensions/${Uri.encodeComponent(identity)}/virustotal',
+    method: 'POST',
+    data: {'upload': upload},
+  ),
+  (json) => ExtensionVirusTotalResult.fromJson(json as Map<String, dynamic>),
 );

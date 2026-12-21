@@ -19,6 +19,7 @@ const (
 	TaskEventProgress
 	TaskEventPause
 	TaskEventDelete
+	TaskEventVirusTotal
 )
 
 type TaskEvent struct {
@@ -26,6 +27,9 @@ type TaskEvent struct {
 	TaskID string `json:"taskId"`
 	Name   string `json:"name,omitempty"`
 	Error  string `json:"error,omitempty"`
+	// VirusTotal detection counts, set on task.virustotal events.
+	VirusTotalDetected int `json:"virusTotalDetected,omitempty"`
+	VirusTotalTotal    int `json:"virusTotalTotal,omitempty"`
 }
 
 type TaskEventListener func(payload string)
@@ -69,6 +73,9 @@ func (s *Service) emitTaskEvent(event *download.Event) {
 	case download.EventKeyDelete:
 		mask = TaskEventDelete
 
+	case download.EventKeyVirusTotal:
+		mask = TaskEventVirusTotal
+
 	default:
 		return
 	}
@@ -90,6 +97,10 @@ func (s *Service) emitTaskEvent(event *download.Event) {
 	}
 	if event.Err != nil {
 		payload.Error = event.Err.Error()
+	}
+	if event.Task.VirusTotal != nil {
+		payload.VirusTotalDetected = event.Task.VirusTotal.Detected()
+		payload.VirusTotalTotal = event.Task.VirusTotal.Total
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {

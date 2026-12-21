@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' as material;
 import 'package:flutter/painting.dart' show TextStyle;
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 
+import 'app_design_tokens.dart';
 import 'app_palette.dart';
 import 'app_theme_color.dart';
 
@@ -145,8 +146,8 @@ class AppTheme {
       // Liquid Glass for floating shadcn surfaces (menus, popovers,
       // dialogs): translucent with a modest blur. Off restores the
       // plain opaque surfaces.
-      surfaceBlur: liquidGlass ? 14 : 0,
-      surfaceOpacity: liquidGlass ? 0.82 : 1,
+      surfaceBlur: liquidGlass ? AppDesignTokens.glassBlur : 0,
+      surfaceOpacity: liquidGlass ? 0.78 : 1,
       platform: defaultTargetPlatform,
     );
   }

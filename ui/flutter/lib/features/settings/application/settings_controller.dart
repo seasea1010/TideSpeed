@@ -74,10 +74,7 @@ class SettingsController extends AsyncNotifier<SettingsState> {
         ..bookmarks = latest.extra.bookmarks
         ..createHistory = latest.extra.createHistory
         ..lastDeleteTaskKeep = latest.extra.lastDeleteTaskKeep
-        ..runAsMenubarApp = latest.extra.runAsMenubarApp
-        // Keep the generated client ID while opted in; an explicit opt-out
-        // clears it and must not be undone by this preservation.
-        ..deviceId = config.extra.analyticsEnabled ? latest.extra.deviceId : config.extra.deviceId;
+        ..runAsMenubarApp = latest.extra.runAsMenubarApp;
       // The API server section saves through its own draft, and the tracker
       // state is backend-owned: a settings snapshot taken before either
       // changed must not roll them back (lost update), least of all the

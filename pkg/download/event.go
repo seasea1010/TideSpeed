@@ -10,6 +10,9 @@ const (
 	EventKeyDelete   = "delete"
 	EventKeyDone     = "done"
 	EventKeyFinally  = "finally"
+	// EventKeyVirusTotal fires when an automatic VirusTotal lookup
+	// found detections on a finished task.
+	EventKeyVirusTotal = "virustotal"
 )
 
 type Event struct {

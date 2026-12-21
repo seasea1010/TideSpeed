@@ -6,6 +6,7 @@ import '../../../../l10n/l10n.dart';
 import '../../../../shared/widgets/app_loading_button.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../application/extensions_controller.dart';
+import 'extension_install_confirm_dialog.dart';
 import '../../../../shared/widgets/app_dialog.dart';
 
 Future<void> showExtensionUpdateDialog(BuildContext context, api.Extension extension) async {
@@ -65,6 +66,12 @@ class _ExtensionUpdateDialogState extends ConsumerState<_ExtensionUpdateDialog> 
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(context.l10n.extensionUpdateConfirm(widget.extension.title)),
+            const SizedBox(height: 12),
+            ExtensionPermissionWarning(
+              author: widget.extension.author,
+              version: widget.extension.version,
+              source: widget.extension.repository?.url,
+            ),
             if (_failed) ...[
               const SizedBox(height: 12),
               Text(context.l10n.updateFailed, key: const ValueKey('extension-update-error')),

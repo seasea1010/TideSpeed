@@ -41,6 +41,10 @@ class Task {
   DateTime updatedAt;
   DateTime? doneAt;
 
+  /// Set when a resume found the remote file changed; the task stays paused
+  /// until the user continues again to acknowledge.
+  String resumeWarning;
+
   Task({
     required this.id,
     required this.name,
@@ -54,6 +58,7 @@ class Task {
     this.doneAt,
     this.group,
     this.parentId = '',
+    this.resumeWarning = '',
   });
 
   factory Task.fromJson(Map<String, dynamic> json) => _$TaskFromJson(json);

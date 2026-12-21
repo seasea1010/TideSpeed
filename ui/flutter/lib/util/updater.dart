@@ -26,7 +26,6 @@ enum UpdateChannel {
   linuxRpm,
   androidApk,
   iosIpa,
-  docker,
 }
 
 const _channelEnv = String.fromEnvironment('UPDATE_CHANNEL');
@@ -37,8 +36,7 @@ const _channelEnv = String.fromEnvironment('UPDATE_CHANNEL');
 /// the channel is detected from this marker at runtime instead.
 const windowsInstallerMarkerName = 'tidespeed-installer.txt';
 
-bool hasWindowsInstallerMarker(String exeDir) =>
-    File(path.join(exeDir, windowsInstallerMarkerName)).existsSync();
+bool hasWindowsInstallerMarker(String exeDir) => File(path.join(exeDir, windowsInstallerMarkerName)).existsSync();
 
 UpdateChannel? get updateChannel {
   for (final channel in UpdateChannel.values) {
@@ -113,6 +111,7 @@ Future<void> updateApp(
   VersionInfo versionInfo, {
   required GopeedService service,
   required UpdateProgressCallback onProgress,
+  Future<void> Function()? onBeforeUpdaterLaunch,
 }) async {
   final channel = updateChannel;
   final assetName = appUpdateAssetName(versionInfo.version, channel, getArch().name);
@@ -142,6 +141,9 @@ Future<void> updateApp(
         await _openRelease(versionInfo.releaseUrl);
         return;
       }
+      // Last chance to persist state the updater's process kill
+      // would otherwise interrupt (browser profile sealing).
+      await onBeforeUpdaterLaunch?.call();
       await Process.run(updaterPath, [
         '-pid',
         pid.toString(),
@@ -159,7 +161,6 @@ Future<void> updateApp(
     case UpdateChannel.linuxAppImage:
     case UpdateChannel.linuxRpm:
     case UpdateChannel.iosIpa:
-    case UpdateChannel.docker:
     case null:
       await _openRelease(versionInfo.releaseUrl);
   }

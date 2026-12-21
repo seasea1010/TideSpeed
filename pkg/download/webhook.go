@@ -5,10 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/GopeedLab/gopeed/internal/fetcher"
 	"github.com/GopeedLab/gopeed/pkg/base"
+	"github.com/GopeedLab/gopeed/pkg/util"
 )
 
 const (
@@ -39,8 +42,11 @@ type WebhookPayload struct {
 // getWebhookUrls extracts webhook URLs from config
 // Supports both new webhook config format and legacy extra field for backward compatibility
 func (d *Downloader) getWebhookUrls() []string {
-	cfg := d.cfg.DownloaderStoreConfig
-	if cfg == nil {
+	// GetConfig clones under configLock; reading
+	// d.cfg.DownloaderStoreConfig directly races with PutConfig
+	// swapping the pointer.
+	cfg, err := d.GetConfig()
+	if err != nil || cfg == nil {
 		return nil
 	}
 
@@ -138,11 +144,122 @@ func (d *Downloader) triggerWebhooks(event WebhookEvent, task *Task, err error) 
 		Event: event,
 		Time:  time.Now().UnixMilli(),
 		Payload: &WebhookPayload{
-			Task: task.clone(),
+			Task: sanitizeTaskForWebhook(task.clone()),
 		},
 	}
 
 	go d.sendWebhooks(urls, data)
+}
+
+// sanitizeTaskForWebhook strips credentials from a task clone before it
+// leaves the machine: request headers (Cookie, Authorization, API keys),
+// the per-request proxy password, URL userinfo and secret-looking query
+// parameters, and any secret-shaped keys nested in request/options
+// extras. Webhook receivers get the task's identity and progress, never
+// the secrets it was downloaded with.
+func sanitizeTaskForWebhook(task *Task) *Task {
+	if task == nil || task.Meta == nil {
+		return task
+	}
+	if req := task.Meta.Req; req != nil {
+		req.URL = stripURLSecrets(req.URL)
+		req.RawURL = stripURLSecrets(req.RawURL)
+		req.Extra = sanitizeWebhookValue(req.Extra)
+		if req.Proxy != nil {
+			req.Proxy.Pwd = ""
+		}
+	}
+	if opts := task.Meta.Opts; opts != nil {
+		opts.Extra = sanitizeWebhookValue(opts.Extra)
+	}
+	return task
+}
+
+// stripURLSecrets removes userinfo and secret-looking query parameters
+// from a URL. Unparseable values are returned unchanged only when they
+// contain no "@" userinfo marker; otherwise they are masked wholesale.
+func stripURLSecrets(raw string) string {
+	if raw == "" {
+		return raw
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Host == "" {
+		if strings.Contains(raw, "@") {
+			return util.RedactSecrets(raw)
+		}
+		return raw
+	}
+	parsed.User = nil
+	if parsed.RawQuery != "" {
+		query := parsed.Query()
+		for key := range query {
+			if isSecretKey(key) {
+				query.Del(key)
+			}
+		}
+		parsed.RawQuery = query.Encode()
+	}
+	return parsed.String()
+}
+
+// isSecretKey reports whether a map/query key names a credential.
+func isSecretKey(key string) bool {
+	normalized := strings.ToLower(strings.ReplaceAll(strings.ReplaceAll(key, "-", ""), "_", ""))
+	switch normalized {
+	case "cookie", "setcookie", "authorization", "proxyauthorization",
+		"xapikey", "apikey", "xapitoken", "apitoken", "accesstoken",
+		"refreshtoken", "authtoken", "token", "password", "passwd", "pwd",
+		"secret", "sessionid", "privatekey", "credential", "credentials":
+		return true
+	}
+	return strings.HasSuffix(normalized, "token") || strings.HasSuffix(normalized, "password")
+}
+
+// sanitizeWebhookValue deep-copies maps/slices, dropping secret keys at
+// any depth. Header maps are the main target: {"header": {"Cookie": …}}
+// loses the Cookie entry while keeping harmless headers.
+func sanitizeWebhookValue(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		cleaned := make(map[string]any, len(typed))
+		for key, item := range typed {
+			if isSecretKey(key) {
+				continue
+			}
+			cleaned[key] = sanitizeWebhookValue(item)
+		}
+		return cleaned
+	case map[string]string:
+		cleaned := make(map[string]string, len(typed))
+		for key, item := range typed {
+			if isSecretKey(key) {
+				continue
+			}
+			cleaned[key] = item
+		}
+		return cleaned
+	case []any:
+		cleaned := make([]any, len(typed))
+		for i, item := range typed {
+			cleaned[i] = sanitizeWebhookValue(item)
+		}
+		return cleaned
+	case nil, string, bool, float64, float32, int, int64, json.Number:
+		return value
+	default:
+		// Typed structs (a protocol's ReqExtra) hide their header map
+		// from the cases above; go through JSON so secret keys are
+		// still found and dropped.
+		raw, err := json.Marshal(value)
+		if err != nil {
+			return nil
+		}
+		var decoded any
+		if err := json.Unmarshal(raw, &decoded); err != nil {
+			return nil
+		}
+		return sanitizeWebhookValue(decoded)
+	}
 }
 
 func (d *Downloader) sendWebhooks(urls []string, data *WebhookData) {
@@ -153,13 +270,13 @@ func (d *Downloader) sendWebhooks(urls []string, data *WebhookData) {
 		go func(webhookUrl string) {
 			statusCode, err := d.sendWebhookToUrl(webhookUrl, data)
 			if err != nil {
-				d.Logger.Warn().Err(err).Str("url", webhookUrl).Msg("webhook: failed to send request")
+				d.Logger.Warn().Err(err).Str("url", util.RedactURL(webhookUrl)).Msg("webhook: failed to send request")
 				return
 			}
 			if statusCode >= 200 && statusCode < 300 {
-				d.Logger.Debug().Str("url", webhookUrl).Int("status", statusCode).Msg("webhook: sent successfully")
+				d.Logger.Debug().Str("url", util.RedactURL(webhookUrl)).Int("status", statusCode).Msg("webhook: sent successfully")
 			} else {
-				d.Logger.Warn().Str("url", webhookUrl).Int("status", statusCode).Msg("webhook: received non-success status")
+				d.Logger.Warn().Str("url", util.RedactURL(webhookUrl)).Int("status", statusCode).Msg("webhook: received non-success status")
 			}
 		}(url)
 	}

@@ -25,6 +25,8 @@ class TaskContextActions {
     required this.onDelete,
     required this.onUpdateUrl,
     required this.onToggleUpdateListener,
+    this.onEditTags,
+    this.onVirusTotalScan,
   });
 
   final bool selected;
@@ -42,6 +44,8 @@ class TaskContextActions {
   final VoidCallback onDelete;
   final VoidCallback onUpdateUrl;
   final VoidCallback onToggleUpdateListener;
+  final VoidCallback? onEditTags;
+  final VoidCallback? onVirusTotalScan;
 }
 
 class TaskContextMenu extends StatelessWidget {
@@ -134,6 +138,20 @@ class TaskContextMenu extends StatelessWidget {
             leading: const Icon(Icons.folder_open_outlined, size: 16),
             onPressed: (_) => actions.onOpenDirectory(),
             child: Text(context.l10n.openDirectory),
+          ),
+        if (actions.onEditTags != null)
+          shad.MenuButton(
+            key: const ValueKey('task-context-edit-tags'),
+            leading: const Icon(Icons.label_outline_rounded, size: 16),
+            onPressed: (_) => actions.onEditTags!(),
+            child: Text(context.l10n.editTags),
+          ),
+        if (actions.onVirusTotalScan != null && task.status == TaskStatus.completed && !task.isFolder)
+          shad.MenuButton(
+            key: const ValueKey('task-context-virustotal'),
+            leading: const Icon(Icons.shield_outlined, size: 16),
+            onPressed: (_) => actions.onVirusTotalScan!(),
+            child: Text(context.l10n.virusTotalScan),
           ),
         shad.MenuButton(
           key: const ValueKey('task-context-browse-files'),

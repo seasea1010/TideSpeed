@@ -75,11 +75,12 @@ OptsExtraFtp _$OptsExtraFtpFromJson(Map<String, dynamic> json) => OptsExtraFtp(
   deleteAfterExtract: json['deleteAfterExtract'] as bool? ?? false,
 );
 
-Map<String, dynamic> _$OptsExtraFtpToJson(OptsExtraFtp instance) => <String, dynamic>{
-  'connections': instance.connections,
-  'autoTorrent': ?instance.autoTorrent,
-  'deleteTorrentAfterDownload': ?instance.deleteTorrentAfterDownload,
-  'autoExtract': ?instance.autoExtract,
-  'archivePassword': instance.archivePassword,
-  'deleteAfterExtract': instance.deleteAfterExtract,
-};
+Map<String, dynamic> _$OptsExtraFtpToJson(OptsExtraFtp instance) =>
+    <String, dynamic>{
+      'connections': instance.connections,
+      'autoTorrent': ?instance.autoTorrent,
+      'deleteTorrentAfterDownload': ?instance.deleteTorrentAfterDownload,
+      'autoExtract': ?instance.autoExtract,
+      'archivePassword': instance.archivePassword,
+      'deleteAfterExtract': instance.deleteAfterExtract,
+    };

@@ -16,7 +16,6 @@ import '../shared/theme/app_theme.dart';
 import '../shared/theme/font_service.dart';
 import '../shared/widgets/app_glass.dart';
 import '../shared/widgets/app_ui_scale.dart';
-import '../features/auth/application/web_auth_controller.dart';
 import 'application/app_appearance_controller.dart';
 import 'application/app_runtime_controller.dart';
 import 'rpc/webview_rpc_overlay.dart';
@@ -38,7 +37,7 @@ class _GopeedAppState extends ConsumerState<GopeedApp> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _router = AppRouter.build(ref.read(webAuthControllerProvider));
+    _router = AppRouter.build();
   }
 
   @override

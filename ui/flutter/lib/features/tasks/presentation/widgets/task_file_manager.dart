@@ -5,23 +5,19 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as path;
 import 'package:share_plus/share_plus.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../api/api.dart' as api;
 import '../../../../core/utils/file_explorer.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../shared/theme/app_palette.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../../shared/widgets/app_tooltip.dart';
-import '../../../../util/browser_download/browser_download.dart';
 import '../../../../util/util.dart';
 import '../../domain/task_record.dart';
 
 class TaskFileManagerView extends StatefulWidget {
-  const TaskFileManagerView({super.key, required this.task, this.webActions, this.desktopActions});
+  const TaskFileManagerView({super.key, required this.task, this.desktopActions});
 
   final TaskRecord task;
-  final bool? webActions;
   final bool? desktopActions;
 
   @override
@@ -32,7 +28,6 @@ class _TaskFileManagerViewState extends State<TaskFileManagerView> {
   late _TaskFileDirectoryIndex _index;
   var _directory = '/';
 
-  bool get _webActions => widget.webActions ?? Util.isWeb();
   bool get _desktopActions => widget.desktopActions ?? Util.isDesktop();
 
   @override
@@ -74,13 +69,11 @@ class _TaskFileManagerViewState extends State<TaskFileManagerView> {
                       key: ValueKey('managed-file-${entry.fullPath}'),
                       entry: entry,
                       childCount: entry.directory ? _index.entries(entry.fullPath).length : 0,
-                      webActions: _webActions,
                       desktopActions: _desktopActions,
                       onOpenDirectory: () => setState(() => _directory = entry.fullPath),
                       onOpenSystemDirectory: () => unawaited(_revealEntry(entry)),
                       onOpenFile: () => unawaited(_openFile(entry)),
                       onShareFile: () => unawaited(_shareFile(context, entry)),
-                      onDownloadFile: () => _downloadFile(entry),
                     );
                   },
                 ),
@@ -90,9 +83,7 @@ class _TaskFileManagerViewState extends State<TaskFileManagerView> {
   }
 
   Future<void> _openFile(_TaskFileEntry entry) async {
-    final opened = _webActions
-        ? await launchUrl(Uri.parse(_accessUrl(entry)), webOnlyWindowName: '_blank')
-        : await FileExplorer.open(_localPath(entry));
+    final opened = await FileExplorer.open(_localPath(entry));
     if (!opened && mounted) {
       showAppToast(context, context.l10n.unableOpenPath(entry.name), type: AppToastType.error);
     }
@@ -115,24 +106,11 @@ class _TaskFileManagerViewState extends State<TaskFileManagerView> {
     }
   }
 
-  void _downloadFile(_TaskFileEntry entry) {
-    download(_accessUrl(entry), entry.name);
-  }
-
   String _localPath(_TaskFileEntry entry) {
     if (entry.localPath != null) return entry.localPath!;
     if (!widget.task.isFolder && _index.fileCount == 1) return widget.task.storagePath;
     final segments = entry.fullPath.split('/').where((part) => part.isNotEmpty);
     return path.joinAll([widget.task.storagePath, ...segments]);
-  }
-
-  String _accessUrl(_TaskFileEntry entry) {
-    final encodedPath = (entry.source?.accessPath ?? entry.fullPath)
-        .split('/')
-        .where((part) => part.isNotEmpty)
-        .map(Uri.encodeComponent)
-        .join('/');
-    return api.join('/fs/tasks/${Uri.encodeComponent(entry.source?.taskId ?? widget.task.id)}/$encodedPath');
   }
 }
 
@@ -191,24 +169,20 @@ class _FileManagerRow extends StatelessWidget {
     super.key,
     required this.entry,
     required this.childCount,
-    required this.webActions,
     required this.desktopActions,
     required this.onOpenDirectory,
     required this.onOpenSystemDirectory,
     required this.onOpenFile,
     required this.onShareFile,
-    required this.onDownloadFile,
   });
 
   final _TaskFileEntry entry;
   final int childCount;
-  final bool webActions;
   final bool desktopActions;
   final VoidCallback onOpenDirectory;
   final VoidCallback onOpenSystemDirectory;
   final VoidCallback onOpenFile;
   final VoidCallback onShareFile;
-  final VoidCallback onDownloadFile;
 
   @override
   Widget build(BuildContext context) {
@@ -269,14 +243,7 @@ class _FileManagerRow extends StatelessWidget {
                 ),
               ] else ...[
                 const SizedBox(width: 4),
-                if (webActions)
-                  _FileActionButton(
-                    label: context.l10n.download,
-                    icon: Icons.download_outlined,
-                    onPressed: onDownloadFile,
-                  )
-                else
-                  _FileActionButton(label: context.l10n.share, icon: Icons.share_outlined, onPressed: onShareFile),
+                _FileActionButton(label: context.l10n.share, icon: Icons.share_outlined, onPressed: onShareFile),
               ],
             ],
           ],

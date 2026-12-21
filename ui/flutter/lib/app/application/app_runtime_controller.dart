@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -12,11 +11,8 @@ import '../../core/common/start_config.dart';
 import '../../core/common/task_event.dart';
 import '../../core/entry/app_initializer.dart';
 import '../../core/libgopeed_boot.dart';
-import '../../core/network/gopeed/gopeed_transport.dart';
-import '../../features/auth/application/web_auth_controller.dart';
 import '../../l10n/l10n.dart';
 import '../../util/log_util.dart';
-import '../../util/analytics.dart';
 import '../../util/package_info.dart';
 import '../../util/util.dart';
 import '../rpc/webview_rpc_service.dart';
@@ -53,7 +49,6 @@ class AppRuntimeState {
 class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
   static StartConfig? _defaultStartConfig;
   Future<void> _preferenceWrites = Future<void>.value();
-  bool _analyticsStarted = false;
 
   @override
   Future<AppRuntimeState> build() async {
@@ -65,24 +60,13 @@ class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
     final current = state.value;
     if (current == null) return;
     final config = await ref.read(gopeedServiceProvider).getConfig();
-    final apiState = kIsWeb ? current.apiServerState : (await LibgopeedBoot.instance.getApiServerState()).state;
+    final apiState = (await LibgopeedBoot.instance.getApiServerState()).state;
     final startConfig = _copyStartConfig(current.startConfig);
-    if (kIsWeb) {
-      // The Web client connection may point at a separate development server
-      // from the page itself. Downloader config describes the remote process
-      // and must not replace that client-side endpoint after reload.
-      startConfig
-        ..apiEnable = true
-        ..mcpEnable = config.api.mcpEnable;
-      await _initAnalytics(config);
-    } else {
-      startConfig
-        ..apiEnable = config.api.enable
-        ..mcpEnable = config.api.mcpEnable
-        ..network = config.api.network
-        ..address = config.api.address
-        ..apiToken = config.api.token;
-    }
+    startConfig
+      ..apiEnable = config.api.enable
+      ..network = config.api.network
+      ..address = config.api.address
+      ..apiToken = config.api.token;
     state = AsyncValue.data(
       AppRuntimeState(
         startConfig: startConfig,
@@ -127,7 +111,6 @@ class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
     var runningPort = 0;
     var apiServerState = const ApiServerState(
       enabled: false,
-      mcpEnabled: false,
       running: false,
       network: '',
       address: '',
@@ -141,13 +124,15 @@ class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
       // returns the existing port before rebuilding or touching the Unix
       // socket. This is also what keeps Riverpod hot reload safe.
       runningPort = await LibgopeedBoot.instance.start(startConfig);
-      await LibgopeedBoot.instance.subscribeTaskEvents({TaskEventType.done, TaskEventType.error});
-      if (!kIsWeb) {
-        final statusResult = await LibgopeedBoot.instance.getApiServerState();
-        apiServerState = statusResult.state;
-        if (statusResult.error.isNotEmpty) {
-          logger.w('read API server state failed: ${statusResult.error}');
-        }
+      await LibgopeedBoot.instance.subscribeTaskEvents({
+        TaskEventType.done,
+        TaskEventType.error,
+        TaskEventType.virusTotal,
+      });
+      final statusResult = await LibgopeedBoot.instance.getApiServerState();
+      apiServerState = statusResult.state;
+      if (statusResult.error.isNotEmpty) {
+        logger.w('read API server state failed: ${statusResult.error}');
       }
       localBackendStarted = true;
     } catch (error, stackTrace) {
@@ -155,24 +140,15 @@ class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
       rethrow;
     }
 
-    if (kIsWeb) {
-      final webAuth = ref.read(webAuthControllerProvider);
-      api.init('tcp', startConfig.address, '', onUnauthorized: webAuth.requireLogin);
-    } else {
-      api.init(startConfig.network, _runningAddress(startConfig, runningPort), startConfig.apiToken);
-    }
+    api.init(startConfig.network, _runningAddress(startConfig, runningPort), startConfig.apiToken);
 
     final config = await _loadDownloaderConfig();
-    if (!kIsWeb) {
-      startConfig
-        ..apiEnable = config.api.enable
-        ..mcpEnable = config.api.mcpEnable
-        ..network = config.api.network
-        ..address = config.api.address
-        ..apiToken = config.api.token;
-    }
+    startConfig
+      ..apiEnable = config.api.enable
+      ..network = config.api.network
+      ..address = config.api.address
+      ..apiToken = config.api.token;
     unawaited(_initAndroidForegroundService(appLocalizationsFor(config.extra.locale)));
-    await _initAnalytics(config);
 
     final result = AppRuntimeState(
       startConfig: startConfig,
@@ -224,13 +200,6 @@ class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
       ..storageDir = Util.getStorageDir()
       ..refreshInterval = 0
       ..apiToken = '';
-    if (kIsWeb) {
-      cfg
-        ..network = 'tcp'
-        ..address = webApiBaseUrl(Uri.base);
-      _defaultStartConfig = cfg;
-      return cfg;
-    }
     if (!Util.supportUnixSocket()) {
       cfg
         ..network = 'tcp'
@@ -254,22 +223,6 @@ class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
     );
   }
 
-  Future<void> _initAnalytics(DownloaderConfig config) async {
-    if (_analyticsStarted || !AnalyticsConfig.isConfigured || !config.extra.analyticsEnabled) return;
-    _analyticsStarted = true;
-    try {
-      final generatedClientId = await Analytics.instance.init(fallbackClientId: config.extra.deviceId);
-      if (generatedClientId != null) {
-        config.extra.deviceId = generatedClientId;
-        await ref.read(gopeedServiceProvider).putConfig(config);
-      }
-      unawaited(Analytics.instance.logAppOpen());
-    } catch (error, stackTrace) {
-      _analyticsStarted = false;
-      logger.w('GA4 init failed', error, stackTrace);
-    }
-  }
-
   Future<void> updateTrackers() async {
     final service = ref.read(gopeedServiceProvider);
     try {
@@ -282,9 +235,6 @@ class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
   Future<String> _defaultDownloadDir() async {
     // An unknown directory stays empty: the config is sent to the backend, and
     // a relative path would point at the backend working directory.
-    if (kIsWeb) {
-      return '';
-    }
     if (Util.isDesktop()) {
       return (await getDownloadsDirectory())?.path ?? '';
     }
@@ -305,32 +255,27 @@ class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
   }
 
   Future<void> saveApiServerConfig(StartConfig config) async {
-    if (kIsWeb) return;
     await _persistApiServerConfig(config);
   }
 
   Future<void> startApiServer(StartConfig config) async {
-    if (kIsWeb) return;
     final desired = _copyStartConfig(config)..apiEnable = true;
     await _persistApiServerConfig(desired);
     await _applyApiServerOperation(LibgopeedBoot.instance.startApiServer());
   }
 
   Future<void> stopApiServer() async {
-    if (kIsWeb) return;
     await _persistApiServerEnabled(false);
     await _applyApiServerOperation(LibgopeedBoot.instance.stopApiServer());
   }
 
   Future<void> restartApiServer(StartConfig config) async {
-    if (kIsWeb) return;
     final desired = _copyStartConfig(config)..apiEnable = true;
     await _persistApiServerConfig(desired);
     await _applyApiServerOperation(LibgopeedBoot.instance.restartApiServer());
   }
 
   Future<void> refreshApiServerState() async {
-    if (kIsWeb) return;
     await _applyApiServerOperation(LibgopeedBoot.instance.getApiServerState());
   }
 
@@ -341,7 +286,6 @@ class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
     final downloaderConfig = await ref.read(gopeedServiceProvider).getConfig();
     downloaderConfig.api
       ..enable = nextConfig.apiEnable
-      ..mcpEnable = nextConfig.mcpEnable
       ..network = nextConfig.network
       ..address = nextConfig.address
       ..token = nextConfig.apiToken;
@@ -397,7 +341,6 @@ class AppRuntimeController extends AsyncNotifier<AppRuntimeState> {
       ..network = config.network
       ..address = config.address
       ..apiEnable = config.apiEnable
-      ..mcpEnable = config.mcpEnable
       ..storage = config.storage
       ..storageDir = config.storageDir
       ..refreshInterval = config.refreshInterval

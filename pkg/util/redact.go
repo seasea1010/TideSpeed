@@ -56,7 +56,7 @@ var (
 	// and semicolons that pair-style masking would stop at.
 	secretHeaderPattern = regexp.MustCompile(`(?i)((?:set-)?cookie|authorization)(\s*:\s*)(?:"[^"]*"|[^\r\n"]+)`)
 	// key=value / key: value / "key":"value" for secret-bearing keys.
-	secretPairPattern = regexp.MustCompile(`(?i)(["']?(?:api[-_]?key|access[-_]?token|refresh[-_]?token|auth[-_]?token|x-api-token|token|password|passwd|pwd|secret|cookie|set-cookie|authorization|session[-_]?id|private[-_]?key)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;&"']+)`)
+	secretPairPattern = regexp.MustCompile(`(?i)(["']?(?:x-apikey|api[-_]?key|access[-_]?token|refresh[-_]?token|auth[-_]?token|x-api-token|token|password|passwd|pwd|secret|cookie|set-cookie|authorization|session[-_]?id|private[-_]?key)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;&"']+)`)
 	// Authorization: Bearer <token> that was not caught above because the
 	// value contains a space.
 	bearerPattern = regexp.MustCompile(`(?i)\b(bearer\s+)[A-Za-z0-9._~+/=-]+`)

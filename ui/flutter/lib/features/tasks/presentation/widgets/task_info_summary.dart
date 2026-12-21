@@ -49,6 +49,8 @@ class TaskInfoSummary extends StatelessWidget {
             reason: failureReason,
             detail: error.detail,
           ),
+        if (task != null && task.resumeWarning.isNotEmpty)
+          row(label: l10n.resumeWarningTitle, value: task.resumeWarning, error: true),
         row(label: l10n.size, value: size),
         if (compact || task?.speed != null) row(label: l10n.speed, value: task?.speed),
         if (task?.uploading == true) row(label: l10n.uploadSpeed, value: task?.uploadSpeed),

@@ -15,11 +15,15 @@ class DownloaderConfig {
   ScriptConfig script = ScriptConfig();
   AutoTorrentConfig autoTorrent = AutoTorrentConfig();
   ArchiveConfig archive = ArchiveConfig();
+  PostDownloadConfig postDownload = PostDownloadConfig();
+  BandwidthConfig bandwidth = BandwidthConfig();
+  VirusTotalConfig virusTotal = VirusTotalConfig();
   ApiServerConfig api = ApiServerConfig();
   bool autoStartTasks;
   bool autoDeleteMissingFileTasks;
   List<DownloadCategory> categories;
   bool autoCategorize;
+  List<DownloadRule> rules;
 
   DownloaderConfig({
     this.downloadDir = '',
@@ -28,6 +32,7 @@ class DownloaderConfig {
     this.autoDeleteMissingFileTasks = false,
     this.categories = const [],
     this.autoCategorize = false,
+    this.rules = const [],
   });
 
   factory DownloaderConfig.fromJson(Map<String, dynamic> json) => _$DownloaderConfigFromJson(json);
@@ -38,18 +43,11 @@ class DownloaderConfig {
 @JsonSerializable()
 class ApiServerConfig {
   bool enable;
-  bool mcpEnable;
   String network;
   String address;
   String token;
 
-  ApiServerConfig({
-    this.enable = false,
-    this.mcpEnable = false,
-    this.network = 'tcp',
-    this.address = '127.0.0.1:9999',
-    this.token = '',
-  });
+  ApiServerConfig({this.enable = false, this.network = 'tcp', this.address = '127.0.0.1:9999', this.token = ''});
 
   factory ApiServerConfig.fromJson(Map<String, dynamic>? json) =>
       json == null ? ApiServerConfig() : _$ApiServerConfigFromJson(json);
@@ -223,6 +221,11 @@ class ExtraConfig {
   /// on low-end GPUs.
   bool liquidGlass;
 
+  /// Encrypt the built-in browser's WebView2 profile folder with a
+  /// TPM-wrapped key while the app is not running (Windows only).
+  /// On by default; off keeps the profile as plain files.
+  bool browserProfileEncryption;
+
   /// Font family applied to the whole UI. Empty means the system default
   /// (the platform Japanese-first fallback chain).
   String fontFamily;
@@ -256,18 +259,12 @@ class ExtraConfig {
   @JsonKey(unknownEnumValue: StartupWindowMode.normal, includeIfNull: false)
   StartupWindowMode? startupWindowMode;
 
-  /// Opt-in only: usage analytics stays off until the user enables it.
-  bool analyticsEnabled;
-
-  /// Random UUID used as the analytics client ID when the user opts in.
-  /// Never a hardware or platform identifier.
-  String deviceId;
-
   ExtraConfig({
     this.themeMode = '',
     this.themeColor = 'green',
     this.uiScalePercent = 100,
     this.liquidGlass = true,
+    this.browserProfileEncryption = true,
     this.fontFamily = '',
     this.fontSource = '',
     this.fontFile = '',
@@ -286,8 +283,6 @@ class ExtraConfig {
     this.createHistory = const [],
     this.runAsMenubarApp = false,
     this.startupWindowMode,
-    this.analyticsEnabled = false,
-    this.deviceId = '',
   }) : windowState = windowState ?? WindowStateConfig();
 
   /// The stored mode, or the one matching the former macOS "Run as menubar
@@ -563,7 +558,12 @@ class GithubMirrorConfig {
   bool enabled;
   List<GithubMirror> mirrors;
 
-  GithubMirrorConfig({this.enabled = true, this.mirrors = const []});
+  /// Move a slow GitHub download to the next mirror automatically.
+  /// Missing in older configs means enabled.
+  @JsonKey(defaultValue: true)
+  bool autoSwitchSlow;
+
+  GithubMirrorConfig({this.enabled = true, this.mirrors = const [], this.autoSwitchSlow = true});
 
   factory GithubMirrorConfig.fromJson(Map<String, dynamic>? json) =>
       json == null ? GithubMirrorConfig() : _$GithubMirrorConfigFromJson(json);
@@ -584,6 +584,22 @@ class AutoTorrentConfig {
   Map<String, dynamic> toJson() => _$AutoTorrentConfigToJson(this);
 }
 
+/// VirusTotal scan settings. The API key is a secret and is masked in
+/// HTTP config responses like the API token. Auto lookup only sends the
+/// SHA-256 hash of a finished file, never the file itself.
+@JsonSerializable()
+class VirusTotalConfig {
+  String apiKey;
+  bool autoLookup;
+
+  VirusTotalConfig({this.apiKey = '', this.autoLookup = false});
+
+  factory VirusTotalConfig.fromJson(Map<String, dynamic>? json) =>
+      json == null ? VirusTotalConfig() : _$VirusTotalConfigFromJson(json);
+
+  Map<String, dynamic> toJson() => _$VirusTotalConfigToJson(this);
+}
+
 @JsonSerializable()
 class ArchiveConfig {
   bool autoExtract;
@@ -595,4 +611,109 @@ class ArchiveConfig {
       json == null ? ArchiveConfig() : _$ArchiveConfigFromJson(json);
 
   Map<String, dynamic> toJson() => _$ArchiveConfigToJson(this);
+}
+
+/// One user automation rule evaluated at task creation. Every non-empty
+/// condition must match; the first matching enabled rule applies.
+@JsonSerializable(explicitToJson: true)
+class DownloadRule {
+  String id;
+  String name;
+  bool enabled;
+  List<String> extensions;
+  String nameContains;
+  String host;
+  int minSize;
+  int maxSize;
+  String protocol;
+  DownloadRuleAction action;
+
+  DownloadRule({
+    this.id = '',
+    this.name = '',
+    this.enabled = true,
+    this.extensions = const [],
+    this.nameContains = '',
+    this.host = '',
+    this.minSize = 0,
+    this.maxSize = 0,
+    this.protocol = '',
+    DownloadRuleAction? action,
+  }) : action = action ?? DownloadRuleAction();
+
+  factory DownloadRule.fromJson(Map<String, dynamic> json) => _$DownloadRuleFromJson(json);
+
+  Map<String, dynamic> toJson() => _$DownloadRuleToJson(this);
+}
+
+@JsonSerializable()
+class DownloadRuleAction {
+  String path;
+  String category;
+  int connections;
+  bool startPaused;
+  Map<String, String> labels;
+
+  DownloadRuleAction({
+    this.path = '',
+    this.category = '',
+    this.connections = 0,
+    this.startPaused = false,
+    this.labels = const {},
+  });
+
+  factory DownloadRuleAction.fromJson(Map<String, dynamic>? json) =>
+      json == null ? DownloadRuleAction() : _$DownloadRuleActionFromJson(json);
+
+  Map<String, dynamic> toJson() => _$DownloadRuleActionToJson(this);
+}
+
+/// Actions run after a download completes, in order: automatic
+/// extraction (ArchiveConfig), Defender scan, open folder, command.
+@JsonSerializable()
+class PostDownloadConfig {
+  bool defenderScan;
+  bool openFolder;
+  String command;
+
+  PostDownloadConfig({this.defenderScan = false, this.openFolder = false, this.command = ''});
+
+  factory PostDownloadConfig.fromJson(Map<String, dynamic>? json) =>
+      json == null ? PostDownloadConfig() : _$PostDownloadConfigFromJson(json);
+
+  Map<String, dynamic> toJson() => _$PostDownloadConfigToJson(this);
+}
+
+/// One weekly bandwidth window. Days are Go weekday numbers
+/// (0 = Sunday .. 6 = Saturday), empty means every day. Minutes are
+/// after local midnight; end <= start wraps past midnight.
+/// limitKBps is KiB/s, 0 = explicitly unlimited while matching.
+@JsonSerializable()
+class BandwidthRule {
+  List<int> days;
+  int startMinute;
+  int endMinute;
+  int limitKBps;
+
+  BandwidthRule({this.days = const [], this.startMinute = 0, this.endMinute = 0, this.limitKBps = 0});
+
+  factory BandwidthRule.fromJson(Map<String, dynamic> json) => _$BandwidthRuleFromJson(json);
+
+  Map<String, dynamic> toJson() => _$BandwidthRuleToJson(this);
+}
+
+/// Global download rate limit. A matching schedule rule wins over the
+/// manual limit; otherwise the manual limit applies. 0 = unlimited.
+@JsonSerializable(explicitToJson: true)
+class BandwidthConfig {
+  int manualLimitKBps;
+  bool scheduleEnabled;
+  List<BandwidthRule> rules;
+
+  BandwidthConfig({this.manualLimitKBps = 0, this.scheduleEnabled = false, this.rules = const []});
+
+  factory BandwidthConfig.fromJson(Map<String, dynamic>? json) =>
+      json == null ? BandwidthConfig() : _$BandwidthConfigFromJson(json);
+
+  Map<String, dynamic> toJson() => _$BandwidthConfigToJson(this);
 }

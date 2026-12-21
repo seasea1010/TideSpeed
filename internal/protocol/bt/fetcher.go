@@ -49,8 +49,10 @@ type Fetcher struct {
 	data          *fetcherData
 	seedBaseBytes int64
 
-	torrentReady    atomic.Bool
-	torrentUpload   atomic.Bool
+	torrentReady  atomic.Bool
+	torrentUpload atomic.Bool
+	// paused wakes Wait with ErrPaused; Start clears it.
+	paused          atomic.Bool
 	torrentDropCtx  context.Context
 	torrentDropFunc func()
 	uploadDoneCh    chan any
@@ -84,6 +86,9 @@ func (f *Fetcher) initClient() (err error) {
 	cfg.NoDHT = f.config.DisableDHT
 	cfg.DisablePEX = f.config.DisablePEX
 	cfg.HTTPProxy = f.ctl.GetProxy(f.meta.Req.Proxy)
+	if f.ctl.DownloadRateLimiter != nil {
+		cfg.DownloadRateLimiter = f.ctl.DownloadRateLimiter
+	}
 	dnsResolver := &DnsCacheResolver{RefreshTimeout: 5 * time.Minute}
 	cfg.TrackerDialContext = dnsResolver.DialContext
 	client, err = torrent.NewClient(cfg)
@@ -232,12 +237,14 @@ func (f *Fetcher) Start() (err error) {
 			file.Download()
 		}
 	}
+	f.paused.Store(false)
 	f.torrent.AllowDataDownload()
 	go f.doUpload(false)
 	return
 }
 
 func (f *Fetcher) Pause() (err error) {
+	f.paused.Store(true)
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.torrent == nil {
@@ -542,6 +549,12 @@ func (f *Fetcher) Wait() error {
 		case <-closed:
 			return nil
 		case <-ticker.C:
+			if f.paused.Load() {
+				// Paused before completion: exit instead of polling
+				// forever and leaking the watcher goroutine. A resume
+				// starts a fresh watch.
+				return fetcher.ErrPaused
+			}
 			done, err := f.finishDownload()
 			if done || err != nil {
 				return fetcher.WithCommonErrorCode(err)

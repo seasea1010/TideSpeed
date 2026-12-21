@@ -21,43 +21,15 @@
 - 🌱 **充実した BT 機能** — DHT によるピア検出、uTP 転送、Web Seed、ファイル選択、トラッカー管理（WebTorrent 対応）、Peer/ピース統計、共有率または時間によるシード制御。
 - 📋 **タスク管理** — 一時停止、再開、再試行、一括操作、検索、状態フィルター、カテゴリ、起動時復元。
 - 🪶 **軽量なネイティブ体験** — メイン UI は Flutter でネイティブ描画。Electron 非採用。WebView ラッパーでもありません。パッケージサイズと実行時オーバーヘッドを抑え、軽快な応答性を実現します。
-- 💻 **クロスプラットフォーム** — Windows、macOS、Linux、Android、iOS、Web、Docker、QNAP に対応。
+- 💻 **クロスプラットフォーム** — Windows、macOS、Linux、Android、iOS に対応。
 - 🎨 **カスタマイズ可能なテーマ** — システム連動、ライト、ダークの各モードと 8 色のアクセントカラーに対応。
 - 📐 **レスポンシブ UI** — タスクリスト、ナビゲーション、設定、詳細画面がスマートフォン、タブレット、サイズ変更可能なデスクトップウィンドウに適応。
 - 🗣️ **20 以上の UI 言語** — 日本語、英語、簡体字・繁体字中国語、韓国語など多くの言語に対応。
 - 🌐 **ブラウザー連携** — Chrome、Edge、Firefox などのダウンロードを Tidespeed に送信できます。
 - 🧩 **JavaScript 拡張** — 動画サイト、AI モデルハブ、クラウドストレージなどのダウンロード元を追加できます。
 - 🎬 **FFmpeg 内蔵** — JavaScript 拡張は、Tidespeed に同梱された WebAssembly ランタイムで、別々の映像トラックと音声トラックを再エンコードせずに結合できます。
-- 🤖 **AI 連携** — MCP インターフェース（サーバー名: `tidespeed`）を通じて対応する AI Agent と連携し、自然言語でダウンロードタスクを作成・確認・管理できます。
-- 🔌 **オープンなインターフェース** — REST API、CLI、認証付き Web UI、Webhook、完了後スクリプトに対応。
+- 🔌 **オープンなインターフェース** — REST API、CLI、Webhook、完了後スクリプトに対応。
 - 🛠️ **便利な内蔵機能** — カスタム Header/User-Agent、Proxy、GitHub ミラー、通知、自動展開。
-
-## 🤖 AI 連携
-
-Tidespeed を AI Agent と連携すると、自然言語でダウンロードを管理できます。MCP サーバー名は `tidespeed` で、API トークンが必要な場合は環境変数 `TIDESPEED_API_TOKEN` で渡します。たとえば、AI Agent に次のように依頼できます：
-
-> 最新の Tidespeed Windows クライアントをダウンロードして
-
-| Tool | 説明 |
-| --- | --- |
-| `resolve_task` | ダウンロード URL または URI を解析し、タスク作成前にリソース情報とファイル一覧を返します。 |
-| `create_task` | 解析済みのリソース ID または直接のダウンロードリクエストからタスクを作成して開始します。 |
-| `list_tasks` | タスクを一覧表示し、必要に応じて ID または状態で絞り込みます。 |
-| `get_task` | 一つのタスクについて、リクエスト、リソース、オプション、現在の進捗を取得します。 |
-| `get_task_status` | 一つのタスクの簡易的な実行状態とファイル別の進捗を取得します。 |
-| `get_task_stats` | HTTP 接続数や BitTorrent の Peer・シード情報など、プロトコル固有の統計を取得します。 |
-| `pause_task` | タスクを一時停止します。 |
-| `continue_task` | 一時停止または失敗したタスクを再開します。 |
-| `delete_task` | タスクを削除し、必要に応じてダウンロード済みファイルも削除します。 |
-| `list_extensions`, `get_extension` | インストール済みの拡張機能のバージョン、有効状態、設定項目を確認します。 |
-| `install_extension` | Git リポジトリの URL（`#サブディレクトリ` を指定可能）または Tidespeed ホスト上の開発フォルダの絶対パスからインストールします。 |
-| `set_extension_enabled`, `update_extension_settings` | 拡張機能を有効化・無効化したり、個別の設定を変更したりします。 |
-| `check_extension_update`, `update_extension` | マニフェストに記載されたリポジトリで更新を確認し、適用します。 |
-| `uninstall_extension` | 拡張機能と保存データを削除します。開発フォルダのソースは保持されます。 |
-
-開発時は必要に応じて拡張機能をビルドし、Tidespeed ホスト上のプロジェクトの絶対パスを `install_extension` に渡します。例は `{"path":"/work/tidespeed-extension-album"}` です。Git リポジトリからインストールする場合は `{"url":"https://github.com/owner/repository#extensions/album"}` を渡します。
-
-インストール後、返された識別子で `get_extension` を呼び出します。リンクを解析する拡張機能は、サンプル URL で `resolve_task` を実行し、期待したファイルが返ることを確認できます。
 
 ## ⬇️ インストール
 
@@ -80,7 +52,7 @@ tidespeed ext eval -e 'gopeed.host.env.version'
 
 ## 👨‍💻 開発
 
-Flutter アプリは `ui/flutter` にあります。Windows、macOS、Linux では Dart FFI を使い、Android と iOS ではプラットフォームチャネルと gomobile を使って Go コアを呼び出します。Flutter Web は Go の REST API を使います。ネイティブアプリでも外部連携用に REST API を有効にできます。
+Flutter アプリは `ui/flutter` にあります。Windows、macOS、Linux では Dart FFI を使い、Android と iOS ではプラットフォームチャネルと gomobile を使って Go コアを呼び出します。ネイティブアプリでも外部連携用に REST API を有効にできます。
 
 ### 🌍 環境
 

@@ -1,6 +1,5 @@
 #include "crash_handler.h"
 
-#include <dbghelp.h>
 #include <strsafe.h>
 
 #include <cstdint>
@@ -12,9 +11,7 @@
 namespace {
 
 HANDLE crash_log = INVALID_HANDLE_VALUE;
-std::wstring dump_path;
 volatile LONG recording = 0;
-LPTOP_LEVEL_EXCEPTION_FILTER previous_filter = nullptr;
 
 void WriteLog(const char* text) {
   if (crash_log == INVALID_HANDLE_VALUE) return;
@@ -26,8 +23,12 @@ void WriteLog(const char* text) {
 
 LONG WINAPI UnhandledException(EXCEPTION_POINTERS* exception) {
   RecordNativeCrash(exception);
-  return previous_filter ? previous_filter(exception)
-                         : EXCEPTION_CONTINUE_SEARCH;
+  // Terminate without invoking Windows Error Reporting: no fault
+  // dialog and no WER crash dump containing process memory (cookies,
+  // tokens). The text log line above is all that is kept. WER is also
+  // excluded for this executable in ApplyProcessHardening as a
+  // backstop in case another filter is installed later.
+  return EXCEPTION_EXECUTE_HANDLER;
 }
 
 LONG CALLBACK FatalCallbackException(EXCEPTION_POINTERS* exception) {
@@ -71,31 +72,10 @@ LONG RecordNativeCrash(EXCEPTION_POINTERS* exception) {
           reinterpret_cast<uintptr_t>(module)));
   WriteLog(line);
 
-  HANDLE dump = CreateFileW(dump_path.c_str(), GENERIC_WRITE, 0, nullptr,
-                            CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-  if (dump != INVALID_HANDLE_VALUE) {
-    MINIDUMP_EXCEPTION_INFORMATION info = {};
-    info.ThreadId = GetCurrentThreadId();
-    info.ExceptionPointers = exception;
-    info.ClientPointers = FALSE;
-    const BOOL ok = MiniDumpWriteDump(
-        GetCurrentProcess(), GetCurrentProcessId(), dump,
-        static_cast<MINIDUMP_TYPE>(MiniDumpNormal | MiniDumpWithThreadInfo |
-                                   MiniDumpWithUnloadedModules),
-        &info, nullptr, nullptr);
-    const DWORD error = ok ? ERROR_SUCCESS : GetLastError();
-    FlushFileBuffers(dump);
-    CloseHandle(dump);
-    StringCchPrintfA(line, ARRAYSIZE(line), "minidump success=%d error=%lu\r\n",
-                     ok, error);
-    WriteLog(line);
-  } else {
-    StringCchPrintfA(line, ARRAYSIZE(line), "minidump open error=%lu\r\n",
-                     GetLastError());
-    WriteLog(line);
-  }
-
-  // Do not swallow an exception or resume a potentially corrupted process.
+  // No minidump is written on purpose: even a normal minidump carries
+  // thread stacks and register contents, which can include cookie or
+  // token strings. The log line (time, exception code, module, offset)
+  // is enough to identify the faulting module.
   return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -110,10 +90,9 @@ void InstallCrashHandler() {
   std::filesystem::create_directories(directory, error);
   if (error) return;
 
-  dump_path = (directory / L"native-crash.dmp").wstring();
   crash_log = CreateFileW((directory / L"native-crash.log").c_str(),
                          FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS,
                          FILE_ATTRIBUTE_NORMAL, nullptr);
-  previous_filter = SetUnhandledExceptionFilter(UnhandledException);
+  SetUnhandledExceptionFilter(UnhandledException);
   AddVectoredExceptionHandler(1, FatalCallbackException);
 }

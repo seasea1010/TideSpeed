@@ -90,6 +90,7 @@ class TaskRecord {
     this.doneAt,
     this.progress,
     this.error,
+    this.resumeWarning = '',
     this.completedLabel,
     this.downloadedBytes,
     this.totalBytes,
@@ -100,6 +101,7 @@ class TaskRecord {
     this.remainingSeconds,
     this.waiting = false,
     this.browserCaptureSession,
+    this.tags = const [],
   }) : assert(!uploading || uploadSpeed != null);
 
   final String id;
@@ -117,6 +119,7 @@ class TaskRecord {
   final String url;
   final String storagePath;
   final api_task.TaskError? error;
+  final String resumeWarning;
   final String? completedLabel;
   final int? downloadedBytes;
   final int? totalBytes;
@@ -127,6 +130,7 @@ class TaskRecord {
   final int? remainingSeconds;
   final bool waiting;
   final String? browserCaptureSession;
+  final List<String> tags;
   final List<TaskFileNode> files;
   final bool uploading;
   final bool isFolder;
@@ -173,9 +177,11 @@ class TaskRecord {
     return TaskRecord(
       id: task.id,
       browserCaptureSession: task.meta.req.labels?[Request.browserCaptureLabel],
+      tags: _parseTags(task.meta.req.labels?[Request.tagsLabel]),
       name: fileName,
       status: status,
       error: task.error,
+      resumeWarning: task.resumeWarning,
       downloaded: _formatBytes(downloadedBytes),
       total: totalBytes > 0 ? _formatBytes(totalBytes) : null,
       speed: totalBytes > 0 || task.progress.speed > 0 ? TransferRateFormatter.format(task.progress.speed).text : null,
@@ -331,6 +337,13 @@ TaskRecord _groupRecord(api_task.TaskGroup group, List<TaskRecord> members) {
   return TaskRecord(
     id: group.id,
     browserCaptureSession: members.map((task) => task.browserCaptureSession).nonNulls.firstOrNull,
+    // The group itself stores no tags; it carries the union of its members'
+    // tags (first-seen order) so tag chips, tag filtering, the untagged
+    // smart folder, and the tag editor all see the group's tags. Editing
+    // them writes the result back to every member.
+    tags: [
+      for (final tag in {for (final member in members) ...member.tags}) tag,
+    ],
     name: group.name,
     status: status,
     downloaded: _formatBytes(downloaded),
@@ -565,4 +578,13 @@ List<TaskFileNode> _fileNodes(List<api_resource.FileInfo>? files, List<int> sele
 
 String _formatBytes(int bytes) {
   return ByteSizeFormatter.format(bytes);
+}
+
+List<String> _parseTags(String? raw) {
+  if (raw == null || raw.isEmpty) return const [];
+  final seen = <String>{};
+  return [
+    for (final part in raw.split(','))
+      if (part.trim().isNotEmpty && seen.add(part.trim())) part.trim(),
+  ];
 }

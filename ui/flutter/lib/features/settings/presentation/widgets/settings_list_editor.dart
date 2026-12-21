@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart' show Divider, Icons;
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
 
@@ -52,7 +52,7 @@ class SettingsListEditor extends StatelessWidget {
             if (index > 0)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Divider(color: palette.border),
+                child: shad.Divider(color: palette.border, padding: EdgeInsets.zero),
               ),
             Row(
               key: ValueKey('settings-list-entry-${entries[index].id}'),

@@ -209,6 +209,15 @@ class _ResolveDownloadsDialogState extends State<_ResolveDownloadsDialog> {
                 ),
               ),
             ],
+            for (final source in widget.sources)
+              for (final duplicate in source.result?.duplicates ?? const [])
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    context.l10n.duplicateDownloadWarning(duplicate.taskName),
+                    style: TextStyle(color: AppPalette.of(context).error, fontSize: 12),
+                  ),
+                ),
             if (_errorText != null)
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: screen.height * 0.15),

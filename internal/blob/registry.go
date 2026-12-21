@@ -297,7 +297,14 @@ func (r *Registry) ensureServerLocked() (string, error) {
 	}
 	r.listener = listener
 	r.baseURL = "http://" + listener.Addr().String() + urlPathPrefix
-	server := &http.Server{Handler: r}
+	// Loopback-only, but still bound header stalls. No whole-request
+	// timeout: responses stream file content.
+	server := &http.Server{
+		Handler:           r,
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    1 << 20,
+	}
 	r.server = server
 	go func() {
 		if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {

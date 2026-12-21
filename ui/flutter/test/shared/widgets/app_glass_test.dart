@@ -7,9 +7,14 @@ void main() {
   Widget wrap(bool enabled) {
     return MaterialApp(
       theme: ThemeData(extensions: const [AppPalette.light]),
-      home: AppGlassScope(
-        enabled: enabled,
-        child: const AppGlassSurface(child: SizedBox(width: 100, height: 50)),
+      home: Center(
+        child: AppGlassScope(
+          enabled: enabled,
+          child: const AppGlassSurface(
+            floatingMargin: EdgeInsets.all(10),
+            child: SizedBox(width: 100, height: 50),
+          ),
+        ),
       ),
     );
   }
@@ -22,5 +27,17 @@ void main() {
   testWidgets('glass off renders opaque without a filter', (tester) async {
     await tester.pumpWidget(wrap(false));
     expect(find.byType(BackdropFilter), findsNothing);
+  });
+
+  testWidgets('glass on floats with margin and specular rim', (tester) async {
+    await tester.pumpWidget(wrap(true));
+    expect(find.byType(CustomPaint), findsWidgets);
+    // 100x50 child plus 10px margin on every side.
+    expect(tester.getSize(find.byType(AppGlassSurface)), const Size(120, 70));
+  });
+
+  testWidgets('glass off is flush with no floating margin', (tester) async {
+    await tester.pumpWidget(wrap(false));
+    expect(tester.getSize(find.byType(AppGlassSurface)), const Size(100, 50));
   });
 }

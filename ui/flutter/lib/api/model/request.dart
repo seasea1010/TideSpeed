@@ -5,6 +5,7 @@ part 'request.g.dart';
 @JsonSerializable(explicitToJson: true)
 class Request {
   static const browserCaptureLabel = 'tidespeed.browserCapture';
+  static const tagsLabel = 'tidespeed.tags';
 
   String? rawUrl;
   String url;

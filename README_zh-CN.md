@@ -19,62 +19,15 @@
 - 🌱 **完整 BT 能力** — 支持 DHT 节点发现、uTP 传输、Web Seed、按文件选择下载、Tracker 管理（含 WebTorrent Tracker）、Peer/分片统计，以及按分享率或时间控制做种。
 - 📋 **实用任务管理** — 暂停、续传、重试、批量操作、搜索、状态筛选、下载分类和启动恢复。
 - 🪶 **轻量原生体验** — 主界面使用 Flutter 原生渲染，非 Electron，非 WebView 的套壳，安装包更轻量、运行开销更低、响应更流畅。
-- 💻 **全平台覆盖** — 支持 Windows、macOS、Linux、Android、iOS 和 Web，并提供 Docker、QNAP 部署方式。
+- 💻 **全平台覆盖** — 支持 Windows、macOS、Linux、Android 和 iOS。
 - 🎨 **个性化主题** — 支持跟随系统、浅色、深色三种模式，以及 8 种主题强调色。
 - 📐 **响应式界面** — 任务列表、导航、设置和详情视图会针对手机、平板及可调整大小的桌面窗口自动布局。
 - 🗣️ **20+ 种界面语言** — 支持简体中文、繁体中文、英语、日语、韩语等多种语言。
 - 🌐 **浏览器接管** — 支持 Chrome、Edge、Firefox 等兼容浏览器，将下载任务直接发送到 Tidespeed。
 - 🧩 **JavaScript 扩展** — 扩展视频网站、AI 模型站、网盘等更多下载源。
 - 🎬 **内置 FFmpeg** — JavaScript 扩展可直接调用随 Tidespeed 分发的 WebAssembly 运行时，将独立视频轨与音频轨免转码合并。
-- 🤖 **AI 接入** — 开放 MCP 接口（服务器名：`tidespeed`），可接入 AI Agent，通过自然语言创建、查询和管理下载任务。
-- 🔌 **开放接口** — 通过 REST API、CLI、带身份认证的 Web UI、Webhook 和下载后脚本进行自动化。
+- 🔌 **开放接口** — 通过 REST API、CLI、Webhook 和下载后脚本进行自动化。
 - 🛠️ **常用内置能力** — 自定义 Header 与 User-Agent、代理、GitHub 镜像、通知和自动解压。
-
-## 🤖 AI 接入
-
-将 Tidespeed 接入 AI Agent 后，可以通过自然语言管理下载。MCP 服务器名为 `tidespeed`；如需 API 令牌，请通过环境变量 `TIDESPEED_API_TOKEN` 传入。**收到任何受支持的下载 URL/URI，都应先调用 `resolve_task`**；该步骤会自动匹配已启用扩展的 `onResolve`。随后必须根据返回的数据形态创建任务：
-
-- **返回了资源 `id`：** 将其作为 `rid` 传给 `create_task`。BT 多文件资源通过 `opts.selectFiles` 传入用户选择的原始文件索引。
-- **没有 `id`，而是返回独立的 `res.files`：** 先让用户选择文件，再对每个选中的文件调用 `create_task`，传入完整的 `file.req`，并设置 `opts: { name: file.name }`。必须原样保留 `file.req`，包括 `labels`、请求头和其他字段。不同扩展文件可能具有相同 URL，依靠 labels 区分处理方式；不要根据 URL 重新拼装请求。
-
-REST 客户端可以通过 `POST /api/v1/tasks/batch` 一次提交多个独立文件。每个成员都应使用扩展返回的完整请求：
-
-```js
-const reqs = selectedFiles.map((file) => ({
-  req: file.req, // 原样保留 labels 和其他全部字段
-  opts: { name: file.name },
-}));
-await fetch(`${baseUrl}/api/v1/tasks/batch`, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ reqs }),
-});
-```
-
-资源 ID 方式则使用 `{ "rid": result.id, "opts": { "selectFiles": [...] } }`。不要在解析前将新拼装的原始 URL 直接传给 `create_task`，否则会绕过 URL 匹配扩展。
-
-例如 YouTube 扩展可能返回独立的视频和字幕资源，即使它们的请求 URL 相同，也必须原样传回各自的 `file.req`，由其中的 labels 决定扩展如何处理。
-
-| Tool | 功能说明 |
-| --- | --- |
-| `resolve_task` | 对受支持的 URL/URI 先行解析，自动运行匹配的扩展，并返回资源 ID 或独立文件列表。 |
-| `create_task` | 使用解析后的 `rid`，或完整保留 labels 的扩展 `file.req` 创建任务。 |
-| `list_tasks` | 查询任务列表，并可按任务 ID 或状态筛选。 |
-| `get_task` | 获取单个任务的请求、资源、选项及当前进度等完整信息。 |
-| `get_task_status` | 获取单个任务的轻量运行状态和各文件下载进度。 |
-| `get_task_stats` | 获取协议相关统计信息，包括 HTTP 连接或 BitTorrent Peer 与做种数据。 |
-| `pause_task` | 暂停任务。 |
-| `continue_task` | 继续已暂停或失败的任务。 |
-| `delete_task` | 删除任务，并可选择同时删除已下载文件。 |
-| `list_extensions`, `get_extension` | 查看已装扩展的版本、启用状态和设置项。 |
-| `install_extension` | 从 Git 仓库地址（可带 `#子目录`）或 Tidespeed 主机上的开发目录绝对路径安装扩展。 |
-| `set_extension_enabled`, `update_extension_settings` | 启用、停用扩展，或修改指定的设置项。 |
-| `check_extension_update`, `update_extension` | 根据扩展清单里的仓库检查并安装更新。 |
-| `uninstall_extension` | 卸载扩展并删除其存储数据，保留开发目录中的源码。 |
-
-开发时先按模板要求构建扩展，再调用 `install_extension`，传入 Tidespeed 所在主机可访问的项目绝对路径，例如 `{"path":"/work/tidespeed-extension-album"}`。从 Git 仓库安装可传 `{"url":"https://github.com/owner/repository#extensions/album"}`。
-
-安装后用返回的标识调用 `get_extension`。对于解析类扩展，再用样例链接调用 `resolve_task`，核对解析出的文件。
 
 ## ⬇️ 下载
 
@@ -101,9 +54,7 @@ tidespeed ext eval -e 'gopeed.host.env.version'
 
 ## 👨‍💻 开发
 
-Flutter 应用位于 `ui/flutter`。Windows、macOS 和 Linux 通过 Dart FFI 调用 Go 核心，Android 和 iOS 通过平台通道与 gomobile 调用。Flutter Web 使用 Go REST API，原生客户端也可以开启该 API 供外部集成使用。
-
-### 🌍 环境要求
+Flutter 应用位于 `ui/flutter`。Windows、macOS 和 Linux 通过 Dart FFI 调用 Go 核心，Android 和 iOS 通过平台通道与 gomobile 调用。### 🌍 环境要求
 
 1. Go 1.27.4
 2. Flutter 3.41.6

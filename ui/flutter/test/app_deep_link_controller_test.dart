@@ -195,7 +195,6 @@ class _FakeRuntimeController extends AppRuntimeController {
       startConfig: config,
       apiServerState: const ApiServerState(
         enabled: true,
-        mcpEnabled: false,
         running: true,
         network: 'tcp',
         address: '127.0.0.1:9999',

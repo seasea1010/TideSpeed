@@ -15,7 +15,9 @@ import '../../../../app/router/app_router.dart';
 import '../../../../core/window/app_window_chrome.dart';
 import '../../../../shared/theme/app_design_tokens.dart';
 import '../../../../shared/theme/app_palette.dart';
+import '../../../../shared/widgets/app_glass.dart';
 import '../../../../shared/widgets/app_toast.dart';
+import '../../../../shared/widgets/virustotal_scan_dialog.dart';
 import '../../../../shared/widgets/responsive_navigation_layout.dart';
 import '../../../../shared/widgets/single_line_text_measure.dart';
 import '../../../../l10n/l10n.dart';
@@ -35,6 +37,11 @@ import '../../../tasks/presentation/widgets/task_empty_state.dart';
 import '../../../tasks/presentation/widgets/task_create_button.dart';
 import '../../../tasks/presentation/widgets/task_file_browser_dialog.dart';
 import '../../../tasks/presentation/widgets/task_update_url_dialog.dart';
+import '../../../insights/domain/task_tags.dart';
+import '../../../insights/presentation/widgets/library_bar.dart';
+import '../../../insights/presentation/widgets/tag_editor_dialog.dart';
+import '../../../../api/model/patch_task.dart';
+import '../../../../api/model/request.dart' as api_request;
 import '../widgets/primary_rail.dart';
 import '../widgets/tasks_top_bar.dart';
 
@@ -69,6 +76,8 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   final TextEditingController _searchController = TextEditingController();
   _TaskFilter _activeFilter = _TaskFilter.downloading;
+  String? _selectedTag;
+  SmartFolder? _selectedFolder;
   TaskRecord? _selectedTask;
   bool _batchMode = false;
   final Set<String> _expandedGroupIds = {};
@@ -128,7 +137,9 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
               child: Padding(
                 padding: EdgeInsets.only(
-                  top: AppWindowChrome.reservesHeaderInset ? AppDesignTokens.windowHeaderHeight : 0,
+                  top:
+                      (AppWindowChrome.reservesHeaderInset ? AppDesignTokens.windowHeaderHeight : 0) +
+                      AppGlassScope.contentTopInset(context),
                 ),
                 child: Column(
                   children: [
@@ -149,6 +160,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                           onDeleteSelected: _deleteSelectedTasks,
                         );
                       },
+                    ),
+                    LibraryBar(
+                      tasks: tasks,
+                      selectedTag: _selectedTag,
+                      selectedFolder: _selectedFolder,
+                      onTagSelected: (tag) => setState(() => _selectedTag = tag),
+                      onFolderSelected: (folder) => setState(() => _selectedFolder = folder),
                     ),
                     Expanded(
                       child: Stack(
@@ -253,6 +271,11 @@ class _HomePageState extends ConsumerState<HomePage> {
       final mobileBody = tasksAsync.when(
         loading: () => _MobileTasksView(
           tasks: const [],
+          libraryTasks: tasks,
+          selectedTag: _selectedTag,
+          selectedFolder: _selectedFolder,
+          onTagSelected: (tag) => setState(() => _selectedTag = tag),
+          onFolderSelected: (folder) => setState(() => _selectedFolder = folder),
           memberIds: const {},
           expandedGroupIds: _expandedGroupIds,
           batchMode: _batchMode,
@@ -276,6 +299,11 @@ class _HomePageState extends ConsumerState<HomePage> {
         error: (error, _) => ColoredBox(color: palette.bg, child: const TaskEmptyState()),
         data: (_) => _MobileTasksView(
           tasks: visibleTasks,
+          libraryTasks: tasks,
+          selectedTag: _selectedTag,
+          selectedFolder: _selectedFolder,
+          onTagSelected: (tag) => setState(() => _selectedTag = tag),
+          onFolderSelected: (folder) => setState(() => _selectedFolder = folder),
           memberIds: memberIds,
           expandedGroupIds: _expandedGroupIds,
           emptyStateMessage: emptyStateMessage,
@@ -347,7 +375,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             _TaskFilter.failed => task.status == TaskStatus.failed,
           };
           final passesSearch = task.matchesSearch(query);
-          return passesFilter && passesSearch;
+          final passesTag = _selectedTag == null || task.tags.contains(_selectedTag);
+          final passesFolder = _selectedFolder == null || smartFolderMatches(_selectedFolder!, task);
+          return passesFilter && passesSearch && passesTag && passesFolder;
         })
         .toList(growable: false);
   }
@@ -497,7 +527,33 @@ class _HomePageState extends ConsumerState<HomePage> {
       onDelete: () => unawaited(_deleteTasks(_contextTaskIds(task))),
       onUpdateUrl: () => unawaited(_showUpdateUrlDialog(task)),
       onToggleUpdateListener: () => _toggleUpdateListener(task),
+      onEditTags: () => unawaited(_editTaskTags(task)),
+      onVirusTotalScan: () => unawaited(showVirusTotalTaskScan(context, taskId: task.id, name: task.name)),
     );
+  }
+
+  Future<void> _editTaskTags(TaskRecord task) async {
+    // A group carries the union of its members' tags and stores none of its
+    // own, so the dialog edits that union and saving writes it to every
+    // member. The dialog itself needs no group special-casing.
+    final tags = await showTagEditorDialog(context, task);
+    if (tags == null || !mounted) return;
+    final targetIds = task.isGroup && task.members.isNotEmpty
+        ? task.members.map((member) => member.id).toList(growable: false)
+        : [task.id];
+    await _runTaskAction(() async {
+      final service = ref.read(gopeedServiceProvider);
+      final patch = PatchTask(
+        req: api_request.Request(url: '', labels: {api_request.Request.tagsLabel: encodeTaskTags(tags)}),
+      );
+      try {
+        await Future.wait([for (final id in targetIds) service.patchTask(id, patch)]);
+      } finally {
+        // Even a partial group failure should resync the list with what
+        // actually landed instead of waiting for the next poll.
+        await ref.read(tasksControllerProvider.notifier).refresh(silent: true);
+      }
+    });
   }
 
   Future<void> _showDownloadProgress(String taskId) async {
@@ -713,6 +769,11 @@ class _TaskBatchRow extends StatelessWidget {
 class _MobileTasksView extends StatelessWidget {
   const _MobileTasksView({
     required this.tasks,
+    required this.libraryTasks,
+    required this.selectedTag,
+    required this.selectedFolder,
+    required this.onTagSelected,
+    required this.onFolderSelected,
     required this.memberIds,
     required this.expandedGroupIds,
     required this.batchMode,
@@ -736,6 +797,14 @@ class _MobileTasksView extends StatelessWidget {
   });
 
   final List<TaskRecord> tasks;
+
+  /// Unfiltered tasks for the library bar: its chips and counts describe the
+  /// whole library, not the currently filtered list, same as on desktop.
+  final List<TaskRecord> libraryTasks;
+  final String? selectedTag;
+  final SmartFolder? selectedFolder;
+  final ValueChanged<String?> onTagSelected;
+  final ValueChanged<SmartFolder?> onFolderSelected;
   final Set<String> memberIds;
   final Set<String> expandedGroupIds;
   final bool batchMode;
@@ -766,6 +835,22 @@ class _MobileTasksView extends StatelessWidget {
       color: palette.bg,
       child: Column(
         children: [
+          // Same library bar as desktop, narrowed to the mobile list gutter
+          // (16px) so the chips line up with the cards. The clipboard-watch
+          // toggle hides itself off desktop.
+          LibraryBar(
+            tasks: libraryTasks,
+            selectedTag: selectedTag,
+            selectedFolder: selectedFolder,
+            onTagSelected: onTagSelected,
+            onFolderSelected: onFolderSelected,
+            padding: const EdgeInsets.fromLTRB(
+              AppDesignTokens.space16,
+              AppDesignTokens.space8,
+              AppDesignTokens.space16,
+              0,
+            ),
+          ),
           AnimatedSize(
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,

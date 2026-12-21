@@ -27,14 +27,19 @@ import '../../../home/presentation/widgets/primary_rail.dart';
 import '../../application/extensions_controller.dart';
 import '../../application/pending_extension_install.dart';
 import '../widgets/extension_detail_view.dart';
+import '../widgets/extension_install_confirm_dialog.dart';
 import '../widgets/extension_icon.dart';
 import '../widgets/extension_setting_field.dart';
 import '../widgets/extension_update_dialog.dart';
 import '../widgets/extension_update_status.dart';
 import '../../../../shared/widgets/app_dialog.dart';
+import '../../../../shared/widgets/app_glass.dart';
 
-// Keep three columns in the 1024px reference window with the wider primary rail.
-const _extensionCardMinWidth = 280.0;
+// Keep three columns in the 1024px reference window with the wider primary
+// rail, and two columns at 720px: the floating glass rail footprint is 14px
+// wider than the flush rail, which pushed 720px below the old 280px minimum
+// and collapsed the grid to a single stretched card.
+const _extensionCardMinWidth = 272.0;
 const _extensionGridSpacing = 10.0;
 
 int _extensionGridColumnCount(double width) {
@@ -119,8 +124,9 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(
-                    top: MediaQuery.sizeOf(context).width >= Breakpoints.mobile && AppWindowChrome.reservesHeaderInset
-                        ? AppDesignTokens.windowHeaderHeight
+                    top: MediaQuery.sizeOf(context).width >= Breakpoints.mobile
+                        ? (AppWindowChrome.reservesHeaderInset ? AppDesignTokens.windowHeaderHeight : 0) +
+                              AppGlassScope.contentTopInset(context)
                         : 0,
                   ),
                   child: stateAsync.when(
@@ -188,6 +194,11 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
   Future<void> _installFromUrl() async {
     final url = _installController.text.trim();
     if (url.isEmpty) return;
+    // No confirm dialog here: the install popover itself shows the
+    // permission warning above the URL field (deep links land in it
+    // prefilled), so pressing install there is the confirmation. The
+    // dialog is for entry points without that warning (card, details,
+    // folder).
     await _runAction(
       () => ref.read(extensionsControllerProvider.notifier).installFromUrl(url, devInstall: _installDevMode),
     );
@@ -251,7 +262,9 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
 
   Future<void> _installFromFolder() async {
     final folder = await FilePicker.getDirectoryPath();
-    if (folder == null || folder.isEmpty) return;
+    if (folder == null || folder.isEmpty || !mounted) return;
+    final confirmed = await showExtensionInstallConfirmDialog(context, source: folder);
+    if (!confirmed || !mounted) return;
     await _runAction(() => ref.read(extensionsControllerProvider.notifier).installFromUrl(folder, devInstall: true));
   }
 
@@ -852,6 +865,8 @@ class _InstallPopoverState extends State<_InstallPopover> {
             style: TextStyle(color: palette.textPrimary, fontSize: 13, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
+          const ExtensionPermissionWarning(),
+          const SizedBox(height: 10),
           AppTextField(
             key: const ValueKey('extension-install-url-input'),
             controller: widget.controller,
@@ -1077,9 +1092,20 @@ class _ExtensionCard extends ConsumerWidget {
                       density: shad.ButtonDensity.icon,
                       onPressed: busy
                           ? null
-                          : () => onAction(
-                              () => ref.read(extensionsControllerProvider.notifier).installFromStore(item.store!),
-                            ),
+                          : () async {
+                              final store = item.store!;
+                              final confirmed = await showExtensionInstallConfirmDialog(
+                                context,
+                                name: store.title,
+                                author: store.author,
+                                version: store.version,
+                                source: store.repoUrl,
+                              );
+                              if (!confirmed || !context.mounted) return;
+                              await onAction(
+                                () => ref.read(extensionsControllerProvider.notifier).installFromStore(store),
+                              );
+                            },
                       child: busy
                           ? const SizedBox.square(dimension: 14, child: shad.CircularProgressIndicator())
                           : const Icon(Icons.download),

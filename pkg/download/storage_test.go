@@ -1,6 +1,10 @@
 package download
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestBoltStorageListSkipsCorruptRecords(t *testing.T) {
 	storage := NewBoltStorage(t.TempDir())
@@ -56,5 +60,34 @@ func TestBoltStorageMissingBucket(t *testing.T) {
 	}
 	if err := storage.Put("missing", "k", &task); err == nil {
 		t.Fatal("Put(missing) error = nil, want an error")
+	}
+}
+
+func TestBoltStorageOpenFailureIsErrorNotPanic(t *testing.T) {
+	dir := t.TempDir()
+	first, err := OpenBoltStorage(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer first.Close()
+	// The file lock is held by first: opening again must fail with an
+	// error after the timeout instead of hanging or panicking. Shrink
+	// the wait by opening through a path that cannot be created.
+	blocked := NewBoltStorage(filepath.Join(dir, "file-as-dir", "sub"))
+	_ = blocked
+	filePath := filepath.Join(dir, "a-file")
+	if err := os.WriteFile(filePath, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	bad := NewBoltStorage(filepath.Join(filePath, "sub"))
+	if err := bad.Setup([]string{"task"}); err == nil {
+		t.Fatal("Setup on unopenable storage = nil, want error")
+	}
+	if err := bad.Close(); err != nil {
+		t.Fatalf("Close on failed storage = %v, want nil", err)
+	}
+	var task Task
+	if _, err := bad.Get("task", "k", &task); err == nil {
+		t.Fatal("Get on failed storage = nil, want error")
 	}
 }

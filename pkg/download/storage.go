@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"sync"
+	"time"
 
 	"go.etcd.io/bbolt"
 )
@@ -136,24 +137,54 @@ const (
 type BoltStorage struct {
 	db   *bbolt.DB
 	path string
+	// err records a failed open. It is returned by Setup (and every
+	// other operation) instead of panicking in the constructor, so a
+	// locked or corrupt database surfaces as a startup error.
+	err error
 }
 
-func NewBoltStorage(dir string) *BoltStorage {
+// boltOpenTimeout bounds waiting for the database file lock: a second
+// instance holding the lock must produce an error, not an endless hang.
+const boltOpenTimeout = 5 * time.Second
+
+// OpenBoltStorage opens the database and reports failure as an error.
+func OpenBoltStorage(dir string) (*BoltStorage, error) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
-		panic(err)
+		return nil, err
 	}
 	path := filepath.Join(dir, dbFile)
-	db, err := bbolt.Open(path, 0600, nil)
+	db, err := bbolt.Open(path, 0600, &bbolt.Options{Timeout: boltOpenTimeout})
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
-	return &BoltStorage{
-		db:   db,
-		path: path,
+	return &BoltStorage{db: db, path: path}, nil
+}
+
+// NewBoltStorage keeps the historical constructor shape for callers
+// that cannot handle an error here; a failed open is stored and
+// returned by Setup and every other operation instead of panicking.
+func NewBoltStorage(dir string) *BoltStorage {
+	storage, err := OpenBoltStorage(dir)
+	if err != nil {
+		return &BoltStorage{path: filepath.Join(dir, dbFile), err: err}
 	}
+	return storage
+}
+
+func (b *BoltStorage) openErr() error {
+	if b.err != nil {
+		return b.err
+	}
+	if b.db == nil {
+		return fmt.Errorf("storage is not open")
+	}
+	return nil
 }
 
 func (b *BoltStorage) Setup(buckets []string) error {
+	if err := b.openErr(); err != nil {
+		return err
+	}
 	return b.db.Update(func(tx *bbolt.Tx) error {
 		for _, bucket := range buckets {
 			_, err := tx.CreateBucketIfNotExists([]byte(bucket))
@@ -166,6 +197,9 @@ func (b *BoltStorage) Setup(buckets []string) error {
 }
 
 func (b *BoltStorage) Put(bucket string, key string, v any) error {
+	if err := b.openErr(); err != nil {
+		return err
+	}
 	buf, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -180,13 +214,20 @@ func (b *BoltStorage) Put(bucket string, key string, v any) error {
 }
 
 func (b *BoltStorage) Get(bucket string, key string, v any) (bool, error) {
+	if err := b.openErr(); err != nil {
+		return false, err
+	}
 	var data []byte
 	err := b.db.View(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(bucket))
 		if b == nil {
 			return nil
 		}
-		data = b.Get([]byte(key))
+		// Copy out of the mmap: the slice is only valid inside the
+		// transaction, and unmarshalling after it races with writers.
+		if raw := b.Get([]byte(key)); raw != nil {
+			data = append([]byte(nil), raw...)
+		}
 		return nil
 	})
 	if err != nil {
@@ -202,6 +243,9 @@ func (b *BoltStorage) Get(bucket string, key string, v any) (bool, error) {
 }
 
 func (b *BoltStorage) List(bucket string, v any) error {
+	if err := b.openErr(); err != nil {
+		return err
+	}
 	list := make([]any, 0)
 	tv := reflect.TypeOf(v).Elem().Elem()
 	if err := b.db.View(func(tx *bbolt.Tx) error {
@@ -238,6 +282,9 @@ func (b *BoltStorage) List(bucket string, v any) error {
 }
 
 func (b *BoltStorage) Pop(bucket string, key string, v any) error {
+	if err := b.openErr(); err != nil {
+		return err
+	}
 	var data []byte
 	err := b.db.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(bucket))
@@ -245,7 +292,10 @@ func (b *BoltStorage) Pop(bucket string, key string, v any) error {
 			return nil
 		}
 		kb := []byte(key)
-		data = b.Get(kb)
+		// Copy before deleting: the mmap slice dies with the transaction.
+		if raw := b.Get(kb); raw != nil {
+			data = append([]byte(nil), raw...)
+		}
 		return b.Delete(kb)
 	})
 	if err != nil {
@@ -258,6 +308,9 @@ func (b *BoltStorage) Pop(bucket string, key string, v any) error {
 }
 
 func (b *BoltStorage) Delete(bucket string, key string) error {
+	if err := b.openErr(); err != nil {
+		return err
+	}
 	return b.db.Update(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte(bucket))
 		if b == nil {
@@ -268,6 +321,9 @@ func (b *BoltStorage) Delete(bucket string, key string) error {
 }
 
 func (b *BoltStorage) Close() error {
+	if b.db == nil {
+		return nil
+	}
 	return b.db.Close()
 }
 

@@ -1,9 +1,12 @@
 package controller
 
 import (
+	"context"
+
 	"github.com/GopeedLab/gopeed/internal/tempfiles"
 	"github.com/GopeedLab/gopeed/pkg/base"
 	"github.com/rs/zerolog"
+	"golang.org/x/time/rate"
 	"net/http"
 	"net/url"
 	"os"
@@ -21,6 +24,15 @@ type Controller struct {
 	// Logger is the downloader's core logger. It may be nil, in which case
 	// fetchers log nothing.
 	Logger *zerolog.Logger
+	// WaitBandwidth charges n just-read bytes to the global download
+	// rate limiter, blocking while over the limit. The wait ends when
+	// ctx does, so pausing or deleting the task is not blocked by a
+	// long limiter debt at a very low cap. Nil means unlimited.
+	WaitBandwidth func(ctx context.Context, n int)
+	// DownloadRateLimiter is the shared limiter for protocols whose
+	// client takes a rate.Limiter (BitTorrent). Its limit is kept in
+	// sync with WaitBandwidth by the downloader. May be nil.
+	DownloadRateLimiter *rate.Limiter
 	FileController
 	//ContextDialer() (proxy.Dialer, error)
 }

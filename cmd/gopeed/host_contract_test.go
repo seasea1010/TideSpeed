@@ -27,6 +27,15 @@ func TestHostEvalFileAndRPCSelection(t *testing.T) {
 	if err != nil || rpc.Network != "unix" || filepath.Base(rpc.Address) != "tidespeed_webview.sock" || rpc.Token != "test" {
 		t.Fatalf("default RPC settings: %+v %v", rpc, err)
 	}
+	// Without a flag, the token published beside the socket is used.
+	socket := filepath.Join(dir, "tidespeed_webview.sock")
+	if err := os.WriteFile(filepath.Join(dir, "tidespeed_webview.token"), []byte("file-token\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	rpc, err = resolveRPCConfig(webViewConfig{network: "unix", address: socket})
+	if err != nil || rpc.Token != "file-token" {
+		t.Fatalf("token file RPC settings: %+v %v", rpc, err)
+	}
 }
 
 func TestHostRequestOverrides(t *testing.T) {

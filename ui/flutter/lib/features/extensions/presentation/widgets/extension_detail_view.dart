@@ -17,11 +17,13 @@ import '../../../../shared/theme/app_palette.dart';
 import '../../../../shared/widgets/app_loading_button.dart';
 import '../../../../shared/widgets/app_empty_state.dart';
 import '../../../../shared/widgets/app_toast.dart';
+import '../../../../shared/widgets/virustotal_scan_dialog.dart';
 import '../../../../shared/widgets/detail/app_detail_surface.dart';
 import '../../../../util/util.dart';
 import '../../application/extensions_controller.dart';
 import '../../application/store_extension_details_provider.dart';
 import 'extension_icon.dart';
+import 'extension_install_confirm_dialog.dart';
 import 'extension_update_dialog.dart';
 import 'extension_update_status.dart';
 
@@ -150,8 +152,20 @@ class ExtensionDetailView extends ConsumerWidget {
                 loading: busy,
                 variant: AppLoadingButtonVariant.primary,
                 icon: const Icon(Icons.download_outlined, size: 16),
-                onPressed: () =>
-                    _runAction(context, () => ref.read(extensionsControllerProvider.notifier).installFromStore(store)),
+                onPressed: () async {
+                  final confirmed = await showExtensionInstallConfirmDialog(
+                    context,
+                    name: store.title,
+                    author: store.author,
+                    version: store.version,
+                    source: store.repoUrl,
+                  );
+                  if (!confirmed || !context.mounted) return;
+                  await _runAction(
+                    context,
+                    () => ref.read(extensionsControllerProvider.notifier).installFromStore(store),
+                  );
+                },
                 child: Text(context.l10n.extensionInstall),
               ),
             if (installed != null && !canUpdate)
@@ -162,6 +176,13 @@ class ExtensionDetailView extends ConsumerWidget {
                 icon: const Icon(Icons.check_circle_outline, size: 16),
                 onPressed: null,
                 child: Text(context.l10n.extensionInstalled),
+              ),
+            if (installed != null)
+              shad.SecondaryButton(
+                key: const ValueKey('extension-details-virustotal'),
+                onPressed: () =>
+                    unawaited(showVirusTotalExtensionScan(context, identity: installed.identity, name: current.title)),
+                child: _LinkButtonContent(icon: Icons.shield_outlined, label: context.l10n.virusTotalScan),
               ),
             if ((current.homepage ?? '').isNotEmpty)
               shad.SecondaryButton(
@@ -303,7 +324,9 @@ class _LinkButtonContent extends StatelessWidget {
       children: [
         Icon(icon, size: 15, color: palette.textMuted),
         const SizedBox(width: 7),
-        Text(label),
+        // Long labels (e.g. the VirusTotal scan button) must shrink inside
+        // the button instead of overflowing it on narrow screens.
+        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
       ],
     );
   }

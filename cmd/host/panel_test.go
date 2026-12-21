@@ -15,6 +15,7 @@ import (
 )
 
 func TestCreatePanelStream(t *testing.T) {
+	useTestHostToken(t)
 	click := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var meta struct {
@@ -23,6 +24,10 @@ func TestCreatePanelStream(t *testing.T) {
 		}
 		if err := json.Unmarshal([]byte(r.Header.Get("X-Tidespeed-Host-Meta")), &meta); err != nil {
 			t.Error(err)
+			return
+		}
+		if r.Header.Get(hostTokenHeader) != testHostToken {
+			t.Errorf("missing host token header")
 			return
 		}
 		if !meta.Events || r.Header.Get("Accept") != panelMediaType || r.URL.Path != "/create" {

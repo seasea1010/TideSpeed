@@ -1,9 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:path/path.dart' as path;
 
-import '../../../../api/model/extension.dart';
 import '../../../../util/util.dart';
 import '../../application/extensions_controller.dart';
 import 'extension_icon_file_stub.dart' if (dart.library.io) 'extension_icon_file_io.dart';
@@ -24,17 +22,13 @@ class ExtensionIconSource {
 }
 
 @visibleForTesting
-ExtensionIconSource resolveExtensionIconSource(ExtensionListItem item, {bool? web, String? storageDirectory}) {
+ExtensionIconSource resolveExtensionIconSource(ExtensionListItem item, {String? storageDirectory}) {
   const fallbackAsset = 'assets/extension/default_icon.png';
   final installed = item.installed;
   if (installed != null) {
     final icon = installed.icon.trim();
     if (icon.isEmpty) {
       return const ExtensionIconSource(ExtensionIconSourceKind.asset, fallbackAsset);
-    }
-
-    if (web ?? kIsWeb) {
-      return ExtensionIconSource(ExtensionIconSourceKind.network, _installedExtensionIconUrl(installed, icon));
     }
 
     final rootDirectory = installed.devMode
@@ -48,15 +42,6 @@ ExtensionIconSource resolveExtensionIconSource(ExtensionListItem item, {bool? we
     return ExtensionIconSource(ExtensionIconSourceKind.network, remoteIcon);
   }
   return const ExtensionIconSource(ExtensionIconSourceKind.asset, fallbackAsset);
-}
-
-String _installedExtensionIconUrl(Extension extension, String icon) {
-  final iconSegments = icon
-      .replaceAll('\\', '/')
-      .split('/')
-      .where((segment) => segment.isNotEmpty && segment != '.')
-      .toList();
-  return Uri(pathSegments: ['', 'fs', 'extensions', extension.identity, ...iconSegments]).toString();
 }
 
 class ExtensionIcon extends StatelessWidget {

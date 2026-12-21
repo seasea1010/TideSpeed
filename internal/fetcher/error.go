@@ -7,6 +7,11 @@ import (
 	"os"
 )
 
+// ErrPaused is returned by Fetcher.Wait when the download was paused
+// (or closed) before completing, so the completion watcher can exit
+// instead of leaking a goroutine parked in Wait until the next resume.
+var ErrPaused = errors.New("download paused")
+
 const (
 	ErrorCodeUnknown  = "unknown"
 	ErrorCodeNetwork  = "network_error"

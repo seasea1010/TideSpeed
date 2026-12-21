@@ -25,8 +25,9 @@ type Context struct {
 	PathParams map[string]string
 	// InProcess marks a request that arrived through Dispatch from the
 	// embedded desktop UI instead of over HTTP. Only in-process callers
-	// may read secret config values back; HTTP responses mask them (see
-	// base.SecretMask).
+	// may read secret config values back (HTTP responses mask them, see
+	// base.SecretMask), change the executable config settings, or
+	// install an extension from a local folder in dev mode.
 	InProcess bool
 }
 
@@ -83,6 +84,8 @@ func NewService(downloader *download.Downloader) (*Service, error) {
 		newRoute(http.MethodGet, "/api/v1/extensions/{identity}/update", service.updateCheckExtension),
 		newRoute(http.MethodPost, "/api/v1/extensions/{identity}/update", service.updateExtension),
 		newRoute(http.MethodPost, "/api/v1/webhook/test", service.testWebhook),
+		newRoute(http.MethodPost, "/api/v1/tasks/{id}/virustotal", service.scanTaskVirusTotal),
+		newRoute(http.MethodPost, "/api/v1/extensions/{identity}/virustotal", service.scanExtensionVirusTotal),
 	}
 	if err := validateRoutes(service.routes); err != nil {
 		return nil, err
@@ -367,7 +370,14 @@ func (s *Service) putConfig(ctx *Context) *Response {
 	if response := decodeRequest(ctx.Body, &config); response != nil {
 		return response
 	}
-	if err := s.Downloader.PutConfig(&config); err != nil {
+	// Over HTTP the executable settings (post-download command, scripts)
+	// keep their stored values; only the in-process desktop UI may
+	// change them. See Downloader.PutConfigFromHTTP.
+	putConfig := s.Downloader.PutConfigFromHTTP
+	if ctx != nil && ctx.InProcess {
+		putConfig = s.Downloader.PutConfig
+	}
+	if err := putConfig(&config); err != nil {
 		return newErrorResponse(err.Error())
 	}
 	return newNilResponse()
@@ -382,7 +392,12 @@ func (s *Service) installExtension(ctx *Context) *Response {
 		extension *download.Extension
 		err       error
 	)
-	if request.DevMode {
+	// Dev mode installs an extension in place from a local folder, so it
+	// is only honoured for the in-process desktop UI. Over HTTP devMode
+	// is forced off (same as the deep link route): the value is treated
+	// as a git repository URL, which also rejects local folder paths
+	// because they are not valid repository URLs.
+	if request.DevMode && ctx != nil && ctx.InProcess {
 		extension, err = s.Downloader.InstallExtensionByFolder(request.URL, true)
 	} else {
 		extension, err = s.Downloader.InstallExtensionByGit(request.URL)

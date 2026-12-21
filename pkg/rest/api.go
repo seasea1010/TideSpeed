@@ -232,7 +232,9 @@ func GetConfig(w http.ResponseWriter, r *http.Request) {
 func PutConfig(w http.ResponseWriter, r *http.Request) {
 	var cfg base.DownloaderStoreConfig
 	if ReadJson(r, w, &cfg) {
-		if err := Downloader.PutConfig(&cfg); err != nil {
+		// HTTP callers cannot change the executable settings
+		// (post-download command, scripts).
+		if err := Downloader.PutConfigFromHTTP(&cfg); err != nil {
 			WriteJson(w, model.NewErrorResult(err.Error()))
 			return
 		}
@@ -247,11 +249,9 @@ func InstallExtension(w http.ResponseWriter, r *http.Request) {
 			installedExt *download.Extension
 			err          error
 		)
-		if req.DevMode {
-			installedExt, err = Downloader.InstallExtensionByFolder(req.URL, true)
-		} else {
-			installedExt, err = Downloader.InstallExtensionByGit(req.URL)
-		}
+		// Dev mode (install in place from a local folder) is never
+		// honoured over HTTP; see pkg/api installExtension.
+		installedExt, err = Downloader.InstallExtensionByGit(req.URL)
 		if err != nil {
 			WriteJson(w, model.NewErrorResult(err.Error()))
 			return

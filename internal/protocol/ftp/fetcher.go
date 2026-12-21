@@ -451,7 +451,13 @@ func (f *Fetcher) run(ctx context.Context, t *target, files map[int]*os.File, do
 	}
 	f.mu.Unlock()
 	if err != nil && ctx.Err() != nil {
-		return // paused
+		// Paused: wake the completion watcher instead of leaving it
+		// parked in Wait until a resume that may never come (delete).
+		select {
+		case f.doneCh <- fetcher.ErrPaused:
+		default:
+		}
+		return
 	}
 	select {
 	case f.doneCh <- err:
@@ -742,6 +748,9 @@ func (f *Fetcher) fetchSegment(ctx context.Context, t *target, files map[int]*os
 		n := int(min(int64(len(buf)), end-pos+1))
 		_ = resp.SetDeadline(time.Now().Add(readTimeout))
 		nr, rerr := resp.Read(buf[:n])
+		if nr > 0 && f.ctl != nil && f.ctl.WaitBandwidth != nil {
+			f.ctl.WaitBandwidth(ctx, nr)
+		}
 		if nr > 0 {
 			if _, werr := file.WriteAt(buf[:nr], pos); werr != nil {
 				return fmt.Errorf("%w: %w", errDiskWrite, werr)

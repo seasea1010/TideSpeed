@@ -119,25 +119,10 @@ class _SettingsFontControlState extends State<SettingsFontControl> {
           buttonKeyPrefix: 'settings-font-mode',
           alignment: WrapAlignment.start,
           options: [
-            AppChoiceOption(
-              value: _FontMode.standard,
-              key: 'standard',
-              label: l10n.fontSystemDefault,
-              icon: Icons.text_fields,
-            ),
-            AppChoiceOption(
-              value: _FontMode.system,
-              key: 'system',
-              label: l10n.fontSystem,
-              icon: Icons.font_download_outlined,
-            ),
+            AppChoiceOption(value: _FontMode.standard, key: 'standard', label: l10n.fontSystemDefault, icon: Icons.text_fields),
+            AppChoiceOption(value: _FontMode.system, key: 'system', label: l10n.fontSystem, icon: Icons.font_download_outlined),
             AppChoiceOption(value: _FontMode.file, key: 'file', label: l10n.fontFile, icon: Icons.upload_file_outlined),
-            AppChoiceOption(
-              value: _FontMode.google,
-              key: 'google',
-              label: l10n.fontGoogle,
-              icon: Icons.cloud_download_outlined,
-            ),
+            AppChoiceOption(value: _FontMode.google, key: 'google', label: l10n.fontGoogle, icon: Icons.cloud_download_outlined),
           ],
           onChanged: _selectMode,
         ),

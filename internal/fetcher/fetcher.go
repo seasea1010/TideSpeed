@@ -36,7 +36,8 @@ type Fetcher interface {
 	Meta() *FetcherMeta
 	// Progress returns the progress of the download.
 	Progress() Progress
-	// Wait for the download to complete, this method will block until the download is done.
+	// Wait for the download to complete, this method will block until the
+	// download is done, fails, or is paused/closed (ErrPaused).
 	Wait() error
 }
 

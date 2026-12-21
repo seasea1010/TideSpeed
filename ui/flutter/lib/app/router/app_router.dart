@@ -9,8 +9,6 @@ import '../../features/tasks/application/task_list_navigation.dart';
 import '../../features/extensions/presentation/pages/extensions_page.dart';
 import '../../features/extensions/presentation/pages/extension_details_page.dart';
 import '../../features/extensions/application/extensions_controller.dart';
-import '../../features/auth/application/web_auth_controller.dart';
-import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/browser/presentation/pages/browser_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
@@ -72,14 +70,11 @@ class AppRouter {
     GoRouter.of(context).go('/');
   }
 
-  static GoRouter build(WebAuthController webAuthController) {
+  static GoRouter build() {
     // Keep desktop and web sections as peers; native mobile retains home below them.
     final isMobile = _isMobile;
     final sectionRoutes = [
-      GoRoute(
-        path: isMobile ? 'browser' : '/browser',
-        builder: _runtimePage((context, state) => const BrowserPage()),
-      ),
+      GoRoute(path: isMobile ? 'browser' : '/browser', builder: _runtimePage((context, state) => const BrowserPage())),
       GoRoute(
         path: isMobile ? 'extensions' : '/extensions',
         builder: _runtimePage((context, state) => const ExtensionsPage()),
@@ -108,20 +103,7 @@ class AppRouter {
     ];
     return GoRouter(
       navigatorKey: rootNavigatorKey,
-      refreshListenable: webAuthController,
-      redirect: (context, state) {
-        final onLoginPage = state.matchedLocation == '/login';
-        if (webAuthController.loginRequired) {
-          if (onLoginPage) return null;
-          return Uri(path: '/login', queryParameters: {'from': state.uri.toString()}).toString();
-        }
-        if (onLoginPage) {
-          return _safeReturnLocation(state.uri.queryParameters['from']);
-        }
-        return null;
-      },
       routes: [
-        GoRoute(path: '/login', parentNavigatorKey: rootNavigatorKey, builder: (context, state) => const LoginPage()),
         ShellRoute(
           builder: (context, state, child) => MobileExitGuard(child: MainShell(child: child)),
           routes: [
@@ -188,14 +170,5 @@ class AppRouter {
 
   static GoRouterWidgetBuilder _runtimePage(GoRouterWidgetBuilder builder) {
     return (context, state) => RuntimePage(builder: (context) => builder(context, state));
-  }
-
-  static String _safeReturnLocation(String? location) {
-    if (location == null || location.isEmpty) return '/';
-    final uri = Uri.tryParse(location);
-    if (uri == null || uri.hasScheme || uri.host.isNotEmpty || !location.startsWith('/') || uri.path == '/login') {
-      return '/';
-    }
-    return location;
   }
 }

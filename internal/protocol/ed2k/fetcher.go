@@ -56,8 +56,37 @@ type Fetcher struct {
 	meta    *fetcher.FetcherMeta
 	handle  goed2k.TransferHandle
 
+	waitMu     sync.Mutex
 	waitCtx    context.Context
 	waitCancel context.CancelFunc
+}
+
+// resetWaitContext starts a fresh Wait cycle (Start), cancelling any
+// previous one so a stale Wait returns ErrPaused instead of leaking.
+func (f *Fetcher) resetWaitContext() {
+	f.waitMu.Lock()
+	defer f.waitMu.Unlock()
+	if f.waitCancel != nil {
+		f.waitCancel()
+	}
+	f.waitCtx, f.waitCancel = context.WithCancel(context.Background())
+}
+
+func (f *Fetcher) cancelWait() {
+	f.waitMu.Lock()
+	defer f.waitMu.Unlock()
+	if f.waitCancel != nil {
+		f.waitCancel()
+	}
+}
+
+func (f *Fetcher) currentWaitContext() context.Context {
+	f.waitMu.Lock()
+	defer f.waitMu.Unlock()
+	if f.waitCtx == nil {
+		f.waitCtx, f.waitCancel = context.WithCancel(context.Background())
+	}
+	return f.waitCtx
 }
 
 func (f *Fetcher) Setup(ctl *controller.Controller) {
@@ -65,7 +94,7 @@ func (f *Fetcher) Setup(ctl *controller.Controller) {
 	if f.meta == nil {
 		f.meta = &fetcher.FetcherMeta{}
 	}
-	f.waitCtx, f.waitCancel = context.WithCancel(context.Background())
+	f.resetWaitContext()
 	f.ctl.GetConfig(&f.config)
 }
 
@@ -88,6 +117,7 @@ func (f *Fetcher) Resolve(req *base.Request) error {
 
 func (f *Fetcher) Start() (err error) {
 	defer func() { err = fetcher.WithCommonErrorCode(err) }()
+	f.resetWaitContext()
 	if f.meta == nil || f.meta.Req == nil {
 		return errors.New("ed2k link is empty")
 	}
@@ -201,6 +231,8 @@ func (f *Fetcher) Patch(req *base.Request, opts *base.Options) error {
 }
 
 func (f *Fetcher) Pause() error {
+	// Wake Wait with ErrPaused; a resume recreates the context in Start.
+	f.cancelWait()
 	client := f.liveClient()
 	if client == nil {
 		return nil
@@ -224,9 +256,7 @@ func (f *Fetcher) Pause() error {
 }
 
 func (f *Fetcher) Close() error {
-	if f.waitCancel != nil {
-		f.waitCancel()
-	}
+	f.cancelWait()
 	client := f.liveClient()
 	if client == nil {
 		f.handle = goed2k.TransferHandle{}
@@ -401,13 +431,14 @@ func (f *Fetcher) Wait() (err error) {
 		return nil
 	}
 
+	waitCtx := f.currentWaitContext()
 	progressCh, cancel := client.SubscribeTransferProgress()
 	defer cancel()
 
 	for {
 		select {
-		case <-f.waitCtx.Done():
-			return nil
+		case <-waitCtx.Done():
+			return fetcher.ErrPaused
 		case event, ok := <-progressCh:
 			if !ok {
 				return nil

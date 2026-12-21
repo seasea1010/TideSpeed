@@ -34,6 +34,9 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 					AutoExtract:        false,
 					DeleteAfterExtract: false,
 				},
+				PostDownload: &PostDownloadConfig{},
+				Bandwidth:    &BandwidthConfig{},
+				VirusTotal:   &VirusTotalConfig{},
 			},
 		},
 		{
@@ -56,6 +59,9 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 					AutoExtract:        false,
 					DeleteAfterExtract: false,
 				},
+				PostDownload: &PostDownloadConfig{},
+				Bandwidth:    &BandwidthConfig{},
+				VirusTotal:   &VirusTotalConfig{},
 			},
 		},
 		{
@@ -82,6 +88,9 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 					AutoExtract:        false,
 					DeleteAfterExtract: false,
 				},
+				PostDownload: &PostDownloadConfig{},
+				Bandwidth:    &BandwidthConfig{},
+				VirusTotal:   &VirusTotalConfig{},
 			},
 		},
 		{
@@ -108,6 +117,9 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 					AutoExtract:        false,
 					DeleteAfterExtract: false,
 				},
+				PostDownload: &PostDownloadConfig{},
+				Bandwidth:    &BandwidthConfig{},
+				VirusTotal:   &VirusTotalConfig{},
 			},
 		},
 		{
@@ -133,6 +145,9 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 					AutoExtract:        false,
 					DeleteAfterExtract: false,
 				},
+				PostDownload: &PostDownloadConfig{},
+				Bandwidth:    &BandwidthConfig{},
+				VirusTotal:   &VirusTotalConfig{},
 			},
 		},
 		{
@@ -158,6 +173,9 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 					AutoExtract:        true,
 					DeleteAfterExtract: false,
 				},
+				PostDownload: &PostDownloadConfig{},
+				Bandwidth:    &BandwidthConfig{},
+				VirusTotal:   &VirusTotalConfig{},
 			},
 		},
 		{
@@ -172,6 +190,9 @@ func TestDownloaderStoreConfig_Init(t *testing.T) {
 				Script:         &ScriptConfig{},
 				AutoTorrent:    &AutoTorrentConfig{},
 				Archive:        &ArchiveConfig{},
+				PostDownload:   &PostDownloadConfig{},
+				Bandwidth:      &BandwidthConfig{},
+				VirusTotal:     &VirusTotalConfig{},
 			},
 		},
 	}
@@ -546,7 +567,9 @@ func TestDownloaderStoreConfig_Merge(t *testing.T) {
 			},
 		},
 		{
-			"Merge Proxy No Override",
+			// A nested object present but empty is a partial update:
+			// its omitted fields inherit instead of wiping siblings.
+			"Merge Proxy Partial Inherits Siblings",
 			&DownloaderStoreConfig{
 				Proxy: &DownloaderProxyConfig{},
 			},
@@ -558,7 +581,9 @@ func TestDownloaderStoreConfig_Merge(t *testing.T) {
 				},
 			},
 			&DownloaderStoreConfig{
-				Proxy: &DownloaderProxyConfig{},
+				Proxy: &DownloaderProxyConfig{
+					Scheme: "http",
+				},
 			},
 		},
 		{
@@ -764,4 +789,69 @@ func TestDownloaderStoreConfig_InitClampsMaxRunning(t *testing.T) {
 	if got := ClampMaxRunning(0); got != 1 {
 		t.Errorf("ClampMaxRunning(0) = %d, want 1", got)
 	}
+}
+
+// A partial update of a nested object must not wipe its sibling fields:
+// toggling virusTotal.autoLookup keeps the stored API key, and an
+// explicitly sent empty value still clears.
+func TestDownloaderStoreConfig_MergeNestedPresence(t *testing.T) {
+	before := &DownloaderStoreConfig{
+		VirusTotal:   &VirusTotalConfig{APIKey: "vt-secret", AutoLookup: false},
+		API:          &APIServerConfig{Enable: false, Network: "tcp", Address: "127.0.0.1:9999", Token: "api-secret"},
+		Bandwidth:    &BandwidthConfig{ManualLimitKBps: 1024, ScheduleEnabled: true, Rules: []BandwidthRule{{StartMinute: 0, EndMinute: 60, LimitKBps: 100}}},
+		PostDownload: &PostDownloadConfig{DefenderScan: true, OpenFolder: true, Command: "echo done"},
+		Proxy:        &DownloaderProxyConfig{Enable: true, Scheme: "http", Host: "127.0.0.1:8080", Pwd: "proxy-secret"},
+	}
+
+	t.Run("omitted siblings inherit", func(t *testing.T) {
+		var cfg DownloaderStoreConfig
+		body := `{"virusTotal":{"autoLookup":true},"api":{"enable":true},` +
+			`"bandwidth":{"manualLimitKBps":2048},"postDownload":{"openFolder":false}}`
+		if err := json.Unmarshal([]byte(body), &cfg); err != nil {
+			t.Fatal(err)
+		}
+		cfg.Merge(before)
+		if cfg.VirusTotal.APIKey != "vt-secret" || !cfg.VirusTotal.AutoLookup {
+			t.Fatalf("virusTotal = %+v, want key kept and autoLookup on", cfg.VirusTotal)
+		}
+		if !cfg.API.Enable || cfg.API.Token != "api-secret" || cfg.API.Address != "127.0.0.1:9999" {
+			t.Fatalf("api = %+v, want token/address kept", cfg.API)
+		}
+		if cfg.Bandwidth.ManualLimitKBps != 2048 || !cfg.Bandwidth.ScheduleEnabled || len(cfg.Bandwidth.Rules) != 1 {
+			t.Fatalf("bandwidth = %+v, want schedule and rules kept", cfg.Bandwidth)
+		}
+		if cfg.PostDownload.OpenFolder || !cfg.PostDownload.DefenderScan || cfg.PostDownload.Command != "echo done" {
+			t.Fatalf("postDownload = %+v, want explicit false kept and siblings inherited", cfg.PostDownload)
+		}
+		if cfg.Proxy == nil || cfg.Proxy.Pwd != "proxy-secret" {
+			t.Fatalf("proxy = %+v, want whole object inherited when omitted", cfg.Proxy)
+		}
+	})
+
+	t.Run("explicit empty clears", func(t *testing.T) {
+		var cfg DownloaderStoreConfig
+		body := `{"virusTotal":{"apiKey":"","autoLookup":false},"bandwidth":{"rules":[]}}`
+		if err := json.Unmarshal([]byte(body), &cfg); err != nil {
+			t.Fatal(err)
+		}
+		cfg.Merge(before)
+		if cfg.VirusTotal.APIKey != "" {
+			t.Fatalf("apiKey = %q, want explicitly cleared", cfg.VirusTotal.APIKey)
+		}
+		if len(cfg.Bandwidth.Rules) != 0 || cfg.Bandwidth.ManualLimitKBps != 1024 {
+			t.Fatalf("bandwidth = %+v, want rules cleared and limit kept", cfg.Bandwidth)
+		}
+	})
+
+	t.Run("clone preserves nested presence", func(t *testing.T) {
+		var cfg DownloaderStoreConfig
+		if err := json.Unmarshal([]byte(`{"virusTotal":{"autoLookup":true}}`), &cfg); err != nil {
+			t.Fatal(err)
+		}
+		clone := cfg.Clone()
+		clone.Merge(before)
+		if clone.VirusTotal.APIKey != "vt-secret" {
+			t.Fatalf("clone lost nested presence: %+v", clone.VirusTotal)
+		}
+	})
 }

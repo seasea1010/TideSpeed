@@ -11,10 +11,9 @@ import (
 // only for local development
 func main() {
 	cfg := &model.StartConfig{
-		Network:   "tcp",
-		Address:   "127.0.0.1:9999",
-		Storage:   model.StorageBolt,
-		WebEnable: true,
+		Network: "tcp",
+		Address: "127.0.0.1:9999",
+		Storage: model.StorageBolt,
 	}
 	if err := cmd.Start(cfg); err != nil {
 		fmt.Fprintln(os.Stderr, err)

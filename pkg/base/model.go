@@ -3,9 +3,12 @@ package base
 import (
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"sync"
 	"time"
 
@@ -246,9 +249,13 @@ type DownloaderStoreConfig struct {
 	Script                     *ScriptConfig          `json:"script"`                     // Script is the script execution configuration
 	AutoTorrent                *AutoTorrentConfig     `json:"autoTorrent"`                // AutoTorrent is the auto torrent task creation configuration
 	Archive                    *ArchiveConfig         `json:"archive"`                    // Archive is the archive extraction configuration
+	PostDownload               *PostDownloadConfig    `json:"postDownload"`               // PostDownload is the after-download action chain configuration
+	Bandwidth                  *BandwidthConfig       `json:"bandwidth"`                  // Bandwidth is the download rate limit and schedule configuration
+	VirusTotal                 *VirusTotalConfig      `json:"virusTotal"`                 // VirusTotal is the VirusTotal scan configuration
 	Categories                 []*DownloadCategory    `json:"categories"`                 // Categories is the download directory category configuration
 	AutoCategorize             *bool                  `json:"autoCategorize,omitempty"`   // AutoCategorize routes downloads to category directories by file extension; unset defaults to disabled
 	API                        *APIServerConfig       `json:"api"`                        // API is the optional REST server configuration
+	Rules                      []*DownloadRule        `json:"rules,omitempty"`            // Rules are the user-defined automation rules applied at task creation, see DownloadRule
 	AutoStartTasks             bool                   `json:"autoStartTasks"`             // AutoStartTasks continues all unfinished tasks when the backend starts
 	AutoDeleteMissingFileTasks bool                   `json:"autoDeleteMissingFileTasks"` // AutoDeleteMissingFileTasks enables automatic deletion of tasks with missing files
 
@@ -264,6 +271,17 @@ type DownloaderStoreConfig struct {
 	maxRunningSet                 bool
 	autoStartTasksSet             bool
 	autoDeleteMissingFileTasksSet bool
+	// nestedPresent records, per nested config object key, which of its
+	// fields were present in the JSON this config was decoded from, so
+	// Merge can fill omitted sibling fields instead of wiping them.
+	nestedPresent map[string]map[string]bool
+}
+
+// nestedConfigKeys are the object-valued fields Merge fills field by
+// field on a partial update.
+var nestedConfigKeys = []string{
+	"githubMirror", "proxy", "webhook", "script", "autoTorrent",
+	"archive", "postDownload", "bandwidth", "virusTotal", "api",
 }
 
 // UnmarshalJSON decodes the config and records which scalar keys were
@@ -291,6 +309,26 @@ func (cfg *DownloaderStoreConfig) UnmarshalJSON(data []byte) error {
 	cfg.maxRunningSet = present("maxRunning")
 	cfg.autoStartTasksSet = present("autoStartTasks")
 	cfg.autoDeleteMissingFileTasksSet = present("autoDeleteMissingFileTasks")
+	for _, key := range nestedConfigKeys {
+		value, ok := raw[key]
+		if !ok || string(value) == "null" {
+			continue
+		}
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(value, &fields); err != nil {
+			continue
+		}
+		if cfg.nestedPresent == nil {
+			cfg.nestedPresent = make(map[string]map[string]bool)
+		}
+		presentFields := make(map[string]bool, len(fields))
+		for field, fieldValue := range fields {
+			if string(fieldValue) != "null" {
+				presentFields[field] = true
+			}
+		}
+		cfg.nestedPresent[key] = presentFields
+	}
 	return nil
 }
 
@@ -307,6 +345,16 @@ func (cfg *DownloaderStoreConfig) Clone() *DownloaderStoreConfig {
 	clone.maxRunningSet = cfg.maxRunningSet
 	clone.autoStartTasksSet = cfg.autoStartTasksSet
 	clone.autoDeleteMissingFileTasksSet = cfg.autoDeleteMissingFileTasksSet
+	if cfg.nestedPresent != nil {
+		clone.nestedPresent = make(map[string]map[string]bool, len(cfg.nestedPresent))
+		for key, fields := range cfg.nestedPresent {
+			copied := make(map[string]bool, len(fields))
+			for field, present := range fields {
+				copied[field] = present
+			}
+			clone.nestedPresent[key] = copied
+		}
+	}
 	return clone
 }
 
@@ -356,6 +404,15 @@ func (cfg *DownloaderStoreConfig) Init() *DownloaderStoreConfig {
 			AutoExtract:        false,
 			DeleteAfterExtract: false,
 		}
+	}
+	if cfg.PostDownload == nil {
+		cfg.PostDownload = &PostDownloadConfig{}
+	}
+	if cfg.Bandwidth == nil {
+		cfg.Bandwidth = &BandwidthConfig{}
+	}
+	if cfg.VirusTotal == nil {
+		cfg.VirusTotal = &VirusTotalConfig{}
 	}
 	// Seed the built-in categories for deployments that never run the flutter
 	// startup flow, e.g. headless api servers.
@@ -468,34 +525,76 @@ func (cfg *DownloaderStoreConfig) Merge(beforeCfg *DownloaderStoreConfig) *Downl
 	if cfg.Extra == nil {
 		cfg.Extra = beforeCfg.Extra
 	}
-	if cfg.GithubMirror == nil {
-		cfg.GithubMirror = beforeCfg.GithubMirror
-	}
-	if cfg.Proxy == nil {
-		cfg.Proxy = beforeCfg.Proxy
-	}
-	if cfg.Webhook == nil {
-		cfg.Webhook = beforeCfg.Webhook
-	}
-	if cfg.Script == nil {
-		cfg.Script = beforeCfg.Script
-	}
-	if cfg.AutoTorrent == nil {
-		cfg.AutoTorrent = beforeCfg.AutoTorrent
-	}
-	if cfg.Archive == nil {
-		cfg.Archive = beforeCfg.Archive
-	}
+	// Nested objects merge field by field: a partial update such as
+	// {"virusTotal":{"autoLookup":true}} must not wipe the stored API
+	// key, and {"api":{"enable":true}} must not wipe the token.
+	cfg.GithubMirror = mergeNestedConfig(cfg.GithubMirror, beforeCfg.GithubMirror, cfg.nestedPresent["githubMirror"])
+	cfg.Proxy = mergeNestedConfig(cfg.Proxy, beforeCfg.Proxy, cfg.nestedPresent["proxy"])
+	cfg.Webhook = mergeNestedConfig(cfg.Webhook, beforeCfg.Webhook, cfg.nestedPresent["webhook"])
+	cfg.Script = mergeNestedConfig(cfg.Script, beforeCfg.Script, cfg.nestedPresent["script"])
+	cfg.AutoTorrent = mergeNestedConfig(cfg.AutoTorrent, beforeCfg.AutoTorrent, cfg.nestedPresent["autoTorrent"])
+	cfg.Archive = mergeNestedConfig(cfg.Archive, beforeCfg.Archive, cfg.nestedPresent["archive"])
+	cfg.PostDownload = mergeNestedConfig(cfg.PostDownload, beforeCfg.PostDownload, cfg.nestedPresent["postDownload"])
+	cfg.Bandwidth = mergeNestedConfig(cfg.Bandwidth, beforeCfg.Bandwidth, cfg.nestedPresent["bandwidth"])
+	cfg.VirusTotal = mergeNestedConfig(cfg.VirusTotal, beforeCfg.VirusTotal, cfg.nestedPresent["virusTotal"])
 	if cfg.Categories == nil {
 		cfg.Categories = beforeCfg.Categories
 	}
 	if cfg.AutoCategorize == nil {
 		cfg.AutoCategorize = beforeCfg.AutoCategorize
 	}
-	if cfg.API == nil {
-		cfg.API = beforeCfg.API
+	cfg.API = mergeNestedConfig(cfg.API, beforeCfg.API, cfg.nestedPresent["api"])
+	if cfg.Rules == nil {
+		cfg.Rules = beforeCfg.Rules
 	}
 	return cfg
+}
+
+// mergeNestedConfig fills the fields of next that a partial update did
+// not specify from before. A field counts as specified when its JSON key
+// was present (recorded by UnmarshalJSON, so an explicit false, 0 or ""
+// sent over the api is kept) or when a struct literal set it to a
+// non-zero value. Slice and pointer fields follow the same rule through
+// their zero value: nil inherits, an explicit empty list clears.
+func mergeNestedConfig[T any](next, before *T, present map[string]bool) *T {
+	if next == nil {
+		return before
+	}
+	if before == nil {
+		return next
+	}
+	nextValue := reflect.ValueOf(next).Elem()
+	beforeValue := reflect.ValueOf(before).Elem()
+	nextType := nextValue.Type()
+	for i := 0; i < nextType.NumField(); i++ {
+		field := nextType.Field(i)
+		if field.PkgPath != "" {
+			continue // unexported
+		}
+		jsonName := field.Tag.Get("json")
+		if comma := indexComma(jsonName); comma >= 0 {
+			jsonName = jsonName[:comma]
+		}
+		if jsonName == "" || jsonName == "-" {
+			continue
+		}
+		if present[jsonName] {
+			continue
+		}
+		if nextValue.Field(i).IsZero() {
+			nextValue.Field(i).Set(beforeValue.Field(i))
+		}
+	}
+	return next
+}
+
+func indexComma(s string) int {
+	for i := 0; i < len(s); i++ {
+		if s[i] == ',' {
+			return i
+		}
+	}
+	return -1
 }
 
 // SecretMask replaces secret config values (the API token and the proxy
@@ -520,6 +619,9 @@ func (cfg *DownloaderStoreConfig) MaskSecrets() {
 	if cfg.Proxy != nil && cfg.Proxy.Pwd != "" {
 		cfg.Proxy.Pwd = SecretMask
 	}
+	if cfg.VirusTotal != nil && cfg.VirusTotal.APIKey != "" {
+		cfg.VirusTotal.APIKey = SecretMask
+	}
 }
 
 // RestoreMaskedSecrets replaces any secret field that still carries
@@ -543,14 +645,45 @@ func (cfg *DownloaderStoreConfig) RestoreMaskedSecrets(stored *DownloaderStoreCo
 			cfg.Proxy.Pwd = stored.Proxy.Pwd
 		}
 	}
+	if cfg.VirusTotal != nil && cfg.VirusTotal.APIKey == SecretMask {
+		cfg.VirusTotal.APIKey = ""
+		if stored != nil && stored.VirusTotal != nil {
+			cfg.VirusTotal.APIKey = stored.VirusTotal.APIKey
+		}
+	}
+}
+
+// PreserveExecutableSettings forces the settings that run local code on
+// task completion — the post-download command and the script list — back
+// to the stored values. Config updates that arrive over HTTP (REST API
+// or a web session) go through this so a remote caller cannot plant a
+// command that later runs on this machine; the embedded desktop UI
+// updates config in-process and may change them. Other post-download
+// toggles (Defender scan, open folder) are not executable and stay
+// editable over HTTP.
+func (cfg *DownloaderStoreConfig) PreserveExecutableSettings(stored *DownloaderStoreConfig) {
+	if cfg == nil {
+		return
+	}
+	if cfg.PostDownload != nil {
+		cfg.PostDownload.Command = ""
+		if stored != nil && stored.PostDownload != nil {
+			cfg.PostDownload.Command = stored.PostDownload.Command
+		}
+	}
+	if cfg.Script != nil {
+		cfg.Script = &ScriptConfig{}
+		if stored != nil && stored.Script != nil {
+			cfg.Script = util.DeepClone(stored.Script)
+		}
+	}
 }
 
 type APIServerConfig struct {
-	Enable    bool   `json:"enable"`
-	MCPEnable bool   `json:"mcpEnable"`
-	Network   string `json:"network"`
-	Address   string `json:"address"`
-	Token     string `json:"token"`
+	Enable  bool   `json:"enable"`
+	Network string `json:"network"`
+	Address string `json:"address"`
+	Token   string `json:"token"`
 }
 
 func (cfg *APIServerConfig) Init() *APIServerConfig {
@@ -561,6 +694,57 @@ func (cfg *APIServerConfig) Init() *APIServerConfig {
 		cfg.Address = "127.0.0.1:9999"
 	}
 	return cfg
+}
+
+// Validate rejects an enabled API server that would be reachable beyond
+// this machine without a token: a non-loopback bind with an empty token
+// exposes the full API (task creation, config, extension install) to the
+// network unauthenticated. Loopback binds and unix sockets (filesystem
+// permissions are the boundary there) may run tokenless. A disabled
+// server is not validated, so the address can be edited before a token
+// is set.
+func (cfg *APIServerConfig) Validate() error {
+	if cfg == nil || !cfg.Enable {
+		return nil
+	}
+	network := cfg.Network
+	if network == "" {
+		network = "tcp"
+	}
+	if network == "unix" || strings.TrimSpace(cfg.Token) != "" {
+		return nil
+	}
+	address := cfg.Address
+	if address == "" {
+		address = "127.0.0.1:9999"
+	}
+	if IsLoopbackBindAddress(address) {
+		return nil
+	}
+	return fmt.Errorf("API token is required when the API server binds to a non-loopback address (%s)", address)
+}
+
+// IsLoopbackBindAddress reports whether a listen address binds only the
+// loopback interface. An empty host, an unspecified address (0.0.0.0,
+// ::) and any non-loopback IP or hostname count as exposed; only
+// "localhost" and loopback IP literals are loopback.
+func IsLoopbackBindAddress(address string) bool {
+	host := strings.TrimSpace(address)
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	} else {
+		host = strings.TrimPrefix(host, "[")
+		host = strings.TrimSuffix(host, "]")
+	}
+	if zone := strings.Index(host, "%"); zone >= 0 {
+		host = host[:zone]
+	}
+	host = strings.TrimSuffix(strings.ToLower(host), ".")
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // WebhookConfig is the webhook configuration
@@ -585,6 +769,58 @@ type AutoTorrentConfig struct {
 type ArchiveConfig struct {
 	AutoExtract        bool `json:"autoExtract"`        // AutoExtract enables automatic extraction of archives after download
 	DeleteAfterExtract bool `json:"deleteAfterExtract"` // DeleteAfterExtract deletes the archive after successful extraction
+}
+
+// PostDownloadConfig is the chain of actions run after a task completes,
+// in this order: automatic extraction (ArchiveConfig), Defender scan,
+// open folder, custom command. Every step is opt-in and a failing step
+// never changes the task's done status. The existing ScriptConfig
+// scripts keep running independently of this chain.
+type PostDownloadConfig struct {
+	// DefenderScan scans the downloaded file (or folder) with Windows
+	// Defender (MpCmdRun) on Windows. Ignored on other platforms.
+	DefenderScan bool `json:"defenderScan"`
+	// OpenFolder opens the download folder in the OS file manager,
+	// selecting the file where the platform supports it.
+	OpenFolder bool `json:"openFolder"`
+	// Command is an optional shell command run after completion
+	// (cmd /C on Windows, sh -c elsewhere). Task details are passed in
+	// the TIDESPEED_TASK_* environment variables, same as scripts.
+	Command string `json:"command"`
+}
+
+// BandwidthRule caps the download rate during a weekly time window.
+// Days uses Go weekday numbers (0 = Sunday .. 6 = Saturday); an empty
+// list means every day. StartMinute/EndMinute are minutes after local
+// midnight; EndMinute < StartMinute wraps past midnight (the rule then
+// also matches the early hours of the following day), while
+// EndMinute == StartMinute is an empty window that never matches (not a
+// 24-hour rule). LimitKBps is in KiB/s; 0 means explicitly unlimited
+// while the rule matches, and a negative value clamps to 1 KiB/s.
+type BandwidthRule struct {
+	Days        []int `json:"days"`
+	StartMinute int   `json:"startMinute"`
+	EndMinute   int   `json:"endMinute"`
+	LimitKBps   int64 `json:"limitKBps"`
+}
+
+// BandwidthConfig is the global download rate limit. Priority: when the
+// schedule is enabled and a rule matches the current time, that rule's
+// limit wins (including 0 = unlimited); otherwise ManualLimitKBps
+// applies. Limits are KiB/s, 0 = unlimited.
+type BandwidthConfig struct {
+	ManualLimitKBps int64           `json:"manualLimitKBps"`
+	ScheduleEnabled bool            `json:"scheduleEnabled"`
+	Rules           []BandwidthRule `json:"rules"`
+}
+
+// VirusTotalConfig is the VirusTotal scan configuration. APIKey is a
+// secret: it is masked in HTTP config responses like the API token.
+// AutoLookup only ever sends the SHA-256 hash of a finished file, never
+// the file itself; uploading requires an explicit per-file confirmation.
+type VirusTotalConfig struct {
+	APIKey     string `json:"apiKey"`
+	AutoLookup bool   `json:"autoLookup"`
 }
 
 // DownloadCategory is a download directory category that files can be routed to by extension

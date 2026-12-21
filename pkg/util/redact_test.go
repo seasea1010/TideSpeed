@@ -57,6 +57,11 @@ func TestRedactSecrets(t *testing.T) {
 			want: "api_key=*** pwd=*** other=keep",
 		},
 		{
+			name: "virustotal api key header",
+			in:   "x-apikey: abc123secret",
+			want: "x-apikey: ***",
+		},
+		{
 			name: "ordinary text untouched",
 			in:   "task 01JXYZ finished: file.zip (3/4 parts) saved to /home/user/Downloads",
 			want: "task 01JXYZ finished: file.zip (3/4 parts) saved to /home/user/Downloads",
@@ -98,8 +103,8 @@ func TestRedactURL(t *testing.T) {
 	tests := map[string]string{
 		"https://discord.com/api/webhooks/123/secret-token": "https://discord.com/***",
 		"http://user:pass@host.example:8080/path?q=1":       "http://host.example:8080/***",
-		"not a url":                                          "***",
-		"":                                                   "***",
+		"not a url": "***",
+		"":          "***",
 	}
 	for in, want := range tests {
 		if got := RedactURL(in); got != want {

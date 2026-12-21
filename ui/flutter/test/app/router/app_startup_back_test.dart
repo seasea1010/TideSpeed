@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gopeed/app/application/app_runtime_controller.dart';
 import 'package:gopeed/app/router/app_router.dart';
-import 'package:gopeed/features/auth/application/web_auth_controller.dart';
 import 'package:gopeed/shared/theme/app_theme.dart';
 import 'package:gopeed/shared/widgets/app_toast.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shad;
@@ -29,10 +28,8 @@ void main() {
       });
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       final runtime = _StartingRuntime();
-      final auth = WebAuthController();
-      final router = AppRouter.build(auth);
+      final router = AppRouter.build();
       addTearDown(router.dispose);
-      addTearDown(auth.dispose);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpWidget(
         ProviderScope(

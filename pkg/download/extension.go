@@ -447,10 +447,6 @@ func (d *Downloader) triggerOnDone(task *Task) {
 }
 
 func doTrigger[T any](d *Downloader, event ActivationEvent, req *base.Request, ctx T, handler func(ext *Extension, gopeed *Instance, ctx T)) error {
-	// init extension global object
-	gopeed := &Instance{
-		Events: make(InstanceEvents),
-	}
 	var err error
 	for _, ext := range d.GetExtensions() {
 		if ext.Disabled {
@@ -461,6 +457,13 @@ func doTrigger[T any](d *Downloader, event ActivationEvent, req *base.Request, c
 				continue
 			}
 			if script.match(event, req) {
+				// A fresh Instance per script: reusing one Events map
+				// across scripts meant a script that registers no
+				// handler still "found" the previous script's handler
+				// and ran it again under the wrong runtime.
+				gopeed := &Instance{
+					Events: make(InstanceEvents),
+				}
 				gopeed.Info = NewExtensionInfo(ext)
 				gopeed.Logger = newInstanceLogger(ext, d.ExtensionLogger)
 				gopeed.Settings = parseSettings(ext.Settings)

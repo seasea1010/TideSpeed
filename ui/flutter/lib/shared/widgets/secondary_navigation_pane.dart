@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../../core/window/app_window_chrome.dart';
 import '../theme/app_design_tokens.dart';
 import '../theme/app_palette.dart';
+import 'app_glass.dart';
 
 class SecondaryNavigationPaneItem<T> {
   const SecondaryNavigationPaneItem({required this.value, required this.label, this.icon, this.trailing});
@@ -39,10 +40,10 @@ class SecondaryNavigationPane<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    return Container(
+    final pane = Container(
       key: const ValueKey('secondary-navigation-pane'),
       width: mobile ? double.infinity : width,
-      color: palette.sideBg,
+      color: mobile ? palette.sideBg : null,
       padding: EdgeInsets.only(
         top: !mobile && AppWindowChrome.reservesHeaderInset ? AppDesignTokens.windowHeaderHeight : 0,
       ),
@@ -87,6 +88,20 @@ class SecondaryNavigationPane<T> extends StatelessWidget {
           if (footer != null) ...[const Spacer(), footer!] else const Spacer(),
         ],
       ),
+    );
+    if (mobile) return pane;
+    // Desktop: the pane is the second half of the floating glass
+    // sidebar, next to the primary rail slab. With glass off it is the
+    // same flush opaque pane as before.
+    return AppGlassSurface(
+      color: palette.sideBg,
+      floatingMargin: const EdgeInsets.fromLTRB(
+        4,
+        AppDesignTokens.glassFloatingInset,
+        AppDesignTokens.glassFloatingInset,
+        AppDesignTokens.glassFloatingInset,
+      ),
+      child: pane,
     );
   }
 }

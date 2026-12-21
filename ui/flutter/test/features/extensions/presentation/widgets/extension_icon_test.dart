@@ -13,7 +13,7 @@ void main() {
   test('installed extension uses its local icon instead of the store icon', () {
     final item = ExtensionListItem(installed: _installed(), store: _store());
 
-    final source = resolveExtensionIconSource(item, web: false, storageDirectory: '/app-data');
+    final source = resolveExtensionIconSource(item, storageDirectory: '/app-data');
 
     expect(source.kind, ExtensionIconSourceKind.file);
     expect(source.location, path.join('/app-data', 'extensions', 'gopeed@test', 'images', 'icon.png'));
@@ -25,23 +25,14 @@ void main() {
       store: _store(),
     );
 
-    final source = resolveExtensionIconSource(item, web: false, storageDirectory: '/app-data');
+    final source = resolveExtensionIconSource(item, storageDirectory: '/app-data');
 
     expect(source.kind, ExtensionIconSourceKind.file);
     expect(source.location, path.join('/extension-source', 'images', 'icon.png'));
   });
 
-  test('web uses the local Gopeed extension file endpoint', () {
-    final item = ExtensionListItem(installed: _installed(), store: _store());
-
-    final source = resolveExtensionIconSource(item, web: true);
-
-    expect(source.kind, ExtensionIconSourceKind.network);
-    expect(source.location, '/fs/extensions/gopeed@test/images/icon.png');
-  });
-
   test('uninstalled market extension keeps using its remote icon', () {
-    final source = resolveExtensionIconSource(ExtensionListItem(store: _store()), web: false);
+    final source = resolveExtensionIconSource(ExtensionListItem(store: _store()));
 
     expect(source.kind, ExtensionIconSourceKind.network);
     expect(source.location, 'https://cdn.example.com/icon.png');
@@ -53,7 +44,6 @@ void main() {
         installed: _installed(icon: ''),
         store: _store(),
       ),
-      web: false,
       storageDirectory: '/app-data',
     );
 

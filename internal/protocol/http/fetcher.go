@@ -1332,7 +1332,11 @@ func (f *Fetcher) downloadLoop(done chan struct{}) {
 	for {
 		select {
 		case <-ctx.Done():
-			// Paused or cancelled
+			// Paused or cancelled: wake Wait (see waitForCompletion).
+			select {
+			case f.doneCh <- fetcher.ErrPaused:
+			default:
+			}
 			return
 		case <-workersIdle:
 			// Every worker has exited, for example after the retries ran out,
@@ -2714,6 +2718,13 @@ func (f *Fetcher) waitForCompletion(ctx context.Context) {
 	// Only trigger completion for the Start cycle that launched this waiter.
 	if ctx != nil && ctx.Err() == nil {
 		f.onDownloadComplete()
+		return
+	}
+	// Paused or cancelled: wake Wait with ErrPaused instead of leaving
+	// the completion watcher parked until a resume that may never come.
+	select {
+	case f.doneCh <- fetcher.ErrPaused:
+	default:
 	}
 }
 
@@ -3050,6 +3061,14 @@ func (f *Fetcher) Meta() *fetcher.FetcherMeta {
 	return f.meta
 }
 
+// ResumeValidator returns the strong ETag (or Last-Modified) captured from
+// the server, so the downloader can detect a changed remote file on resume.
+func (f *Fetcher) ResumeValidator() string {
+	f.connMu.Lock()
+	defer f.connMu.Unlock()
+	return f.ifRange
+}
+
 func (f *Fetcher) Stats() *fetcher.Stats {
 	f.connMu.Lock()
 	defer f.connMu.Unlock()
@@ -3148,7 +3167,35 @@ func (f *Fetcher) responseReader(resp *http.Response, cancel context.CancelFunc)
 	if f.ctl != nil && f.ctl.ManagedProduction != nil && resp.Request != nil && f.ctl.ManagedProduction(resp.Request.URL.String()) {
 		return resp.Body
 	}
-	return NewTimeoutReader(resp.Body, readTimeout, cancel)
+	reader := io.Reader(NewTimeoutReader(resp.Body, readTimeout, cancel))
+	if f.ctl != nil && f.ctl.WaitBandwidth != nil {
+		// Charge reads to the global bandwidth limiter after they
+		// return, so the stall timeout above keeps measuring the
+		// network rather than limiter waits.
+		wait := f.ctl.WaitBandwidth
+		ctx := context.Background()
+		if resp.Request != nil {
+			// The request context ends on Pause/Close, which also ends
+			// the limiter wait instead of parking this goroutine.
+			ctx = resp.Request.Context()
+		}
+		reader = &bandwidthReader{r: reader, wait: wait, ctx: ctx}
+	}
+	return reader
+}
+
+type bandwidthReader struct {
+	r    io.Reader
+	wait func(ctx context.Context, n int)
+	ctx  context.Context
+}
+
+func (br *bandwidthReader) Read(p []byte) (int, error) {
+	n, err := br.r.Read(p)
+	if n > 0 {
+		br.wait(br.ctx, n)
+	}
+	return n, err
 }
 
 // closeResolveRespLocked closes the kept Resolve response, if any, and

@@ -11,6 +11,9 @@ import '../../application/app_runtime_controller.dart';
 import '../../application/app_platform_controller.dart';
 import '../../../features/settings/presentation/widgets/app_update_dialog.dart';
 import '../../../features/tasks/application/pending_update_task.dart';
+import '../../../api/model/request.dart' as api_request;
+import '../../../features/insights/application/clipboard_watcher.dart';
+import '../../../features/insights/presentation/widgets/clipboard_prompt_dialog.dart';
 import '../../../features/tasks/application/tasks_controller.dart';
 import '../../../features/tasks/application/download_progress_window_controller.dart';
 import '../../../features/tasks/presentation/widgets/pending_update_dialog.dart';
@@ -29,6 +32,7 @@ class MainShell extends ConsumerStatefulWidget {
 class _MainShellState extends ConsumerState<MainShell> {
   String? _shownUpdateVersion;
   bool _handlingPendingUpdateRequest = false;
+  bool _handlingClipboardUrl = false;
 
   @override
   Widget build(BuildContext context) {
@@ -64,9 +68,28 @@ class _MainShellState extends ConsumerState<MainShell> {
       ref.watch(appDeepLinkControllerProvider);
       ref.watch(appNotificationControllerProvider);
       ref.watch(downloadProgressWindowControllerProvider);
+      ref.watch(clipboardWatchProvider);
+      ref.read(clipboardWatchProvider.notifier).onUrlDetected = _handleClipboardUrl;
     }
     // Keep the nested Navigator mounted even while the runtime is starting.
     return widget.child;
+  }
+
+  void _handleClipboardUrl(String url) {
+    if (_handlingClipboardUrl) return;
+    _handlingClipboardUrl = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        if (!mounted) return;
+        final accepted = await showClipboardPromptDialog(context, url);
+        if (accepted != true || !mounted) return;
+        await AppRouter.openCreateTask(
+          createTask: CreateTask(req: api_request.Request(url: url)),
+        );
+      } finally {
+        _handlingClipboardUrl = false;
+      }
+    });
   }
 
   void _schedulePendingUpdateRequest(PendingUpdateRequest request) {

@@ -19,43 +19,15 @@
 - 🌱 **完整 BT 功能** — 支援 DHT 節點探索、uTP 傳輸、Web Seed、逐檔選擇、Tracker 管理（含 WebTorrent Tracker）、Peer/分片統計，以及依分享率或時間控制做種。
 - 📋 **實用任務管理** — 暫停、續傳、重試、批次操作、搜尋、狀態篩選、分類及啟動恢復。
 - 🪶 **輕量原生體驗** — 主介面使用 Flutter 原生渲染，非 Electron，非 WebView 套殼，安裝包更輕量、執行開銷更低、操作回應更流暢。
-- 💻 **跨平台** — 支援 Windows、macOS、Linux、Android、iOS、Web、Docker 與 QNAP。
+- 💻 **跨平台** — 支援 Windows、macOS、Linux、Android 與 iOS。
 - 🎨 **個人化主題** — 支援跟隨系統、淺色、深色模式及 8 種主題強調色。
 - 📐 **響應式介面** — 任務列表、導覽、設定與詳細資訊會配合手機、平板及可調整大小的桌面視窗自動配置。
 - 🗣️ **20+ 種介面語言** — 支援繁體中文、簡體中文、英文、日文、韓文等多種語言。
 - 🌐 **瀏覽器整合** — 可將 Chrome、Edge、Firefox 等相容瀏覽器的下載傳送到 Tidespeed。
 - 🧩 **JavaScript 擴充** — 新增影音網站、AI 模型平台、雲端儲存等下載來源。
 - 🎬 **內建 FFmpeg** — JavaScript 擴充功能可呼叫隨 Tidespeed 發佈的 WebAssembly 執行環境，直接合併獨立的視訊與音訊軌，無需重新編碼。
-- 🤖 **AI 整合** — 提供 MCP 介面（伺服器名稱：`tidespeed`），可串接相容的 AI Agent，以自然語言建立、查詢及管理下載任務。
-- 🔌 **開放介面** — 支援 REST API、CLI、認證 Web UI、Webhook 及下載後腳本。
+- 🔌 **開放介面** — 支援 REST API、CLI、Webhook 及下載後腳本。
 - 🛠️ **實用內建能力** — 自訂 Header/User-Agent、Proxy、GitHub 鏡像、通知及自動解壓縮。
-
-## 🤖 AI 整合
-
-將 Tidespeed 與 AI Agent 串接後，即可透過自然語言管理下載。MCP 伺服器名稱為 `tidespeed`；如需 API 權杖，請透過環境變數 `TIDESPEED_API_TOKEN` 傳入。例如，直接對 AI Agent 說：
-
-> 幫我下載最新的 Tidespeed Windows 用戶端
-
-| Tool | 功能說明 |
-| --- | --- |
-| `resolve_task` | 解析下載 URL 或 URI，在建立任務前回傳資源資訊及檔案清單。 |
-| `create_task` | 使用已解析的資源 ID 或直接下載請求建立並啟動任務。 |
-| `list_tasks` | 查詢任務清單，並可依任務 ID 或狀態篩選。 |
-| `get_task` | 取得單一任務的請求、資源、選項及目前進度等完整資訊。 |
-| `get_task_status` | 取得單一任務的簡要執行狀態及各檔案下載進度。 |
-| `get_task_stats` | 取得協定相關統計資訊，包括 HTTP 連線或 BitTorrent Peer 與做種資料。 |
-| `pause_task` | 暫停任務。 |
-| `continue_task` | 繼續已暫停或失敗的任務。 |
-| `delete_task` | 刪除任務，並可選擇同時刪除已下載檔案。 |
-| `list_extensions`, `get_extension` | 查看已安裝擴充功能的版本、啟用狀態與設定項目。 |
-| `install_extension` | 從 Git 儲存庫網址（可附加 `#子目錄`）或 Tidespeed 主機上的開發目錄絕對路徑安裝。 |
-| `set_extension_enabled`, `update_extension_settings` | 啟用或停用擴充功能，或修改指定的設定項目。 |
-| `check_extension_update`, `update_extension` | 依據擴充功能資訊清單中的儲存庫檢查並安裝更新。 |
-| `uninstall_extension` | 解除安裝擴充功能並刪除其儲存資料，保留開發目錄中的原始碼。 |
-
-開發時，依範本需要建置擴充功能，再呼叫 `install_extension`，傳入 Tidespeed 主機可存取的專案絕對路徑，例如 `{"path":"/work/tidespeed-extension-album"}`。從 Git 儲存庫安裝可傳入 `{"url":"https://github.com/owner/repository#extensions/album"}`。
-
-安裝後，以傳回的識別碼呼叫 `get_extension`。對於解析連結的擴充功能，可再以範例網址呼叫 `resolve_task`，核對解析出的檔案。
 
 ## ⬇️ 下載
 
@@ -78,9 +50,7 @@ tidespeed ext eval -e 'gopeed.host.env.version'
 
 ## 👨‍💻 開發
 
-Flutter 應用程式位於 `ui/flutter`。Windows、macOS 和 Linux 透過 Dart FFI 呼叫 Go 核心，Android 和 iOS 則使用平台通道與 gomobile。Flutter Web 使用 Go REST API，原生用戶端也可啟用該 API 供外部整合使用。
-
-### 🌍 開發環境
+Flutter 應用程式位於 `ui/flutter`。Windows、macOS 和 Linux 透過 Dart FFI 呼叫 Go 核心，Android 和 iOS 則使用平台通道與 gomobile。### 🌍 開發環境
 
 1. Go 1.27.4
 2. Flutter 3.41.6

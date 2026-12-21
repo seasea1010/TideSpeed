@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gopeed/app/router/app_router.dart';
-import 'package:gopeed/features/auth/application/web_auth_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -11,10 +10,8 @@ void main() {
     test('$platform preserves the expected section route stacks', () {
       debugDefaultTargetPlatformOverride = platform;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      final auth = WebAuthController();
-      final router = AppRouter.build(auth);
+      final router = AppRouter.build();
       addTearDown(router.dispose);
-      addTearDown(auth.dispose);
       final isMobile = !kIsWeb && (platform == TargetPlatform.android || platform == TargetPlatform.iOS);
 
       for (final entry in {

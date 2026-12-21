@@ -15,9 +15,7 @@ Widget _wrap(Widget child) => shad.ShadcnApp(
   localizationsDelegates: appLocalizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: AppComponentThemes(
-    child: SingleChildScrollView(
-      child: Padding(padding: const EdgeInsets.all(16), child: child),
-    ),
+    child: SingleChildScrollView(child: Padding(padding: const EdgeInsets.all(16), child: child)),
   ),
 );
 

@@ -180,7 +180,7 @@ The REST adapter is limited to transport responsibilities:
 
 - Convert `http.Request` into a Dispatcher request.
 - Write a Dispatcher response back to HTTP.
-- Handle API tokens, web login, CORS, compression, and panic recovery.
+- Handle API tokens, Host validation, cross-origin protection, compression, and panic recovery.
 - Register web-only file and static resource routes.
 
 The REST adapter no longer calls the global `rest.Downloader` directly.
@@ -194,17 +194,9 @@ Core API routes
 ├── /api/v1/config
 ├── /api/v1/extensions/*
 └── /api/v1/runtime/*
-
-Web-only routes
-├── /api/web/login
-├── /fs/tasks/*
-├── /fs/extensions/*
-└── /* static Web UI
 ```
 
 Core routes enter the Dispatcher and can be called through every transport.
-
-Web-only routes are registered only by the REST server. They do not enter the FFI/gomobile ABI and do not require empty native implementations.
 
 ### 4.3 REST server configuration and runtime state
 
@@ -223,7 +215,6 @@ Rules:
 
 - `DownloaderStoreConfig.api` represents desired configuration only. It does not prove that a listener is running.
 - A fresh native installation defaults to `enable=false`. On startup, Go reads the persisted configuration and attempts to start the optional REST server when `enable=true`.
-- A web server always enables REST; Flutter Web is only a REST client.
 - A REST server enabled separately by a native client exposes the core API by default.
 - The Flutter settings page always shows protocol, listen address, and token fields so they can be configured before startup.
 - Saving configuration and starting, stopping, or restarting the service are separate backend operations. Flutter does not pass listener configuration directly to the listener manager and does not own persistence behavior.
@@ -232,7 +223,6 @@ Rules:
 - `pendingApply=true` means desired configuration and actual runtime state differ. This can happen after configuration is saved without a restart or after startup fails.
 - Listener startup failure updates runtime state and error information without closing the Downloader, Storage, or in-process API service. If persisted `enable=true`, the next application startup attempts the listener again.
 - Reconfiguration uses fast-fail semantics: stop the old listener, then start the new one. If startup fails, the listener remains stopped and the old listener is not restored. The new desired configuration remains persisted, while `pendingApply` and `lastError` report that it is not active.
-- The web UI cannot stop the REST server that serves it.
 
 Flutter native settings behavior:
 
@@ -493,7 +483,7 @@ File pickers, system notifications, and background location are platform capabil
 
 ### 9.1 Go Storage ownership
 
-The REST server switch, network, address, and token belong in `DownloaderStoreConfig.api`. Window state, creation history, bookmarks, menubar mode, analytics settings, and fallback client ID belong in `DownloaderStoreConfig.extra`. All are written to Go Storage through the unified config API.
+The REST server switch, network, address, and token belong in `DownloaderStoreConfig.api`. Window state, creation history, bookmarks, and menubar mode belong in `DownloaderStoreConfig.extra`. All are written to Go Storage through the unified config API.
 
 Flutter no longer initializes a local database or stores Go connection parameters. Web uses `Uri.base.origin` to access the same-origin REST server that serves the page and does not maintain separate socket, host, or port settings in browser storage. Existing Hive files are neither read nor imported; the Hive package and database wrappers are removed.
 
@@ -516,29 +506,7 @@ This preserves the lifecycle rule that the main window owns the Go Runtime and c
 
 ### 9.3 Legacy data policy
 
-On upgrade from Gopeed 1.x, window state, creation history, and the analytics fallback ID previously stored in `database.hive` start from defaults. Gopeed continues to load download tasks, Downloader configuration, and extension data from existing Go Storage.
-
-### 9.4 Web login state
-
-Web login state must not be stored in `DownloaderStoreConfig.extra`:
-
-- Config is global server state and does not belong to one browser or user.
-- The first config request itself requires authentication, so storing the browser token in config creates a bootstrap cycle.
-- Config is returned to other authenticated clients, so persisting a browser token there would leak the session.
-- Native FFI/gomobile calls do not pass through REST authentication and do not need a web token.
-
-Flutter Web redirects to the login page on a 401 response. On successful login, Go uses `crypto/rand` to create a 256-bit random Session ID. It stores the session and its seven-day expiry in process memory and returns the ID only in a `HttpOnly + SameSite=Lax + Path=/` Cookie. HTTPS and trusted reverse-proxy requests also set `Secure`. The Cookie contains no username, password, or business data, and Flutter Web never reads, persists, or injects the Session ID.
-
-Sessions are not stored in Bolt and do not require AES. Their lifecycle is:
-
-- Browser refresh: the Cookie remains valid and the user stays logged in.
-- Browser restart: the session remains valid while the Cookie is unexpired and the Go service has not restarted.
-- Go service restart: in-memory sessions are cleared; the old Cookie fails validation, and the first API request returns 401 and opens the login page.
-- Seven-day expiry: both browser Cookie and server session expire and require a new login.
-
-The web session protects `/api/**`, `/fs/tasks/**`, and `/fs/extensions/**`. Same-origin API calls, Flutter Web image requests, new-window file access, and downloads automatically include the Cookie. They do not need a separate image authentication header. `X-Api-Token` remains independent and serves CLI and external API clients. If login must survive a Go service restart in the future, add persistent session storage separately instead of mixing it into Downloader business configuration.
-
-A web server cannot be configured with `ApiToken` alone while omitting complete `WebAuth` credentials. Browsers cannot automatically attach `X-Api-Token`, so that configuration would start a server whose web page is unusable. `StartConfig.Validate` rejects it before opening a listener or initializing the Downloader. To serve both the Web UI and external API clients, enable `WebAuth`: the static login page remains public, the browser uses a Session Cookie after login, and external clients use `X-Api-Token`. A native client that does not enable the Web UI may still use `ApiToken` to protect its optional REST server.
+On upgrade from Gopeed 1.x, window state and creation history previously stored in `database.hive` start from defaults. Gopeed continues to load download tasks, Downloader configuration, and extension data from existing Go Storage.
 
 ## 10. Error Model
 

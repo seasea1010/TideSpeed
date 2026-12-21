@@ -79,8 +79,6 @@
   "themeDark": "ダーク",
   "locale": "言語",
   "notifyWhenNewVersion": "更新を通知する",
-  "analyticsEnabled": "利用状況の送信",
-  "analyticsEnabledDesc": "既定ではオフです。オンにすると、プラットフォームとバージョンを含む起動イベントのみを送信します（URLやファイル名は送信しません）",
   "about": "このアプリについて",
   "homepage": "ホームページ",
   "version": "バージョン",
@@ -150,6 +148,13 @@
   "extensionInstalled": "インストール済み",
   "extensionCanUpdate": "更新あり",
   "extensionInstall": "インストール",
+  "extensionInstallConfirmTitle": "拡張機能をインストールしますか？",
+  "extensionUpdateConfirmTitle": "拡張機能を更新しますか？",
+  "extensionPermissionWarning": "拡張機能はJavaScriptを実行します。権限の申告や審査、署名の検証はないため、信頼できる作者のものだけをインストールしてください。次のことができます。",
+  "extensionPermissionInternet": "インターネットへの通信",
+  "extensionPermissionFiles": "ファイルの読み書き",
+  "extensionPermissionFfmpeg": "ffmpegの利用",
+  "extensionPermissionWebView": "WebViewの利用",
   "extensionLoadLocal": "ローカルフォルダーからインストール",
   "extensionFilterAll": "すべて",
   "extensionFilterMarket": "ストア",
@@ -243,13 +248,6 @@
   "httpHeader": "ヘッダー",
   "httpHeaderName": "ヘッダー名",
   "httpHeaderValue": "ヘッダー値",
-  "login": "ログイン",
-  "logout": "ログアウト",
-  "username_required": "ユーザー名を入力してください",
-  "password_required": "パスワードを入力してください",
-  "login_success": "ログインしました",
-  "login_failed": "ログインに失敗しました。ユーザー名とパスワードを確認してください",
-  "login_failed_network": "ログインに失敗しました。ネットワーク接続を確認してください",
   "insertPlaceholder": "プレースホルダーを挿入",
   "placeholderYear": "現在の年",
   "placeholderMonth": "現在の月（01-12）",
@@ -717,15 +715,6 @@
   "androidForegroundServiceChannel": "Tidespeed バックグラウンドサービス",
   "androidForegroundNotificationTitle": "Tidespeedが実行中です",
   "androidForegroundNotificationText": "バックグラウンドでダウンロードを続けられます",
-  "mcpDescription": "AIエージェントと連携して、可能性を広げましょう",
-  "connectAgent": "セットアップガイド",
-  "connectMcpAgent": "MCPエージェントを接続",
-  "mcpAgentDialogDescription": "使っているエージェントを選んで、接続設定をコピーしてください。",
-  "mcpNotRunningHint": "MCPサービスが有効になっていません。有効にしてください",
-  "webMcpApiTokenHint": "APIトークンを設定している場合は、エージェントの接続時に認証情報が必要です",
-  "useMcpApiTokenTemplate": "認証付きの設定に切り替える",
-  "webApiConfigReadOnlyHelp": "Web版ではAPI設定を変更できません。サーバーの起動オプションまたは設定ファイルを変更し、サービスを再起動して反映してください。",
-  "mcpRequiresTcp": "エージェントの接続手順は、APIプロトコルがTCPのときに表示されます。",
   "emptyTaskCreateHint": "{action}をクリックしてダウンロードを開始",
   "@emptyTaskCreateHint": {
     "placeholders": {
@@ -776,5 +765,193 @@
   "browserCreateFromUrl": "このURLでダウンロードを作成",
   "browserLoadError": "ページの読み込みに失敗しました",
   "browserInitTimeout": "ブラウザの初期化に失敗しました。再試行してください。",
-  "browserRetry": "再試行"
+  "browserRetry": "再試行",
+  "downloadStats": "ダウンロード統計",
+  "statsTotalDownloaded": "累計ダウンロード量",
+  "statsTaskCount": "タスク数",
+  "statsMonthly": "月別ダウンロード量",
+  "statsByDomain": "ドメイン別",
+  "statsEmpty": "まだデータがありません",
+  "statsDomainValue": "{size} · {count}件",
+  "@statsDomainValue": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clipboardWatch": "クリップボード監視",
+  "clipboardUrlDetected": "URLを検出しました",
+  "clipboardDownload": "Tidespeedでダウンロード",
+  "editTags": "タグを編集",
+  "tagsHint": "例: 仕事, ゲーム",
+  "smartFolderLarge": "1GB以上",
+  "smartFolderArchives": "zipアーカイブ",
+  "smartFolderUntagged": "タグなし",
+  "downloadRules": "自動ルール",
+  "downloadRulesDescription": "条件に合うダウンロードへ保存先や接続数などを自動で適用します。上にあるルールが優先されます。",
+  "downloadRulesEmpty": "ルールはまだありません",
+  "downloadRule": "ルール",
+  "addDownloadRule": "ルールを追加",
+  "editDownloadRule": "ルールを編集",
+  "ruleName": "名前",
+  "ruleExtensions": "拡張子（カンマ区切り）",
+  "ruleNameContains": "ファイル名に含む文字列",
+  "ruleHost": "ドメイン",
+  "ruleProtocol": "プロトコル",
+  "ruleMinSizeMb": "最小サイズ（MB）",
+  "ruleMaxSizeMb": "最大サイズ（MB）",
+  "ruleSavePath": "保存先フォルダー",
+  "ruleCategory": "カテゴリ",
+  "ruleConnections": "接続数",
+  "ruleStartPaused": "一時停止で作成",
+  "ruleConditionAll": "すべて",
+  "ruleUnspecified": "指定なし",
+  "ruleLabels": "ラベル（key=value、1行に1件）",
+  "ruleLabelsHint": "例: genre=video",
+  "ruleConnectionsInvalid": "接続数は1〜{max}の整数で入力してください（空欄で未指定）",
+  "@ruleConnectionsInvalid": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleSizeInvalid": "サイズは0〜{max} MBの整数で入力してください（空欄で未指定）",
+  "@ruleSizeInvalid": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleSizeRangeInvalid": "最小サイズは最大サイズ以下にしてください",
+  "ruleLabelsInvalid": "ラベルはkey=valueの形式で1行に1件入力してください",
+  "moveUp": "上へ移動",
+  "moveDown": "下へ移動",
+  "duplicateDownloadWarning": "同じダウンロードが既にあります: {name}",
+  "resumeWarningTitle": "サーバー側のファイルが変わっています",
+  "@duplicateDownloadWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "postDownloadDefenderScan": "完了後にWindows Defenderでスキャンする",
+  "postDownloadDefenderScanDesc": "ダウンロードしたファイルをWindows Defenderで検査します（Windowsのみ）",
+  "postDownloadOpenFolder": "完了後にフォルダーを開く",
+  "postDownloadCommand": "完了後にコマンドを実行する",
+  "postDownloadCommandDesc": "シェルコマンドを実行します。タスク情報は環境変数 TIDESPEED_TASK_PATH などで渡されます",
+  "postDownloadCommandHint": "例: echo done",
+  "bandwidthManualLimit": "全体の速度上限（KB/s）",
+  "bandwidthManualLimitDesc": "0で無制限。スケジュールの時間帯ルールが一致する間はそちらが優先されます",
+  "bandwidthScheduleEnable": "時間帯スケジュールを有効にする",
+  "bandwidthScheduleDesc": "曜日と時間帯ごとに速度上限を自動で切り替えます",
+  "bandwidthRules": "時間帯ルール",
+  "bandwidthRulesEmpty": "ルールはまだありません",
+  "bandwidthRuleEveryDay": "毎日",
+  "bandwidthRuleUnlimited": "無制限",
+  "addBandwidthRule": "時間帯ルールを追加",
+  "editBandwidthRule": "時間帯ルールを編集",
+  "bandwidthRuleDays": "曜日",
+  "bandwidthRuleStart": "開始時刻",
+  "bandwidthRuleEnd": "終了時刻",
+  "bandwidthRuleLimit": "速度上限（KB/s、0で無制限）",
+  "bandwidthRuleTimeInvalid": "開始時刻と終了時刻はHH:MM形式で入力してください",
+  "bandwidthRuleTimeSame": "開始時刻と終了時刻を同じにはできません",
+  "bandwidthRuleLimitInvalid": "速度上限は0〜{max} KB/sの整数で入力してください",
+  "@bandwidthRuleLimitInvalid": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "weekdaySun": "日",
+  "weekdayMon": "月",
+  "weekdayTue": "火",
+  "weekdayWed": "水",
+  "weekdayThu": "木",
+  "weekdayFri": "金",
+  "weekdaySat": "土",
+  "githubMirrorAutoSwitchSlow": "遅いときにミラーへ自動で切り替える",
+  "githubMirrorAutoSwitchSlowDesc": "GitHubからのダウンロードが遅いままのとき、次のミラーへ自動で乗り換えます",
+  "virusTotal": "VirusTotal",
+  "virusTotalApiKey": "APIキー",
+  "virusTotalApiKeyDesc": "virustotal.comで取得したAPIキーを入力してください。ハッシュ照会だけならファイルは送信されません",
+  "virusTotalAutoLookup": "完了時に自動でハッシュ照会",
+  "virusTotalAutoLookupDesc": "ダウンロード完了時にSHA-256だけをVirusTotalへ照会します。ファイル自体はアップロードしません",
+  "virusTotalScan": "VirusTotalでスキャン",
+  "virusTotalScanning": "VirusTotalで照会中…",
+  "virusTotalNoApiKey": "VirusTotalのAPIキーが未設定です。設定→詳細設定→VirusTotalで入力してください",
+  "virusTotalError": "VirusTotalの照会に失敗しました。ネットワークとAPIキーを確認して、しばらくしてからもう一度お試しください",
+  "virusTotalDetected": "{total}エンジン中{detected}件が検出しました",
+  "@virusTotalDetected": {
+    "placeholders": {
+      "detected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "virusTotalClean": "{total}エンジン中、検出はありませんでした",
+  "@virusTotalClean": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "virusTotalNotFound": "このファイルはVirusTotalに登録されていません",
+  "virusTotalUploadConfirm": "ファイル自体をアップロードして解析しますか？ アップロードしたファイルはVirusTotalと共有されます",
+  "virusTotalUpload": "アップロードして解析",
+  "virusTotalLastAnalysis": "最終解析: {date}",
+  "@virusTotalLastAnalysis": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "virusTotalRateLimited": "VirusTotalのレート制限に達しました。しばらく待ってから再試行してください",
+  "virusTotalOpenReport": "VirusTotalで開く",
+  "virusTotalStaticFindings": "コードの簡易チェック（{count}件）",
+  "@virusTotalStaticFindings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "virusTotalNoStaticFindings": "コードの簡易チェック: 危険パターンは見つかりませんでした",
+  "virusTotalNotificationTitle": "VirusTotalで検出がありました",
+  "virusTotalNotificationBody": "{name}: {total}エンジン中{detected}件が検出しました",
+  "@virusTotalNotificationBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "detected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "browserProfileEncryption": "ブラウザのプロファイルを暗号化して保存",
+  "browserProfileEncryptionDescription": "アプリを閉じている間、内蔵ブラウザのCookie等をTPMの鍵で暗号化して保存します。実行中は平文になるため、ページファイルや休止状態の保護はBitLockerの有効化が前提です。",
+  "browserProfileDecryptFailedTitle": "ブラウザのプロファイルを復号できません",
+  "browserProfileDecryptFailed": "暗号化されたプロファイルを開けませんでした。TPMをクリアした場合や、別のPCからコピーした場合に起こります。暗号化ファイルは上書きせずに残します。",
+  "browserProfileUsePlain": "既存の平文プロファイルを使う",
+  "browserProfileStartFresh": "新規プロファイルで開く",
+  "browserProfileCrashLeftover": "前回終了時に暗号化されなかったプロファイルを取り込みました",
+  "browserProfileSealFailed": "ブラウザのプロファイルを暗号化できませんでした。次回起動時に取り込みます。",
+  "browserProfilePreparing": "ブラウザのプロファイルを準備しています…"
 }

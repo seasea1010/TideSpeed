@@ -45,7 +45,7 @@ func New(selectProxy Selector) (*Server, error) {
 	}
 	s := &Server{listener: listener, selectProxy: selectProxy, connections: make(map[io.Closer]struct{})}
 	s.transport = &http.Transport{Proxy: selectProxy, DisableKeepAlives: true, TLSHandshakeTimeout: 15 * time.Second, ResponseHeaderTimeout: 30 * time.Second}
-	s.server = &http.Server{Handler: s, ReadHeaderTimeout: 15 * time.Second}
+	s.server = &http.Server{Handler: s, ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 1 << 20}
 	s.socksListener, err = net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		listener.Close()

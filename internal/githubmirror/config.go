@@ -16,6 +16,16 @@ type Mirror struct {
 type Config struct {
 	Enabled bool     `json:"enabled"`
 	Mirrors []Mirror `json:"mirrors"`
+	// AutoSwitchSlow lets the downloader move a slow GitHub download to
+	// the next mirror candidate automatically. Nil means enabled, so
+	// configs saved before the field existed keep the behavior.
+	AutoSwitchSlow *bool `json:"autoSwitchSlow,omitempty"`
+}
+
+// AutoSwitchSlowEnabled reports whether slow-download mirror switching
+// is on. It requires mirrors to be enabled at all.
+func (c *Config) AutoSwitchSlowEnabled() bool {
+	return c != nil && c.Enabled && (c.AutoSwitchSlow == nil || *c.AutoSwitchSlow)
 }
 
 func DefaultConfig() *Config {
@@ -65,6 +75,12 @@ func Candidates(c *Config, raw string, kind Kind) []string {
 	seen := map[string]bool{raw: true}
 	for _, mirror := range c.Mirrors {
 		if mirror.IsDeleted {
+			continue
+		}
+		// Never downgrade to a plain-http mirror: the mirrored bytes are
+		// trusted as the original file (downloads resume onto them), so
+		// the transport must stay authenticated.
+		if mu, err := url.Parse(mirror.URL); err != nil || mu.Scheme != "https" {
 			continue
 		}
 		var candidate string

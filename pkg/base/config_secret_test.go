@@ -4,13 +4,14 @@ import "testing"
 
 func TestMaskAndRestoreSecrets(t *testing.T) {
 	stored := &DownloaderStoreConfig{
-		API:   &APIServerConfig{Token: "real-token"},
-		Proxy: &DownloaderProxyConfig{Usr: "user", Pwd: "real-password"},
+		API:        &APIServerConfig{Token: "real-token"},
+		Proxy:      &DownloaderProxyConfig{Usr: "user", Pwd: "real-password"},
+		VirusTotal: &VirusTotalConfig{APIKey: "vt-key"},
 	}
 
 	masked := stored.Clone()
 	masked.MaskSecrets()
-	if masked.API.Token != SecretMask || masked.Proxy.Pwd != SecretMask {
+	if masked.API.Token != SecretMask || masked.Proxy.Pwd != SecretMask || masked.VirusTotal.APIKey != SecretMask {
 		t.Fatalf("secrets not masked: %+v / %+v", masked.API, masked.Proxy)
 	}
 	if masked.Proxy.Usr != "user" {
@@ -23,7 +24,7 @@ func TestMaskAndRestoreSecrets(t *testing.T) {
 	// Sending the masked config back keeps the stored secrets.
 	roundTrip := masked.Clone()
 	roundTrip.RestoreMaskedSecrets(stored)
-	if roundTrip.API.Token != "real-token" || roundTrip.Proxy.Pwd != "real-password" {
+	if roundTrip.API.Token != "real-token" || roundTrip.Proxy.Pwd != "real-password" || roundTrip.VirusTotal.APIKey != "vt-key" {
 		t.Fatalf("masked round trip lost secrets: %+v / %+v", roundTrip.API, roundTrip.Proxy)
 	}
 

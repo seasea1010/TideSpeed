@@ -12,10 +12,10 @@ void main() {
   group('system font catalog parsing', () {
     test('windows registry names split into families without styles', () {
       expect(parseWindowsRegistryFontName('Yu Gothic UI & Yu Gothic UI Semibold (TrueType)'), ['Yu Gothic UI']);
-      expect(parseWindowsRegistryFontName('Meiryo & Meiryo Italic & Meiryo UI & Meiryo UI Italic (TrueType)'), [
-        'Meiryo',
-        'Meiryo UI',
-      ]);
+      expect(
+        parseWindowsRegistryFontName('Meiryo & Meiryo Italic & Meiryo UI & Meiryo UI Italic (TrueType)'),
+        ['Meiryo', 'Meiryo UI'],
+      );
       expect(parseWindowsRegistryFontName('Arial (TrueType)'), ['Arial']);
       expect(parseWindowsRegistryFontName('BIZ UDPGothic Bold (TrueType)'), ['BIZ UDPGothic']);
     });

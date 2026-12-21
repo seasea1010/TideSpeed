@@ -6,20 +6,33 @@ part of 'task.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-Task _$TaskFromJson(Map<String, dynamic> json) => Task(
-  id: json['id'] as String,
-  name: json['name'] as String,
-  meta: Meta.fromJson(json['meta'] as Map<String, dynamic>),
-  status: $enumDecode(_$StatusEnumMap, json['status']),
-  uploading: json['uploading'] as bool,
-  progress: Progress.fromJson(json['progress'] as Map<String, dynamic>),
-  createdAt: DateTime.parse(json['createdAt'] as String),
-  updatedAt: DateTime.parse(json['updatedAt'] as String),
-  error: json['error'] == null ? null : TaskError.fromJson(json['error'] as Map<String, dynamic>),
-  doneAt: json['doneAt'] == null ? null : DateTime.parse(json['doneAt'] as String),
-  group: json['group'] == null ? null : TaskGroup.fromJson(json['group'] as Map<String, dynamic>),
-  parentId: json['parentId'] as String? ?? '',
-)..protocol = $enumDecodeNullable(_$ProtocolEnumMap, json['protocol'], unknownValue: JsonKey.nullForUndefinedEnumValue);
+Task _$TaskFromJson(Map<String, dynamic> json) =>
+    Task(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        meta: Meta.fromJson(json['meta'] as Map<String, dynamic>),
+        status: $enumDecode(_$StatusEnumMap, json['status']),
+        uploading: json['uploading'] as bool,
+        progress: Progress.fromJson(json['progress'] as Map<String, dynamic>),
+        createdAt: DateTime.parse(json['createdAt'] as String),
+        updatedAt: DateTime.parse(json['updatedAt'] as String),
+        error: json['error'] == null
+            ? null
+            : TaskError.fromJson(json['error'] as Map<String, dynamic>),
+        doneAt: json['doneAt'] == null
+            ? null
+            : DateTime.parse(json['doneAt'] as String),
+        group: json['group'] == null
+            ? null
+            : TaskGroup.fromJson(json['group'] as Map<String, dynamic>),
+        parentId: json['parentId'] as String? ?? '',
+        resumeWarning: json['resumeWarning'] as String? ?? '',
+      )
+      ..protocol = $enumDecodeNullable(
+        _$ProtocolEnumMap,
+        json['protocol'],
+        unknownValue: JsonKey.nullForUndefinedEnumValue,
+      );
 
 Map<String, dynamic> _$TaskToJson(Task instance) => <String, dynamic>{
   'id': instance.id,
@@ -35,6 +48,7 @@ Map<String, dynamic> _$TaskToJson(Task instance) => <String, dynamic>{
   'createdAt': instance.createdAt.toIso8601String(),
   'updatedAt': instance.updatedAt.toIso8601String(),
   'doneAt': ?instance.doneAt?.toIso8601String(),
+  'resumeWarning': instance.resumeWarning,
 };
 
 const _$StatusEnumMap = {
@@ -82,7 +96,9 @@ Progress _$ProgressFromJson(Map<String, dynamic> json) => Progress(
   downloaded: (json['downloaded'] as num).toInt(),
   uploadSpeed: (json['uploadSpeed'] as num).toInt(),
   uploaded: (json['uploaded'] as num).toInt(),
-  extractStatus: $enumDecodeNullable(_$ExtractStatusEnumMap, json['extractStatus']) ?? ExtractStatus.none,
+  extractStatus:
+      $enumDecodeNullable(_$ExtractStatusEnumMap, json['extractStatus']) ??
+      ExtractStatus.none,
   extractProgress: (json['extractProgress'] as num?)?.toInt() ?? 0,
 );
 
@@ -105,40 +121,48 @@ const _$ExtractStatusEnumMap = {
   ExtractStatus.waitingParts: 'waitingParts',
 };
 
-FileRuntimeStatus _$FileRuntimeStatusFromJson(Map<String, dynamic> json) => FileRuntimeStatus(
-  index: (json['index'] as num).toInt(),
-  size: (json['size'] as num).toInt(),
-  downloaded: (json['downloaded'] as num).toInt(),
-);
+FileRuntimeStatus _$FileRuntimeStatusFromJson(Map<String, dynamic> json) =>
+    FileRuntimeStatus(
+      index: (json['index'] as num).toInt(),
+      size: (json['size'] as num).toInt(),
+      downloaded: (json['downloaded'] as num).toInt(),
+    );
 
-Map<String, dynamic> _$FileRuntimeStatusToJson(FileRuntimeStatus instance) => <String, dynamic>{
-  'index': instance.index,
-  'size': instance.size,
-  'downloaded': instance.downloaded,
-};
+Map<String, dynamic> _$FileRuntimeStatusToJson(FileRuntimeStatus instance) =>
+    <String, dynamic>{
+      'index': instance.index,
+      'size': instance.size,
+      'downloaded': instance.downloaded,
+    };
 
-TaskRuntimeStatus _$TaskRuntimeStatusFromJson(Map<String, dynamic> json) => TaskRuntimeStatus(
-  status: $enumDecode(_$StatusEnumMap, json['status']),
-  used: (json['used'] as num).toInt(),
-  speed: (json['speed'] as num).toInt(),
-  downloaded: (json['downloaded'] as num).toInt(),
-  total: (json['total'] as num).toInt(),
-  uploadSpeed: (json['uploadSpeed'] as num).toInt(),
-  uploaded: (json['uploaded'] as num).toInt(),
-  extractStatus: $enumDecodeNullable(_$ExtractStatusEnumMap, json['extractStatus']) ?? ExtractStatus.none,
-  extractProgress: (json['extractProgress'] as num?)?.toInt() ?? 0,
-  files: (json['files'] as List<dynamic>).map((e) => FileRuntimeStatus.fromJson(e as Map<String, dynamic>)).toList(),
-);
+TaskRuntimeStatus _$TaskRuntimeStatusFromJson(Map<String, dynamic> json) =>
+    TaskRuntimeStatus(
+      status: $enumDecode(_$StatusEnumMap, json['status']),
+      used: (json['used'] as num).toInt(),
+      speed: (json['speed'] as num).toInt(),
+      downloaded: (json['downloaded'] as num).toInt(),
+      total: (json['total'] as num).toInt(),
+      uploadSpeed: (json['uploadSpeed'] as num).toInt(),
+      uploaded: (json['uploaded'] as num).toInt(),
+      extractStatus:
+          $enumDecodeNullable(_$ExtractStatusEnumMap, json['extractStatus']) ??
+          ExtractStatus.none,
+      extractProgress: (json['extractProgress'] as num?)?.toInt() ?? 0,
+      files: (json['files'] as List<dynamic>)
+          .map((e) => FileRuntimeStatus.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
 
-Map<String, dynamic> _$TaskRuntimeStatusToJson(TaskRuntimeStatus instance) => <String, dynamic>{
-  'status': _$StatusEnumMap[instance.status]!,
-  'used': instance.used,
-  'speed': instance.speed,
-  'downloaded': instance.downloaded,
-  'total': instance.total,
-  'uploadSpeed': instance.uploadSpeed,
-  'uploaded': instance.uploaded,
-  'extractStatus': _$ExtractStatusEnumMap[instance.extractStatus]!,
-  'extractProgress': instance.extractProgress,
-  'files': instance.files.map((e) => e.toJson()).toList(),
-};
+Map<String, dynamic> _$TaskRuntimeStatusToJson(TaskRuntimeStatus instance) =>
+    <String, dynamic>{
+      'status': _$StatusEnumMap[instance.status]!,
+      'used': instance.used,
+      'speed': instance.speed,
+      'downloaded': instance.downloaded,
+      'total': instance.total,
+      'uploadSpeed': instance.uploadSpeed,
+      'uploaded': instance.uploaded,
+      'extractStatus': _$ExtractStatusEnumMap[instance.extractStatus]!,
+      'extractProgress': instance.extractProgress,
+      'files': instance.files.map((e) => e.toJson()).toList(),
+    };

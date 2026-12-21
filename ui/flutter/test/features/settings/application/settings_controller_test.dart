@@ -45,7 +45,6 @@ void main() {
       ..extra.windowState = WindowStateConfig(isMaximized: true, width: 1200, height: 800)
       ..extra.createHistory = ['https://example.com/existing.zip']
       ..extra.lastDeleteTaskKeep = false
-      ..extra.deviceId = 'existing-client'
       ..api = ApiServerConfig(enable: true, address: '127.0.0.1:4321', token: 'current-token')
       ..protocolConfig.bt.state.trackerSources = {
         'https://example.com/list': ['udp://fresh.example:80/announce'],
@@ -67,12 +66,11 @@ void main() {
 
     final controller = container.read(settingsControllerProvider.notifier);
     await container.read(settingsControllerProvider.future);
-    await controller.save(DownloaderConfig(downloadDir: 'E:/New')..extra.analyticsEnabled = true);
+    await controller.save(DownloaderConfig(downloadDir: 'E:/New'));
 
     expect(saved?.downloadDir, 'E:/New');
     expect(saved?.extra.windowState.isMaximized, isTrue);
     expect(saved?.extra.createHistory, ['https://example.com/existing.zip']);
-    expect(saved?.extra.deviceId, 'existing-client');
     expect(saved?.extra.lastDeleteTaskKeep, isFalse);
     // A stale settings snapshot must not roll back the API server section
     // (saved through its own draft) or backend-owned tracker state.
@@ -229,7 +227,6 @@ class _TestRuntimeController extends AppRuntimeController {
     startConfig: StartConfig(),
     apiServerState: const ApiServerState(
       enabled: false,
-      mcpEnabled: false,
       running: false,
       network: '',
       address: '',

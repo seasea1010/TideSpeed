@@ -19,7 +19,11 @@ class AppDesignTokens {
   static const double cardRadius = 14;
   static const double glassRadius = 18;
   // Modest blur: floating surfaces only, never the whole screen.
-  static const double glassBlur = 14;
+  static const double glassBlur = 18;
+  // Inset of the floating glass sidebar slabs from the window edge.
+  // Desktop content headers add the same inset (glass on) so they stay
+  // aligned with the rail / secondary pane headers inside the slabs.
+  static const double glassFloatingInset = 10;
   static const double dialogActionMinWidth = 100;
   static const double dialogBackdropBlur = 8;
   static const double checkboxSize = 18;

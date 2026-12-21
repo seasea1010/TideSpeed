@@ -21,62 +21,15 @@ Homepage: https://tidespeed.pages.dev
 - 🌱 **Full-featured BitTorrent** — use DHT peer discovery, uTP transport, Web Seeds, selective file downloads, tracker management (including WebTorrent trackers), peer and piece statistics, and ratio- or time-based seeding limits.
 - 📋 **Flexible task management** — pause, resume, retry, run batch operations, search, filter by status, organize with categories, and recover tasks after a restart.
 - 🪶 **Lightweight native experience** — the main interface is rendered natively with Flutter. No Electron. No WebView shell. Enjoy a smaller footprint, lower overhead, and responsive performance.
-- 💻 **Cross-platform** — available for Windows, macOS, Linux, Android, iOS, and the web, with Docker and QNAP deployment options.
+- 💻 **Cross-platform** — available for Windows, macOS, Linux, Android, and iOS.
 - 🎨 **Customizable appearance** — follow your system theme or choose light or dark mode, with eight accent colors.
 - 📐 **Responsive interface** — task lists, navigation, settings, and detail views adapt to phones, tablets, and resizable desktop windows.
 - 🗣️ **Available in 20+ languages** — including English, Simplified and Traditional Chinese, Japanese, Korean, and many more.
 - 🌐 **Browser integration** — send downloads from Chrome, Edge, Firefox, and other compatible browsers directly to Tidespeed.
 - 🧩 **JavaScript extensions** — add support for video platforms, AI model hubs, cloud storage services, and other download sources.
 - 🎬 **Built-in FFmpeg** — JavaScript extensions can use the bundled WebAssembly runtime to merge separate video and audio tracks without re-encoding.
-- 🤖 **AI integration** — use Tidespeed's MCP endpoint (server name: `tidespeed`) to connect compatible AI agents and create, inspect, or manage downloads with natural language.
-- 🔌 **Automation-ready** — integrate with Tidespeed through its REST API, CLI, authenticated web UI, webhooks, and post-download scripts.
+- 🔌 **Automation-ready** — integrate with Tidespeed through its REST API, CLI, webhooks, and post-download scripts.
 - 🛠️ **Built-in essentials** — customize headers and the User-Agent, use proxies and GitHub mirrors, receive notifications, and extract archives automatically.
-
-## 🤖 AI Integration
-
-Connect Tidespeed to an AI agent and manage downloads with natural language. The MCP server name is `tidespeed`; when an API token is required, pass it through the `TIDESPEED_API_TOKEN` environment variable. For every supported URL or URI, the agent should call `resolve_task` first; this runs matching enabled extensions. Then create tasks according to the returned shape:
-
-- **A resource `id` is returned:** pass it as `rid` to `create_task`. For multi-file BitTorrent resources, pass the selected original indexes in `opts.selectFiles`.
-- **Independent `res.files` are returned without an `id`:** let the user select files, then call `create_task` once per selected file with the complete `file.req` and `opts: { name: file.name }`. Preserve `file.req` exactly, including `labels`, headers, and other fields. Different extension files may share the same URL and rely on labels to select their processing path; never reconstruct the request from the URL.
-
-For REST clients, submit selected independent files together through `POST /api/v1/tasks/batch` in `reqs`. Build each member from the complete extension request:
-
-```js
-const reqs = selectedFiles.map((file) => ({
-  req: file.req, // preserve labels and every other field
-  opts: { name: file.name },
-}));
-await fetch(`${baseUrl}/api/v1/tasks/batch`, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ reqs }),
-});
-```
-
-Resource-ID tasks use `{ rid: result.id, opts: { selectFiles: [...] } }`. Do not call `create_task` with a newly constructed raw URL before resolving it, because that bypasses URL-matching extensions.
-
-Example: a YouTube extension can return separate video and subtitle resources whose request URLs may be identical. Pass each selected `file.req` unchanged so its labels tell the extension how to process it.
-
-| Tool | Description |
-| --- | --- |
-| `resolve_task` | Always resolve a supported URL or URI first; runs matching extensions and returns a resource ID or independent files. |
-| `create_task` | Create from a resolved `rid`, or from an exact extension-provided `file.req` with its labels preserved. |
-| `list_tasks` | List tasks, optionally filtering them by ID or status. |
-| `get_task` | Get the request, resource, options, and current progress for one task. |
-| `get_task_status` | Get lightweight runtime status and per-file progress for one task. |
-| `get_task_stats` | Get protocol-specific statistics, including HTTP connections or BitTorrent peers and seeding data. |
-| `pause_task` | Pause a task. |
-| `continue_task` | Continue a paused or failed task. |
-| `delete_task` | Delete a task, optionally deleting its downloaded files. |
-| `list_extensions`, `get_extension` | Inspect installed extensions, their versions, enabled state, and declared settings. |
-| `install_extension` | Install from a Git repository URL (optionally with `#subdirectory`) or an absolute development folder on the Tidespeed host. |
-| `set_extension_enabled`, `update_extension_settings` | Enable or disable an extension, or change individual manifest settings. |
-| `check_extension_update`, `update_extension` | Check the manifest repository for an update and install it. |
-| `uninstall_extension` | Remove the extension and its stored data. Development source folders are kept. |
-
-For a local development install, build the extension if needed, then call `install_extension` with the absolute project directory as seen by Tidespeed. For example, pass `{"path":"/work/tidespeed-extension-album"}`. Pass `{"url":"https://github.com/owner/repository#extensions/album"}` for an extension in a Git repository.
-
-After installation, use the returned identity with `get_extension`. For a resolver extension, call `resolve_task` on a sample URL and check the expected files.
 
 ## ⬇️ Download
 
@@ -103,7 +56,7 @@ Pass `--proxy http://127.0.0.1:7890` to route resolution, extension fetches and 
 
 ## 👨‍💻 Development
 
-The Flutter app lives in `ui/flutter`. Windows, macOS, and Linux call the Go core through Dart FFI. Android and iOS use platform channels and gomobile. Flutter Web uses the Go REST API, which native clients can also enable for external integrations.
+The Flutter app lives in `ui/flutter`. Windows, macOS, and Linux call the Go core through Dart FFI. Android and iOS use platform channels and gomobile.
 
 ### 🌍 Environment
 

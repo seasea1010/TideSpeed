@@ -43,7 +43,6 @@ void main() {
       UpdateChannel.linuxAppImage,
       UpdateChannel.linuxRpm,
       UpdateChannel.iosIpa,
-      UpdateChannel.docker,
     ]) {
       expect(appUpdateAssetName('2.0.0', channel, 'arm64'), isEmpty);
     }

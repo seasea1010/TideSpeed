@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
@@ -17,6 +18,7 @@ import '../../core/entry/app_startup_options.dart';
 import '../../core/utils/file_explorer.dart';
 import '../../core/window/app_window_bootstrap.dart';
 import '../../core/window/window_capability_transport.dart';
+import '../../features/browser/application/browser_profile_vault.dart';
 import '../../features/tasks/application/download_progress_window_controller.dart';
 import '../../features/tasks/application/pending_update_task.dart';
 import '../../l10n/l10n.dart';
@@ -67,6 +69,13 @@ class AppPlatformController extends AsyncNotifier<AppPlatformState> with WindowL
   VersionInfo? _latestVersion;
   String? _updateError;
   Future<VersionInfo?>? _checkUpdateFuture;
+  Future<void>? _profileSealFuture;
+  bool _exiting = false;
+
+  /// Native runner forwards WM_QUERYENDSESSION here so the browser
+  /// profile gets sealed on OS shutdown/logoff too, then waits
+  /// briefly in WM_ENDSESSION for the 'sealDone' reply.
+  static const _sessionEndChannel = MethodChannel('tidespeed/session_end');
   late final void Function() _windowsResizeSave = Util.debounce(() async {
     final size = await windowManager.getSize();
     await ref.read(appRuntimeControllerProvider.notifier).updateExtraConfig((extra) {
@@ -157,6 +166,17 @@ class AppPlatformController extends AsyncNotifier<AppPlatformState> with WindowL
       }
       windowManager.removeListener(this);
       rethrow;
+    }
+    if (Util.isWindows()) {
+      _sessionEndChannel.setMethodCallHandler((call) async {
+        if (call.method == 'sessionEnding') {
+          await _sealBrowserProfile();
+          try {
+            await _sessionEndChannel.invokeMethod<void>('sealDone');
+          } catch (_) {}
+        }
+        return null;
+      });
     }
     // Only mark started after every step succeeded; otherwise the next
     // runtime change retries initialization instead of skipping it forever.
@@ -355,7 +375,14 @@ class AppPlatformController extends AsyncNotifier<AppPlatformState> with WindowL
   }
 
   Future<void> startUpdate(VersionInfo versionInfo, UpdateProgressCallback onProgress) async {
-    await updateApp(versionInfo, service: ref.read(gopeedServiceProvider), onProgress: onProgress);
+    await updateApp(
+      versionInfo,
+      service: ref.read(gopeedServiceProvider),
+      onProgress: onProgress,
+      // The updater replaces the app and may kill this process;
+      // seal the browser profile before handing over.
+      onBeforeUpdaterLaunch: Util.isWindows() ? _sealBrowserProfile : null,
+    );
   }
 
   AppPlatformState _snapshot() => AppPlatformState(
@@ -417,7 +444,37 @@ class AppPlatformController extends AsyncNotifier<AppPlatformState> with WindowL
     }
   }
 
+  /// Seals the browser profile (disposing the WebView2 environment
+  /// first so its process exits and releases file locks). Shared by
+  /// tray exit, OS shutdown/logoff and the updater handover.
+  /// Concurrent callers share one seal; a later call seals again.
+  Future<void> _sealBrowserProfile() {
+    return _profileSealFuture ??= () async {
+      try {
+        final enabled =
+            ref.read(appRuntimeControllerProvider).value?.downloaderConfig.extra.browserProfileEncryption ?? true;
+        final result = await BrowserProfileVault.instance.sealOnExit(encryptionEnabled: enabled);
+        if (enabled && !result.sealed && result.error != null) {
+          logger.w('Browser profile seal failed: ${result.error}');
+        }
+      } catch (error, stackTrace) {
+        logger.w('Browser profile seal failed', error, stackTrace);
+      }
+    }().whenComplete(() => _profileSealFuture = null);
+  }
+
   Future<void> _exit() async {
+    if (_exiting) return;
+    _exiting = true;
+    // Seal before anything else tears down. No short timeout here:
+    // destroying the window mid-seal could interrupt the plaintext
+    // deletion (the seal-complete marker makes even that safe, but
+    // waiting for the seal is the correct order). A failure leaves
+    // the plaintext in place; the next start adopts it instead of
+    // overwriting (generation-based, BrowserProfileSource.plainNewer).
+    if (Util.isWindows()) {
+      await _sealBrowserProfile();
+    }
     try {
       await HostRpcService.instance.stop();
       await AppWindowCapabilityHost.instance.stop();
