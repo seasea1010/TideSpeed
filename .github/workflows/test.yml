@@ -155,8 +155,9 @@ jobs:
         run: |
           set -euo pipefail
           SOCKET_PATH="$HOME/Library/Application Support/com.seasea1010.tidespeed/tidespeed_webview.sock"
+          TOKEN_PATH="${SOCKET_PATH%.sock}.token"
           LOG_PATH="$RUNNER_TEMP/gopeed-webview-rpc.log"
-          rm -f "$SOCKET_PATH"
+          rm -f "$SOCKET_PATH" "$TOKEN_PATH"
 
           go build -tags nosqlite -ldflags="-w -s" -buildmode=c-shared -o ui/flutter/macos/Frameworks/libgopeed.dylib github.com/GopeedLab/gopeed/bind/desktop
 
@@ -190,7 +191,31 @@ jobs:
             exit 1
           fi
 
-          if ! go test -tags webview -v -count=1 -timeout 600s ./internal/webview/rpcprovider/ -args -webview-rpc-network unix -webview-rpc-address "$SOCKET_PATH" -webview-rpc-token "$(cat "${SOCKET_PATH%.sock}.token")"; then
+          # app.started fires before the Dart side finishes initializing and
+          # starts the webview RPC server, so the socket/token files may not
+          # exist yet. Wait for both instead of reading an empty token, which
+          # would make every RPC request fail authorization.
+          RPC_READY=false
+          for _ in $(seq 1 180); do
+            if [[ -S "$SOCKET_PATH" && -s "$TOKEN_PATH" ]]; then
+              RPC_READY=true
+              break
+            fi
+            if ! kill -0 "$FLUTTER_PID" >/dev/null 2>&1; then
+              echo "Flutter exited before the webview RPC socket/token appeared"
+              cat "$LOG_PATH"
+              exit 1
+            fi
+            sleep 1
+          done
+          if [[ "$RPC_READY" != true ]]; then
+            echo "Timed out waiting for webview RPC socket/token: $SOCKET_PATH"
+            ls -la "$(dirname "$SOCKET_PATH")" || true
+            cat "$LOG_PATH"
+            exit 1
+          fi
+
+          if ! go test -tags webview -v -count=1 -timeout 600s ./internal/webview/rpcprovider/ -args -webview-rpc-network unix -webview-rpc-address "$SOCKET_PATH" -webview-rpc-token "$(cat "$TOKEN_PATH")"; then
             cat "$LOG_PATH"
             exit 1
           fi
