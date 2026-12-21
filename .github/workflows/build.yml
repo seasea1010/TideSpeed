@@ -215,9 +215,9 @@ jobs:
           # assets/exec). flutter build itself needs all of them finished.
           $goJobs = @()
           $goSpecs = @(
-            @('build','-tags','nosqlite',"-ldflags=-w -s -X github.com/GopeedLab/gopeed/pkg/base.Version=$env:VERSION",'-buildmode=c-shared','-o','ui/flutter/windows/libgopeed.dll','github.com/GopeedLab/gopeed/bind/desktop'),
-            @('build','-ldflags=-w -s','-o','ui/flutter/assets/exec/host.exe','github.com/GopeedLab/gopeed/cmd/host'),
-            @('build','-ldflags=-w -s','-o','ui/flutter/assets/exec/updater.exe','github.com/GopeedLab/gopeed/cmd/updater')
+            @('build','-tags','nosqlite',"`"-ldflags=-w -s -X github.com/GopeedLab/gopeed/pkg/base.Version=$env:VERSION`"",'-buildmode=c-shared','-o','ui/flutter/windows/libgopeed.dll','github.com/GopeedLab/gopeed/bind/desktop'),
+            @('build','"-ldflags=-w -s"','-o','ui/flutter/assets/exec/host.exe','github.com/GopeedLab/gopeed/cmd/host'),
+            @('build','"-ldflags=-w -s"','-o','ui/flutter/assets/exec/updater.exe','github.com/GopeedLab/gopeed/cmd/updater')
           )
           for ($i = 0; $i -lt $goSpecs.Count; $i++) {
               $goJobs += Start-Process go -PassThru -NoNewWindow `
