@@ -11,4 +11,13 @@ void main() {
   test('only Chrome is supported', () {
     expect(Browser.values, [Browser.chrome]);
   });
+
+  test('Windows registers the host for Chromium-family browsers', () {
+    // Each Chromium fork only reads its own NativeMessagingHosts key;
+    // Google Chrome's alone leaves Lumo/Thorium unable to find the host.
+    expect(windowsNativeHostsKeys, contains(r'Software\Google\Chrome\NativeMessagingHosts'));
+    expect(windowsNativeHostsKeys, contains(r'Software\Chromium\NativeMessagingHosts'));
+    expect(windowsNativeHostsKeys, contains(r'Software\Thorium\NativeMessagingHosts'));
+    expect(windowsNativeHostsKeys, contains(r'Software\Lumo\NativeMessagingHosts'));
+  });
 }

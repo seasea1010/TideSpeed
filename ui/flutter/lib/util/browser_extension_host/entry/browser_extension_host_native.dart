@@ -24,8 +24,23 @@ List<String> get _debugExtensionIds {
   return [];
 }
 
-// Windows NativeMessagingHosts registry constants
-const _chromeNativeHostsKey = r'Software\Google\Chrome\NativeMessagingHosts';
+// Windows NativeMessagingHosts registry constants.
+//
+// Each Chromium-family browser only looks under its own product key, so
+// registering just Google Chrome's leaves the extension unable to find the
+// host in Chromium forks (Lumo, Thorium, Brave, Edge, ...), which surfaces
+// as "Specified native messaging host not found" in the extension. Register
+// under every known key; unused keys are harmless.
+const windowsNativeHostsKeys = [
+  r'Software\Google\Chrome\NativeMessagingHosts',
+  r'Software\Chromium\NativeMessagingHosts',
+  r'Software\Thorium\NativeMessagingHosts',
+  r'Software\Lumo\NativeMessagingHosts',
+  r'Software\BraveSoftware\Brave-Browser\NativeMessagingHosts',
+  r'Software\Microsoft\Edge\NativeMessagingHosts',
+  r'Software\Vivaldi\NativeMessagingHosts',
+  r'Software\Arc\NativeMessagingHosts',
+];
 
 /// Install host binary for browser extension
 Future<void> doInstallHost() async {
@@ -49,15 +64,19 @@ Future<bool> doCheckBrowserInstalled(Browser browser) async {
 
 /// Check if browser extension manifest is properly installed
 Future<bool> doCheckManifestInstalled(Browser browser) async {
-  if (await checkBrowserInstalled(browser) == false) return false;
+  // On Windows the manifest is registered for every Chromium-family browser
+  // (see windowsNativeHostsKeys), so do not gate on Google Chrome being
+  // installed: a Lumo/Thorium-only machine still needs the registration.
+  if (!Platform.isWindows && await checkBrowserInstalled(browser) == false) return false;
 
   final manifestPath = await _getManifestPath(browser);
   if (manifestPath == null) return false;
 
   if (Platform.isWindows) {
-    final regKey = _getWindowsRegistryKey(browser);
-    if (!checkRegistry('$regKey\\$_hostName', '', manifestPath)) {
-      return false;
+    for (final regKey in windowsNativeHostsKeys) {
+      if (!checkRegistry('$regKey\\$_hostName', '', manifestPath)) {
+        return false;
+      }
     }
   }
 
@@ -72,7 +91,7 @@ Future<bool> doCheckManifestInstalled(Browser browser) async {
 
 /// Install browser extension manifest
 Future<void> doInstallManifest(Browser browser) async {
-  if (await checkBrowserInstalled(browser) == false) return;
+  if (!Platform.isWindows && await checkBrowserInstalled(browser) == false) return;
   if (await checkManifestInstalled(browser)) return;
 
   final manifestPath = (await _getManifestPath(browser))!;
@@ -82,8 +101,9 @@ Future<void> doInstallManifest(Browser browser) async {
   await File(manifestPath).writeAsString(manifestContent);
 
   if (Platform.isWindows) {
-    final regKey = _getWindowsRegistryKey(browser);
-    upsertRegistry('$regKey\\$_hostName', '', manifestPath);
+    for (final regKey in windowsNativeHostsKeys) {
+      upsertRegistry('$regKey\\$_hostName', '', manifestPath);
+    }
   }
 }
 
@@ -205,11 +225,4 @@ Future<String> _getManifestContent(Browser browser) async {
     ],
   };
   return const JsonEncoder.withIndent('  ').convert(manifest);
-}
-
-String _getWindowsRegistryKey(Browser browser) {
-  switch (browser) {
-    case Browser.chrome:
-      return _chromeNativeHostsKey;
-  }
 }

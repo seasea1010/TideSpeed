@@ -53,7 +53,17 @@ function connect() {
     portReady = null;
     failAllPending(error);
   });
-  portReady = request('hello', { protocolVersion: 2 }, {}, true);
+  portReady = request('hello', { protocolVersion: 2 }, {}, true).catch((e) => {
+    // A failed hello (host not found, old host, ...) must not poison every
+    // later call with the same cached rejection: drop the port so the next
+    // download reconnects from scratch.
+    try {
+      port?.disconnect();
+    } catch {}
+    port = null;
+    portReady = null;
+    throw e;
+  });
   return portReady;
 }
 
@@ -72,11 +82,12 @@ function request(method, params, meta = {}, isHello = false) {
       pending.delete(id);
       reject(e);
     }
-    if (!isHello) {
-      setTimeout(() => {
+    setTimeout(
+      () => {
         if (pending.delete(id)) reject(new Error('Tidespeed host timed out'));
-      }, 30000);
-    }
+      },
+      isHello ? 10000 : 30000,
+    );
   });
 }
 
