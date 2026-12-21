@@ -25,18 +25,19 @@ import '../../../home/presentation/widgets/primary_rail.dart';
 
 /// Whether the built-in browser can run on this platform.
 ///
-/// Windows is intentionally excluded: the flutter_inappwebview Windows
-/// plugin crashes deterministically on some machines during webview
-/// creation (MSVCP140 access violation, upstream
-/// flutter-inappwebview#2752/#2840), so the fork strips its platform
-/// registration and the Windows webview runtime is disabled app-wide
-/// (see pubspec.yaml and WebViewRpcService.supported). Creating an
-/// InAppWebView on Windows therefore never initializes and leaves a
-/// blank, frozen page. Until upstream fixes the crash, Windows gets
-/// the unsupported fallback (external browser + URL task creation).
+/// Windows uses the seasea1010 fork of the GopeedLab
+/// flutter_inappwebview fork with the Windows platform registration
+/// restored (see pubspec.yaml). Upstream reports the Windows plugin
+/// crashing during webview creation on some machines (MSVCP140 access
+/// violation, flutter-inappwebview#2752/#2840); the owner opted to
+/// re-enable it and verify on their own machine. The extension
+/// WebView RPC runtime stays disabled on Windows
+/// (WebViewRpcService.supported) so a crash there cannot take down
+/// background extension work.
 bool get browserPageSupported =>
     !kIsWeb &&
-    (defaultTargetPlatform == TargetPlatform.macOS ||
+    (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.macOS ||
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
 

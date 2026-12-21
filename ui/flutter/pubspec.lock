@@ -458,9 +458,9 @@ packages:
     dependency: "direct main"
     description:
       path: flutter_inappwebview
-      ref: "0b96308862b7068ea49d871cff82723500f5762c"
-      resolved-ref: "0b96308862b7068ea49d871cff82723500f5762c"
-      url: "https://github.com/GopeedLab/flutter_inappwebview.git"
+      ref: "24d416d0d0101c6adcbcde73d6e3050d2b278e7e"
+      resolved-ref: "24d416d0d0101c6adcbcde73d6e3050d2b278e7e"
+      url: "https://github.com/seasea1010/flutter_inappwebview.git"
     source: git
     version: "6.1.5"
   flutter_inappwebview_android:
@@ -519,9 +519,9 @@ packages:
     dependency: "direct overridden"
     description:
       path: flutter_inappwebview_windows
-      ref: "0b96308862b7068ea49d871cff82723500f5762c"
-      resolved-ref: "0b96308862b7068ea49d871cff82723500f5762c"
-      url: "https://github.com/GopeedLab/flutter_inappwebview.git"
+      ref: "24d416d0d0101c6adcbcde73d6e3050d2b278e7e"
+      resolved-ref: "24d416d0d0101c6adcbcde73d6e3050d2b278e7e"
+      url: "https://github.com/seasea1010/flutter_inappwebview.git"
     source: git
     version: "0.6.0"
   flutter_launcher_icons:
