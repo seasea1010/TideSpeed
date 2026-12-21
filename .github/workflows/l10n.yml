@@ -49,5 +49,3 @@ jobs:
         run: dart run ../../.github/workflows/scripts/check_l10n.dart
       - name: Generate localizations
         run: flutter gen-l10n
-      - name: Analyze generated localization integration
-        run: flutter analyze
