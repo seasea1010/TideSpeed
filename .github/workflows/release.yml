@@ -14,7 +14,6 @@ on:
       - ".github/release-drafter.yml"
       - "go.mod"
       - "go.sum"
-      - "Dockerfile"
 
 env:
   GO_VERSION: "1.27.4"
