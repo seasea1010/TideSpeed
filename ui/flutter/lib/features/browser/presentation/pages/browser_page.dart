@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerPanZoomUpdateEvent, PointerScrollEvent;
 import 'package:flutter/services.dart' show TextInputAction;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,6 +46,37 @@ bool get browserPageSupported =>
         defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
 
+/// JS that scrolls the element under ([x], [y]) (CSS pixels, i.e. Flutter
+/// logical pixels) by ([dx], [dy]), falling back to the window.
+///
+/// Used on Windows, where the flutter_inappwebview fork forwards wheel
+/// input through WebView2's composition controller
+/// (SendMouseInput WHEEL at the last reported cursor position) and that
+/// path does not scroll on the owner's machine: the plugin never calls
+/// MoveFocus, and the wheel point depends on hover events having updated
+/// its stored cursor position. Scrolling from Dart via JS does not depend
+/// on native focus or cursor tracking, so the page scrolls regardless.
+String browserWheelScrollScript({required double dx, required double dy, required double x, required double y}) {
+  String n(double v) => v.toStringAsFixed(2);
+  return '''
+(function() {
+  var dx = ${n(dx)}, dy = ${n(dy)};
+  var el = document.elementFromPoint(${n(x)}, ${n(y)});
+  while (el && el !== document.body && el !== document.documentElement) {
+    var style = window.getComputedStyle(el);
+    var canY = (style.overflowY === 'auto' || style.overflowY === 'scroll') && el.scrollHeight > el.clientHeight;
+    var canX = (style.overflowX === 'auto' || style.overflowX === 'scroll') && el.scrollWidth > el.clientWidth;
+    if ((dy !== 0 && canY) || (dx !== 0 && canX)) {
+      el.scrollBy(dx, dy);
+      return;
+    }
+    el = el.parentElement;
+  }
+  window.scrollBy(dx, dy);
+})();
+''';
+}
+
 class BrowserPage extends ConsumerStatefulWidget {
   const BrowserPage({super.key});
 
@@ -76,6 +108,40 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   bool _profileReady = false;
   bool _preparingProfile = false;
   String? _profileError;
+
+  // Windows wheel forwarding (see browserWheelScrollScript): deltas are
+  // coalesced and flushed once per frame so a fast wheel does not queue
+  // one JS evaluation per notch.
+  double _pendingScrollDx = 0;
+  double _pendingScrollDy = 0;
+  Offset _pendingScrollPosition = Offset.zero;
+  bool _scrollFlushScheduled = false;
+
+  void _queueWheelScroll(double dx, double dy, Offset position) {
+    if (dx == 0 && dy == 0) return;
+    _pendingScrollDx += dx;
+    _pendingScrollDy += dy;
+    _pendingScrollPosition = position;
+    if (_scrollFlushScheduled) return;
+    _scrollFlushScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollFlushScheduled = false;
+      final flushDx = _pendingScrollDx;
+      final flushDy = _pendingScrollDy;
+      final flushPosition = _pendingScrollPosition;
+      _pendingScrollDx = 0;
+      _pendingScrollDy = 0;
+      final controller = _controller;
+      if (!mounted || controller == null) return;
+      unawaited(
+        controller
+            .evaluateJavascript(
+              source: browserWheelScrollScript(dx: flushDx, dy: flushDy, x: flushPosition.dx, y: flushPosition.dy),
+            )
+            .catchError((_) => null),
+      );
+    });
+  }
 
   bool get _isWindows => !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
 
@@ -618,7 +684,7 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
         ),
       );
     }
-    return InAppWebView(
+    final webView = InAppWebView(
       key: ValueKey('tidespeed-browser-webview-$_webViewGeneration'),
       webViewEnvironment: _environment,
       initialUrlRequest: URLRequest(url: WebUri(_lastUrl ?? _homeUrl)),
@@ -695,6 +761,25 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
         }
         return true;
       },
+    );
+    if (!_isWindows) return webView;
+    // Windows: forward wheel/trackpad scroll from Dart (see
+    // browserWheelScrollScript). The Listener is translucent so clicks,
+    // hover and the plugin's own pointer handling still reach the
+    // WebView underneath; ClipRect keeps the texture inside its rect.
+    return ClipRect(
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerSignal: (signal) {
+          if (signal is PointerScrollEvent) {
+            _queueWheelScroll(signal.scrollDelta.dx, signal.scrollDelta.dy, signal.localPosition);
+          }
+        },
+        onPointerPanZoomUpdate: (PointerPanZoomUpdateEvent event) {
+          _queueWheelScroll(-event.panDelta.dx, -event.panDelta.dy, event.localPosition);
+        },
+        child: webView,
+      ),
     );
   }
 }
