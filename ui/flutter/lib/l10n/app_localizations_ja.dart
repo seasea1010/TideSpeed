@@ -1003,6 +1003,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get browserExtensionDescription => 'Chrome / Thorium / LumoなどChromium系ブラウザーにインストールすると、ダウンロードを直接Tidespeedへ送れます';
 
   @override
+  String get browserExtensionHostRegistered => '接続用ホスト: 登録済み';
+
+  @override
+  String browserExtensionHostFailed(String error) {
+    return '接続用ホスト: 登録に失敗しました（$error）';
+  }
+
+  @override
   String get desktopNotificationDescription => 'タスクが完了または失敗したときにシステム通知を表示します';
 
   @override

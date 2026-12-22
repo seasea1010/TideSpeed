@@ -2011,6 +2011,18 @@ abstract class AppLocalizations {
   /// **'Chrome / Thorium / LumoなどChromium系ブラウザーにインストールすると、ダウンロードを直接Tidespeedへ送れます'**
   String get browserExtensionDescription;
 
+  /// No description provided for @browserExtensionHostRegistered.
+  ///
+  /// In ja, this message translates to:
+  /// **'接続用ホスト: 登録済み'**
+  String get browserExtensionHostRegistered;
+
+  /// No description provided for @browserExtensionHostFailed.
+  ///
+  /// In ja, this message translates to:
+  /// **'接続用ホスト: 登録に失敗しました（{error}）'**
+  String browserExtensionHostFailed(String error);
+
   /// No description provided for @desktopNotificationDescription.
   ///
   /// In ja, this message translates to:

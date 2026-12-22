@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:path/path.dart' as path;
 import 'package:win32_registry/win32_registry.dart';
 
+import 'package:path_provider/path_provider.dart';
+
 import '../../util.dart';
 import '../../win32.dart';
 import '../browser_extension_host.dart';
@@ -15,9 +17,7 @@ const _chromeExtensionId = 'khccnlnalkhmljaeegcfckkjicjjfpdp';
 
 List<String> get _debugExtensionIds {
   final envValue =
-      Platform.environment['TIDESPEED_DEBUG_EXTENSION_IDS'] ??
-      Platform.environment['GOPEED_DEBUG_EXTENSION_IDS'] ??
-      '';
+      Platform.environment['TIDESPEED_DEBUG_EXTENSION_IDS'] ?? Platform.environment['GOPEED_DEBUG_EXTENSION_IDS'] ?? '';
   if (envValue.isNotEmpty) {
     return envValue.split(',').map((id) => id.trim()).toList();
   }
@@ -42,10 +42,50 @@ const windowsNativeHostsKeys = [
   r'Software\Arc\NativeMessagingHosts',
 ];
 
-/// Install host binary for browser extension
-Future<void> doInstallHost() async {
-  final hostPath = await Util.homePathJoin(_hostExecName);
-  await Util.installAsset('assets/exec/$_hostExecName', hostPath, executable: true);
+/// Install host binary for browser extension.
+///
+/// Returns the path the manifest should point at. Never let one failure
+/// mode take the whole registration down with it:
+/// - host.exe locked by a running instance -> keep the existing file,
+///   or fall back to an alternate name next to the exe
+/// - exe directory not writable -> app-support directory
+/// Only a missing bundled asset (or every location failing) throws,
+/// and the caller still registers the manifest in that case.
+Future<String> doInstallHost() async {
+  final assetPath = 'assets/exec/$_hostExecName';
+  final primaryPath = await Util.homePathJoin(_hostExecName);
+  Object? lastError;
+  try {
+    await Util.installAsset(assetPath, primaryPath, executable: true);
+    return primaryPath;
+  } catch (error) {
+    lastError = error;
+    // A locked-but-present host is still a working host.
+    if (await File(primaryPath).exists()) return primaryPath;
+  }
+  final exeDir = path.dirname(primaryPath);
+  for (final altName in [
+    'host-alt${Platform.isWindows ? '.exe' : ''}',
+    'host-alt2${Platform.isWindows ? '.exe' : ''}',
+  ]) {
+    final altPath = path.join(exeDir, altName);
+    try {
+      await Util.installAsset(assetPath, altPath, executable: true);
+      return altPath;
+    } catch (error) {
+      lastError = error;
+      if (await File(altPath).exists()) return altPath;
+    }
+  }
+  try {
+    final supportDir = await getApplicationSupportDirectory();
+    final fallbackPath = path.join(supportDir.path, _hostExecName);
+    await Util.installAsset(assetPath, fallbackPath, executable: true);
+    return fallbackPath;
+  } catch (error) {
+    lastError = error;
+  }
+  throw StateError('host install failed: $lastError');
 }
 
 /// Check if specified browser is installed
@@ -63,7 +103,7 @@ Future<bool> doCheckBrowserInstalled(Browser browser) async {
 }
 
 /// Check if browser extension manifest is properly installed
-Future<bool> doCheckManifestInstalled(Browser browser) async {
+Future<bool> doCheckManifestInstalled(Browser browser, {String? hostPath}) async {
   // On Windows the manifest is registered for every Chromium-family browser
   // (see windowsNativeHostsKeys), so do not gate on Google Chrome being
   // installed: a Lumo/Thorium-only machine still needs the registration.
@@ -85,20 +125,27 @@ Future<bool> doCheckManifestInstalled(Browser browser) async {
   }
 
   final existingContent = await File(manifestPath).readAsString();
-  final expectedContent = await _getManifestContent(browser);
+  final expectedContent = await _getManifestContent(browser, hostPath: hostPath);
   return existingContent == expectedContent;
 }
 
 /// Install browser extension manifest
-Future<void> doInstallManifest(Browser browser) async {
+Future<void> doInstallManifest(Browser browser, {String? hostPath}) async {
   if (!Platform.isWindows && await checkBrowserInstalled(browser) == false) return;
-  if (await checkManifestInstalled(browser)) return;
+  if (await checkManifestInstalled(browser, hostPath: hostPath)) return;
 
-  final manifestPath = (await _getManifestPath(browser))!;
-  final manifestContent = await _getManifestContent(browser);
-  final manifestDir = path.dirname(manifestPath);
-  await Directory(manifestDir).create(recursive: true);
-  await File(manifestPath).writeAsString(manifestContent);
+  var manifestPath = (await _getManifestPath(browser))!;
+  final manifestContent = await _getManifestContent(browser, hostPath: hostPath);
+  try {
+    await Directory(path.dirname(manifestPath)).create(recursive: true);
+    await File(manifestPath).writeAsString(manifestContent);
+  } catch (_) {
+    // Exe directory not writable: put the manifest in app support and
+    // point the registry there instead of giving up entirely.
+    final supportDir = await getApplicationSupportDirectory();
+    manifestPath = path.join(supportDir.path, nativeManifestFileName(browser, isWindows: Platform.isWindows));
+    await File(manifestPath).writeAsString(manifestContent);
+  }
 
   if (Platform.isWindows) {
     for (final regKey in windowsNativeHostsKeys) {
@@ -212,8 +259,8 @@ Future<bool> _checkWindowsRegistry(String keyPath) async {
   }
 }
 
-Future<String> _getManifestContent(Browser browser) async {
-  final hostPath = await Util.homePathJoin(_hostExecName);
+Future<String> _getManifestContent(Browser browser, {String? hostPath}) async {
+  hostPath ??= await Util.homePathJoin(_hostExecName);
   final manifest = {
     'name': _hostName,
     'description': 'Tidespeed browser extension host',

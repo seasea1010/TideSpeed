@@ -30,6 +30,7 @@ import '../../../../shared/widgets/app_ui_scale.dart';
 import '../../../../shared/widgets/app_toast.dart';
 import '../../../../shared/widgets/responsive_menu_layout.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../../util/browser_extension_host/browser_extension_host.dart';
 import '../../../../util/log_util.dart';
 import '../../../../util/package_info.dart';
 import '../../../../util/scheme_register/scheme_register.dart';
@@ -416,16 +417,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               title: context.l10n.general,
               child: _SettingsGroup(
                 children: [
-                  SettingsItem(
-                    title: context.l10n.browserExtension,
-                    subtitle: context.l10n.browserExtensionDescription,
-                    child: _ExternalTextLink(
-                      key: const ValueKey('browser-extension-chrome'),
-                      label: 'CRX',
-                      onPressed: () => unawaited(
-                        _openExternalUri(
-                          Uri.parse(
-                            'https://github.com/seasea1010/TideSpeed/raw/main/browser-extension/tidespeed-chrome-extension.crx',
+                  ValueListenableBuilder<BrowserExtensionHostStatus>(
+                    valueListenable: browserExtensionHostStatus,
+                    builder: (context, hostStatus, _) => SettingsItem(
+                      title: context.l10n.browserExtension,
+                      subtitle: switch (hostStatus.registered) {
+                        true =>
+                          '${context.l10n.browserExtensionDescription}\n${context.l10n.browserExtensionHostRegistered}',
+                        false =>
+                          '${context.l10n.browserExtensionDescription}\n${context.l10n.browserExtensionHostFailed(hostStatus.error ?? '')}',
+                        null => context.l10n.browserExtensionDescription,
+                      },
+                      child: _ExternalTextLink(
+                        key: const ValueKey('browser-extension-chrome'),
+                        label: 'CRX',
+                        onPressed: () => unawaited(
+                          _openExternalUri(
+                            Uri.parse(
+                              'https://github.com/seasea1010/TideSpeed/raw/main/browser-extension/tidespeed-chrome-extension.crx',
+                            ),
                           ),
                         ),
                       ),

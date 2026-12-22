@@ -306,13 +306,32 @@ class AppPlatformController extends AsyncNotifier<AppPlatformState> with WindowL
       logger.w('register scheme failed', error, stackTrace);
     }
 
+    // Host placement and manifest registration are independent: a
+    // locked/unwritable host.exe must not skip the manifest+registry
+    // step (that left the extension with "native messaging host not
+    // found" and no files next to the exe at all).
+    String? hostPath;
+    Object? hostError;
     try {
-      await installHost();
-      for (final browser in Browser.values) {
-        await installManifest(browser);
-      }
+      hostPath = await installHost();
     } catch (error, stackTrace) {
-      logger.w('browser extension host integration failed', error, stackTrace);
+      hostError = error;
+      logger.w('browser extension host install failed', error, stackTrace);
+    }
+    try {
+      for (final browser in Browser.values) {
+        await installManifest(browser, hostPath: hostPath);
+      }
+      browserExtensionHostStatus.value = BrowserExtensionHostStatus(
+        registered: hostError == null,
+        error: hostError?.toString(),
+      );
+    } catch (error, stackTrace) {
+      logger.w('browser extension manifest registration failed', error, stackTrace);
+      browserExtensionHostStatus.value = BrowserExtensionHostStatus(
+        registered: false,
+        error: [hostError, error].whereType<Object>().join(' / '),
+      );
     }
 
     try {
