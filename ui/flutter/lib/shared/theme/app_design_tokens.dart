@@ -12,14 +12,14 @@ class AppDesignTokens {
   static const double windowRadius = 12;
   // Leave room for native macOS traffic lights while keeping rail widths consistent across platforms.
   static const double railWidth = 78;
-  static const double filterSidebarWidth = 192;
+  static const double filterSidebarWidth = 216;
   static const double contentHeaderHeight = 48;
   static const double taskRowHeight = 72;
   static const double controlRadius = 8;
   static const double cardRadius = 14;
-  static const double glassRadius = 18;
+  static const double glassRadius = 20;
   // Modest blur: floating surfaces only, never the whole screen.
-  static const double glassBlur = 18;
+  static const double glassBlur = 26;
   // Inset of the floating glass sidebar slabs from the window edge.
   // Desktop content headers add the same inset (glass on) so they stay
   // aligned with the rail / secondary pane headers inside the slabs.

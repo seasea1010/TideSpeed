@@ -147,7 +147,7 @@ class AppTheme {
       // dialogs): translucent with a modest blur. Off restores the
       // plain opaque surfaces.
       surfaceBlur: liquidGlass ? AppDesignTokens.glassBlur : 0,
-      surfaceOpacity: liquidGlass ? 0.78 : 1,
+      surfaceOpacity: liquidGlass ? 0.55 : 1,
       platform: defaultTargetPlatform,
     );
   }

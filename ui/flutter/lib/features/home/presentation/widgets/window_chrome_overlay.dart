@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../../../shared/theme/app_palette.dart';
+import '../../../../shared/widgets/app_glass.dart';
 import '../../../../shared/widgets/window/desktop_window_header.dart';
 import 'layout_constants.dart';
 
@@ -37,7 +38,7 @@ class _WindowTaskbar extends StatelessWidget {
     final palette = AppPalette.of(context);
 
     return Container(
-      color: palette.bg,
+      color: AppGlassScope.of(context) ? const Color(0x00000000) : palette.bg,
       child: Row(
         children: [
           Expanded(child: isWindowsDesktop ? const DragToMoveArea(child: SizedBox.expand()) : const SizedBox.shrink()),

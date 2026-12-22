@@ -121,7 +121,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final pendingUpdateTask = ref.watch(pendingUpdateTaskProvider);
     final navigationItems = _taskNavigationItems(tasks);
     final desktopBody = shad.Scaffold(
-      backgroundColor: palette.bg,
+      backgroundColor: AppGlassScope.of(context) ? const Color(0x00000000) : palette.bg,
       child: Row(
         children: [
           const PrimaryRail(),
@@ -327,7 +327,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       );
       return shad.Scaffold(
-        backgroundColor: palette.bg,
+        backgroundColor: AppGlassScope.of(context) ? const Color(0x00000000) : palette.bg,
         child: Column(
           children: [
             Expanded(
@@ -832,7 +832,7 @@ class _MobileTasksView extends StatelessWidget {
     final visibleTaskIds = tasks.map((task) => task.id).toList(growable: false);
 
     return ColoredBox(
-      color: palette.bg,
+      color: AppGlassScope.of(context) ? const Color(0x00000000) : palette.bg,
       child: Column(
         children: [
           // Same library bar as desktop, narrowed to the mobile list gutter

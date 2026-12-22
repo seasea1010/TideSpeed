@@ -200,7 +200,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
 
     return shad.Scaffold(
-      backgroundColor: palette.bg,
+      backgroundColor: AppGlassScope.of(context) ? const Color(0x00000000) : palette.bg,
       child: isDesktop
           ? Row(
               children: [

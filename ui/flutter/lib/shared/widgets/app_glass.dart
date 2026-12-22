@@ -29,16 +29,70 @@ class AppGlassScope extends InheritedWidget {
   bool updateShouldNotify(AppGlassScope oldWidget) => enabled != oldWidget.enabled;
 }
 
-/// Saturation lift (about 1.4x) applied to whatever shows through the
+/// Saturation lift (about 1.65x) applied to whatever shows through the
 /// glass, matching the vibrancy of Apple's regular Liquid Glass. Over a
 /// uniform dark background this alone does nothing visible, which is why
 /// the surface itself also lifts its tint and carries a specular rim.
 const _saturationMatrix = <double>[
-  1.260, -0.190, -0.070, 0, 0, //
-  -0.110, 1.160, -0.070, 0, 0, //
-  -0.110, -0.190, 1.300, 0, 0, //
+  1.420, -0.300, -0.120, 0, 0, //
+  -0.180, 1.300, -0.120, 0, 0, //
+  -0.180, -0.300, 1.480, 0, 0, //
   0, 0, 0, 1, 0, //
 ];
+
+
+/// Ambient backdrop painted behind the whole window while glass is on.
+///
+/// Liquid Glass only reads as glass when there is something behind it to
+/// blur and refract. Over this app's uniform near-black background the
+/// slabs were indistinguishable from flat opaque panels, however
+/// translucent they were. So while glass is on, the window background
+/// carries a few very soft, wide pools of the brand colors (deep navy,
+/// cyan, a hint of brand green) for the glass to pick up. Deliberately
+/// subtle: no visible gradient edges or glow, just enough color
+/// variation that the slabs show blurred color moving under them and
+/// the rim has something to catch. With glass off this is the plain
+/// palette background, exactly as before.
+class AppGlassBackdrop extends StatelessWidget {
+  const AppGlassBackdrop({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
+    if (!AppGlassScope.of(context)) {
+      return ColoredBox(color: palette.bg);
+    }
+    final dark = palette.bg.computeLuminance() < 0.2;
+    // Wide radial pools anchored off-window so only their soft falloff
+    // is visible. Cyan top-left (behind the rail), brand green lower
+    // left, deep blue top-right; light themes use the same hues at a
+    // whisper so text contrast is untouched.
+    Widget pool(Alignment center, double radius, Color color, double alpha) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: center,
+            radius: radius,
+            colors: [color.withValues(alpha: alpha), color.withValues(alpha: 0)],
+          ),
+        ),
+      );
+    }
+
+    return ColoredBox(
+      color: palette.bg,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          pool(const Alignment(-1.15, -0.85), 1.15, const Color(0xFF2EC5D3), dark ? 0.20 : 0.13),
+          pool(const Alignment(-1.25, 0.95), 1.05, palette.brand, dark ? 0.13 : 0.10),
+          pool(const Alignment(1.2, -1.0), 1.25, const Color(0xFF1D4E89), dark ? 0.22 : 0.10),
+          pool(const Alignment(0.35, 1.25), 1.1, const Color(0xFF146B7D), dark ? 0.12 : 0.07),
+        ],
+      ),
+    );
+  }
+}
 
 /// A Liquid Glass surface: a floating slab of glass, after Apple's
 /// material. The parts that make it read as glass, in order of how much
@@ -72,7 +126,7 @@ class AppGlassSurface extends StatelessWidget {
     this.color,
     this.borderRadius = BorderRadius.zero,
     this.border,
-    this.opacity = 0.72,
+    this.opacity = 0.40,
     this.shadow = true,
     this.floatingMargin,
   });
@@ -110,9 +164,9 @@ class AppGlassSurface extends StatelessWidget {
     // white so the slab is visibly lighter than the content behind it,
     // in light themes keep it near the surface color. A hint of brand
     // makes the glass feel lit by the app's own accent.
-    final lifted = Color.alphaBlend(const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.10 : 0.35), base);
-    final tint = Color.alphaBlend(palette.brand.withValues(alpha: dark ? 0.05 : 0.04), lifted);
-    final effectiveOpacity = (opacity - (dark ? 0.08 : 0.04)).clamp(0.0, 1.0);
+    final lifted = Color.alphaBlend(const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.16 : 0.35), base);
+    final tint = Color.alphaBlend(palette.brand.withValues(alpha: dark ? 0.08 : 0.04), lifted);
+    final effectiveOpacity = (opacity + (dark ? -0.06 : 0.04)).clamp(0.0, 1.0);
     final radius = floatingMargin != null && borderRadius == BorderRadius.zero
         ? BorderRadius.circular(AppDesignTokens.glassRadius)
         : borderRadius;
@@ -160,12 +214,12 @@ class AppGlassSurface extends StatelessWidget {
                       end: Alignment.bottomRight,
                       colors: [
                         Color.alphaBlend(
-                          const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.10 : 0.22),
+                          const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.20 : 0.30),
                           tint,
                         ).withValues(alpha: effectiveOpacity),
                         tint.withValues(alpha: effectiveOpacity),
                         Color.alphaBlend(
-                          palette.bg.withValues(alpha: dark ? 0.16 : 0.08),
+                          palette.bg.withValues(alpha: dark ? 0.30 : 0.10),
                           tint,
                         ).withValues(alpha: effectiveOpacity),
                       ],
@@ -212,12 +266,30 @@ class _GlassSpecularPainter extends CustomPainter {
     final rrect = radius.resolve(TextDirection.ltr).toRRect(rect.deflate(0.5));
     final corner = radius.topLeft.x;
 
-    // Faint full rim so every edge is defined against the background.
+    // Refraction band: just inside the edge the backdrop bends, which
+    // in the real material shows as a brighter, more saturated rim
+    // zone. A wide, soft inner stroke in a cyan-white does that job.
+    final bandPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..color = const Color(0xFFBDEFF5).withValues(alpha: dark ? 0.10 : 0.16)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+    canvas.drawRRect(radius.resolve(TextDirection.ltr).toRRect(rect.deflate(3.5)), bandPaint);
+
+    // Double rim, the thickness cue: a bright outer line where light
+    // enters the slab, and a darker inner line a couple of pixels in
+    // where it exits. One line alone reads as a border; the pair
+    // reads as the edge of a thick piece of glass.
     final rimPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.16 : 0.55);
+      ..strokeWidth = 1.4
+      ..color = const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.42 : 0.85);
     canvas.drawRRect(rrect, rimPaint);
+    final innerRimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = const Color(0xFF000000).withValues(alpha: dark ? 0.38 : 0.14);
+    canvas.drawRRect(radius.resolve(TextDirection.ltr).toRRect(rect.deflate(2.2)), innerRimPaint);
 
     // Diagonal sheen: a soft band of light across the top-left.
     final sheenPaint = Paint()
@@ -225,7 +297,7 @@ class _GlassSpecularPainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.07 : 0.14),
+          const Color(0xFFFFFFFF).withValues(alpha: dark ? 0.13 : 0.20),
           const Color(0xFFFFFFFF).withValues(alpha: 0),
         ],
         stops: const [0, 0.55],
@@ -249,17 +321,17 @@ class _GlassSpecularPainter extends CustomPainter {
           from,
           to,
           Paint()
-            ..strokeWidth = 3
+            ..strokeWidth = 5
             ..strokeCap = StrokeCap.round
             ..shader = shader
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
         );
       }
       canvas.drawLine(
         from,
         to,
         Paint()
-          ..strokeWidth = 1.2
+          ..strokeWidth = 1.6
           ..strokeCap = StrokeCap.round
           ..shader = shader,
       );
@@ -267,13 +339,13 @@ class _GlassSpecularPainter extends CustomPainter {
 
     final inset = corner * 0.55;
     // Top edge: strongest specular.
-    edgeLine(Offset(inset, 0.6), Offset(size.width - inset, 0.6), dark ? 0.55 : 0.95, glow: true);
+    edgeLine(Offset(inset, 0.7), Offset(size.width - inset, 0.7), dark ? 0.90 : 1.0, glow: true);
     // Left edge: slightly weaker, light comes from the upper left.
-    edgeLine(Offset(0.6, inset), Offset(0.6, size.height - inset), dark ? 0.38 : 0.75, glow: true);
+    edgeLine(Offset(0.7, inset), Offset(0.7, size.height - inset), dark ? 0.65 : 0.90, glow: true);
     // Bottom edge: faint reflection bouncing back up.
-    edgeLine(Offset(inset, size.height - 0.6), Offset(size.width - inset, size.height - 0.6), dark ? 0.14 : 0.35);
+    edgeLine(Offset(inset, size.height - 0.6), Offset(size.width - inset, size.height - 0.6), dark ? 0.30 : 0.50);
     // Right edge: barely there, just enough to close the slab.
-    edgeLine(Offset(size.width - 0.6, inset), Offset(size.width - 0.6, size.height - inset), dark ? 0.10 : 0.30);
+    edgeLine(Offset(size.width - 0.6, inset), Offset(size.width - 0.6, size.height - inset), dark ? 0.22 : 0.42);
   }
 
   @override

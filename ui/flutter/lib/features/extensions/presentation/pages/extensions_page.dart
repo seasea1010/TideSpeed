@@ -116,7 +116,7 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
     final body = Stack(
       children: [
         ColoredBox(
-          color: palette.bg,
+          color: AppGlassScope.of(context) ? const Color(0x00000000) : palette.bg,
           child: Row(
             children: [
               if (MediaQuery.sizeOf(context).width >= Breakpoints.mobile)
@@ -158,7 +158,7 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
     );
 
     return shad.Scaffold(
-      backgroundColor: palette.bg,
+      backgroundColor: AppGlassScope.of(context) ? const Color(0x00000000) : palette.bg,
       child: isDesktop
           ? body
           : Column(

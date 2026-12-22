@@ -518,7 +518,7 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
     );
 
     return Scaffold(
-      backgroundColor: palette.bg,
+      backgroundColor: AppGlassScope.of(context) ? const Color(0x00000000) : palette.bg,
       child: isDesktop
           ? body
           : Column(

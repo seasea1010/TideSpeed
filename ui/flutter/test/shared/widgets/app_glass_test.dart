@@ -36,6 +36,20 @@ void main() {
     expect(tester.getSize(find.byType(AppGlassSurface)), const Size(120, 70));
   });
 
+  testWidgets('backdrop paints ambient pools only while glass is on', (tester) async {
+    Widget backdrop(bool enabled) {
+      return MaterialApp(
+        theme: ThemeData(extensions: [AppPalette.dark]),
+        home: AppGlassScope(enabled: enabled, child: const AppGlassBackdrop()),
+      );
+    }
+
+    await tester.pumpWidget(backdrop(true));
+    expect(find.byType(Stack), findsOneWidget);
+    await tester.pumpWidget(backdrop(false));
+    expect(find.byType(Stack), findsNothing);
+  });
+
   testWidgets('glass off is flush with no floating margin', (tester) async {
     await tester.pumpWidget(wrap(false));
     expect(tester.getSize(find.byType(AppGlassSurface)), const Size(100, 50));

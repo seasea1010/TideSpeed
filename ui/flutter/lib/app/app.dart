@@ -134,7 +134,19 @@ class _GopeedAppState extends ConsumerState<GopeedApp> with WidgetsBindingObserv
         // title bar share one scale.
         return AppGlassScope(
           enabled: appearance.liquidGlass,
-          child: AppUiScale(percent: appearance.uiScalePercent, child: window),
+          child: AppUiScale(
+            percent: appearance.uiScalePercent,
+            // Ambient backdrop behind everything: the glass slabs blur
+            // and refract this, which is what makes them read as glass
+            // instead of flat panels over a uniform background. Pages
+            // use a transparent scaffold background while glass is on
+            // so it shows through; with glass off it is the plain
+            // palette background.
+            child: Stack(
+              fit: StackFit.expand,
+              children: [const AppGlassBackdrop(), window],
+            ),
+          ),
         );
       },
       routerConfig: _router,
