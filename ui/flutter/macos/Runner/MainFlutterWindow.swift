@@ -13,8 +13,10 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    LiquidGlass.register(with: flutterViewController)
     FlutterMultiWindowPlugin.setOnWindowCreatedCallback { [weak self] controller in
       RegisterGeneratedPlugins(registry: controller)
+      LiquidGlass.register(with: controller)
       self?.releaseChildEngineOnClose(controller)
     }
 

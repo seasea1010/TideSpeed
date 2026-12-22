@@ -15,6 +15,7 @@ import '../shared/theme/app_component_themes.dart';
 import '../shared/theme/app_theme.dart';
 import '../shared/theme/font_service.dart';
 import '../shared/widgets/app_glass.dart';
+import '../shared/widgets/native_liquid_glass.dart';
 import '../shared/widgets/app_ui_scale.dart';
 import 'application/app_appearance_controller.dart';
 import 'application/app_runtime_controller.dart';
@@ -33,11 +34,24 @@ class _GopeedAppState extends ConsumerState<GopeedApp> with WidgetsBindingObserv
   late final GoRouter _router;
   String? _loadedFontKey;
 
+  /// Genuine macOS 26 Liquid Glass available on this machine.
+  bool _nativeGlassSupported = false;
+
+  /// Last window-transparency state sent to the native side.
+  bool? _windowGlassSent;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _router = AppRouter.build();
+    unawaited(
+      NativeLiquidGlass.isSupported().then((supported) {
+        if (mounted && supported != _nativeGlassSupported) {
+          setState(() => _nativeGlassSupported = supported);
+        }
+      }),
+    );
   }
 
   @override
@@ -132,8 +146,16 @@ class _GopeedAppState extends ConsumerState<GopeedApp> with WidgetsBindingObserv
             : content;
         // Scale the whole window root, so routes, dialogs, menus and the custom
         // title bar share one scale.
+        // Native glass only while the toggle is on; flipping it off
+        // restores the opaque window and the plain surfaces.
+        final nativeGlass = _nativeGlassSupported && appearance.liquidGlass;
+        if (_windowGlassSent != nativeGlass) {
+          _windowGlassSent = nativeGlass;
+          unawaited(NativeLiquidGlass.setWindowGlass(nativeGlass));
+        }
         return AppGlassScope(
           enabled: appearance.liquidGlass,
+          nativeGlass: nativeGlass,
           child: AppUiScale(
             percent: appearance.uiScalePercent,
             // Ambient backdrop behind everything: the glass slabs blur
@@ -142,10 +164,7 @@ class _GopeedAppState extends ConsumerState<GopeedApp> with WidgetsBindingObserv
             // use a transparent scaffold background while glass is on
             // so it shows through; with glass off it is the plain
             // palette background.
-            child: Stack(
-              fit: StackFit.expand,
-              children: [const AppGlassBackdrop(), window],
-            ),
+            child: Stack(fit: StackFit.expand, children: [const AppGlassBackdrop(), window]),
           ),
         );
       },

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/app_design_tokens.dart';
 import '../theme/app_palette.dart';
+import 'native_liquid_glass.dart';
 
 /// Whether Liquid Glass surfaces are enabled for this window.
 ///
@@ -12,12 +13,22 @@ import '../theme/app_palette.dart';
 /// it through [AppGlassScope.of]; when it is off they fall back to the
 /// plain opaque look.
 class AppGlassScope extends InheritedWidget {
-  const AppGlassScope({super.key, required this.enabled, required super.child});
+  const AppGlassScope({super.key, required this.enabled, this.nativeGlass = false, required super.child});
 
   final bool enabled;
 
+  /// True when the genuine macOS 26 Liquid Glass material is in use:
+  /// slabs are native NSGlassEffectViews and the window is transparent,
+  /// so the backdrop goes translucent and lets the desktop through.
+  final bool nativeGlass;
+
   static bool of(BuildContext context) {
     return context.dependOnInheritedWidgetOfExactType<AppGlassScope>()?.enabled ?? true;
+  }
+
+  static bool nativeOf(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppGlassScope>();
+    return (scope?.enabled ?? true) && (scope?.nativeGlass ?? false);
   }
 
   /// Top inset desktop content must add while glass is on, matching the
@@ -26,7 +37,8 @@ class AppGlassScope extends InheritedWidget {
   static double contentTopInset(BuildContext context) => of(context) ? AppDesignTokens.glassFloatingInset : 0;
 
   @override
-  bool updateShouldNotify(AppGlassScope oldWidget) => enabled != oldWidget.enabled;
+  bool updateShouldNotify(AppGlassScope oldWidget) =>
+      enabled != oldWidget.enabled || nativeGlass != oldWidget.nativeGlass;
 }
 
 /// Saturation lift (about 1.65x) applied to whatever shows through the
@@ -39,7 +51,6 @@ const _saturationMatrix = <double>[
   -0.180, -0.300, 1.480, 0, 0, //
   0, 0, 0, 1, 0, //
 ];
-
 
 /// Ambient backdrop painted behind the whole window while glass is on.
 ///
@@ -63,6 +74,11 @@ class AppGlassBackdrop extends StatelessWidget {
       return ColoredBox(color: palette.bg);
     }
     final dark = palette.bg.computeLuminance() < 0.2;
+    // With the native material the window is transparent: the backdrop
+    // itself goes translucent so the desktop shows through the content
+    // area and the glass slabs refract what is behind the window. The
+    // alpha stays high enough that text contrast is untouched.
+    final native = AppGlassScope.nativeOf(context);
     // Wide radial pools anchored off-window so only their soft falloff
     // is visible. Cyan top-left (behind the rail), brand green lower
     // left, deep blue top-right; light themes use the same hues at a
@@ -73,14 +89,17 @@ class AppGlassBackdrop extends StatelessWidget {
           gradient: RadialGradient(
             center: center,
             radius: radius,
-            colors: [color.withValues(alpha: alpha), color.withValues(alpha: 0)],
+            colors: [
+              color.withValues(alpha: alpha),
+              color.withValues(alpha: 0),
+            ],
           ),
         ),
       );
     }
 
     return ColoredBox(
-      color: palette.bg,
+      color: native ? palette.bg.withValues(alpha: dark ? 0.68 : 0.76) : palette.bg,
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -160,6 +179,44 @@ class AppGlassSurface extends StatelessWidget {
       );
     }
     final dark = palette.bg.computeLuminance() < 0.2;
+    if (AppGlassScope.nativeOf(context)) {
+      // The genuine material: AppKit renders the glass (blur,
+      // refraction, rim, light adaptation) in a platform view under
+      // the Flutter content. No tint wash, blur filter or painted rim
+      // on top — that would be glass on glass. Only the slab shadow
+      // stays, painted behind the native view.
+      final radius = floatingMargin != null && borderRadius == BorderRadius.zero
+          ? BorderRadius.circular(AppDesignTokens.glassRadius)
+          : borderRadius;
+      final tint = Color.alphaBlend(palette.brand.withValues(alpha: dark ? 0.10 : 0.05), base);
+      final surface = Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                boxShadow: shadow
+                    ? [
+                        BoxShadow(
+                          color: const Color(0xFF000000).withValues(alpha: dark ? 0.35 : 0.14),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
+                        ),
+                      ]
+                    : null,
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: NativeLiquidGlassView(cornerRadius: radius.topLeft.x, tint: tint.withValues(alpha: 0.35)),
+          ),
+          child,
+        ],
+      );
+      final margin = floatingMargin;
+      if (margin == null) return surface;
+      return Padding(padding: margin, child: surface);
+    }
     // Lift the tint above the background: in dark themes blend toward
     // white so the slab is visibly lighter than the content behind it,
     // in light themes keep it near the surface color. A hint of brand
