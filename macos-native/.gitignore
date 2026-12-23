@@ -1,0 +1,8 @@
+# Build products / prebuilt Go pieces placed here by the workflow or by hand.
+.build/
+dist/
+Frameworks/*.dylib
+Frameworks/*.h
+exec/host
+exec/updater
+.amd64-lib/
