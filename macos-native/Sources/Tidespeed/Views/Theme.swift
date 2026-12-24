@@ -106,6 +106,6 @@ enum TLayout {
     static let contentHeaderHeight: CGFloat = 48
     static let taskRowHeight: CGFloat = 72
     static let controlRadius: CGFloat = 8
-    static let glassRadius: CGFloat = 20
-    static let glassFloatingInset: CGFloat = 10
+    static let glassRadius: CGFloat = 30
+    static let glassFloatingInset: CGFloat = 12
 }

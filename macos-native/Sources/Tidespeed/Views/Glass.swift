@@ -29,39 +29,58 @@ private func tidespeedGlass(tint: Color?, interactive: Bool) -> Glass {
 extension View {
 
     /// カード型のガラス面。タスクカード、セクション、ダイアログ風カードなど。
+    /// iPhone (iOS 26) のガラスは角丸が大きく連続的。
+    /// 呼び出し側の小さな角丸指定を、iOS寄りの大きな角丸へ寄せる。
+    private func iphoneRadius(_ cornerRadius: CGFloat) -> CGFloat {
+        switch cornerRadius {
+        case ..<8: return 16
+        case ..<12: return 18
+        case ..<16: return 22
+        case ..<20: return 26
+        default: return max(cornerRadius, 28)
+        }
+    }
+
     @ViewBuilder
     func glassCard(cornerRadius: CGFloat = 16, interactive: Bool = false, tint: Color? = nil) -> some View {
+        let radius = iphoneRadius(cornerRadius)
         if #available(macOS 26.0, *) {
             glassEffect(
                 tidespeedGlass(tint: tint, interactive: interactive),
-                in: .rect(cornerRadius: cornerRadius)
+                in: .rect(cornerRadius: radius)
             )
-            .overlay { glassRim(cornerRadius: cornerRadius) }
-            .shadow(color: Color.black.opacity(0.22), radius: 14, x: 0, y: 5)
+            .overlay { glassRim(cornerRadius: radius) }
+            .shadow(color: Color.black.opacity(0.30), radius: 24, x: 0, y: 10)
         } else {
-            background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .overlay { glassRim(cornerRadius: cornerRadius) }
-                .shadow(color: Color.black.opacity(0.16), radius: 12, x: 0, y: 4)
+            background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .overlay { glassRim(cornerRadius: radius) }
+                .shadow(color: Color.black.opacity(0.22), radius: 20, x: 0, y: 8)
         }
     }
 
     /// ガラスの縁のハイライト。上辺が光って下辺が沈む二重リムで、
     /// 暗い背景でも板の輪郭と厚みが見えるようにする。
     private func glassRim(cornerRadius: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .strokeBorder(
-                LinearGradient(
-                    colors: [
-                        Color.white.opacity(0.38),
-                        Color.white.opacity(0.10),
-                        Color.black.opacity(0.18),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                ),
-                lineWidth: 1
-            )
-            .allowsHitTesting(false)
+        ZStack {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.72),
+                            Color.white.opacity(0.22),
+                            Color.white.opacity(0.05),
+                            Color.black.opacity(0.28),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: 1.4
+                )
+            RoundedRectangle(cornerRadius: max(cornerRadius - 1.5, 2), style: .continuous)
+                .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+                .padding(1.5)
+        }
+        .allowsHitTesting(false)
     }
 
     /// カプセル型のガラス面。状態ピル、バッジ、小さい浮遊ラベルなど。
@@ -73,10 +92,10 @@ extension View {
                 in: Capsule()
             )
             .overlay {
-                Capsule().strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
+                Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.75), Color.white.opacity(0.15), Color.black.opacity(0.22)], startPoint: .top, endPoint: .bottom), lineWidth: 1.4)
                     .allowsHitTesting(false)
             }
-            .shadow(color: Color.black.opacity(0.18), radius: 8, x: 0, y: 3)
+            .shadow(color: Color.black.opacity(0.28), radius: 14, x: 0, y: 6)
         } else {
             background(.ultraThinMaterial, in: Capsule())
                 .overlay {
@@ -95,10 +114,10 @@ extension View {
                 in: Circle()
             )
             .overlay {
-                Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
+                Circle().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.75), Color.white.opacity(0.15), Color.black.opacity(0.22)], startPoint: .top, endPoint: .bottom), lineWidth: 1.4)
                     .allowsHitTesting(false)
             }
-            .shadow(color: Color.black.opacity(0.18), radius: 8, x: 0, y: 3)
+            .shadow(color: Color.black.opacity(0.28), radius: 14, x: 0, y: 6)
         } else {
             background(.ultraThinMaterial, in: Circle())
                 .overlay {
@@ -126,8 +145,12 @@ extension View {
         if #available(macOS 26.0, *) {
             if prominent {
                 buttonStyle(.glassProminent)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
             } else {
                 buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
             }
         } else {
             if prominent {
@@ -140,9 +163,20 @@ extension View {
 
     /// 入力欄のガラス化。TextField には .textFieldStyle(.plain) を付けた上で使う。
     func glassField(cornerRadius: CGFloat = 10) -> some View {
-        padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .glassCard(cornerRadius: cornerRadius, interactive: true)
+        padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .glassPill(interactive: true)
+    }
+
+    /// 選択状態のガラスカプセル（iOSのタブバー選択ピルの質感）。
+    /// active でなければ素のまま（ガラスを重ねない）。
+    @ViewBuilder
+    func glassSelection(active: Bool, tint: Color) -> some View {
+        if active {
+            glassPill(interactive: true, tint: tint.opacity(0.45))
+        } else {
+            self
+        }
     }
 }
 
@@ -189,7 +223,7 @@ struct AmbientBackground: View {
             // 純正ガラスも不透明な板に見えてしまうため。
             LinearGradient(
                 colors: dark
-                    ? [Color.white.opacity(0.07), Color.clear, Color.black.opacity(0.10)]
+                    ? [Color.white.opacity(0.10), Color.clear, Color.black.opacity(0.12)]
                     : [Color.white.opacity(0.55), Color.clear, Color.black.opacity(0.04)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -197,15 +231,15 @@ struct AmbientBackground: View {
             // 本家と同じ配置の色だまり（シアン／ブランド緑／濃紺／ティール）。
             // 中心を画面の縁寄りに置き、濃さも上げて、ガラス越しに
             // 色が透けて見える強さにする。露骨なグラデーションにはしない。
-            pool(color: Color(hex: 0x2EC5D3), alpha: dark ? 0.42 : 0.30,
+            pool(color: Color(hex: 0x2EC5D3), alpha: dark ? 0.55 : 0.38,
                  x: -0.72, y: -0.62)
-            pool(color: palette.brand, alpha: dark ? 0.34 : 0.26,
+            pool(color: palette.brand, alpha: dark ? 0.46 : 0.34,
                  x: -0.82, y: 0.78)
-            pool(color: Color(hex: 0x1D4E89), alpha: dark ? 0.46 : 0.28,
+            pool(color: Color(hex: 0x1D4E89), alpha: dark ? 0.58 : 0.36,
                  x: 0.86, y: -0.72)
-            pool(color: Color(hex: 0x146B7D), alpha: dark ? 0.36 : 0.24,
+            pool(color: Color(hex: 0x146B7D), alpha: dark ? 0.48 : 0.32,
                  x: 0.30, y: 0.92)
-            pool(color: Color(hex: 0x2EC5D3), alpha: dark ? 0.20 : 0.16,
+            pool(color: Color(hex: 0x2EC5D3), alpha: dark ? 0.30 : 0.22,
                  x: 0.55, y: 0.18)
         }
         .clipped()
@@ -228,15 +262,33 @@ struct PrimaryActionButtonStyle: ButtonStyle {
     let palette: TPalette
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let label = configuration.label
             .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(palette.primaryActionForeground)
-            .padding(.horizontal, 16)
-            .frame(height: 40)
-            .background(
-                palette.primaryActionBg.opacity(configuration.isPressed ? 0.82 : 1),
-                in: RoundedRectangle(cornerRadius: TLayout.controlRadius, style: .continuous)
+            .padding(.horizontal, 20)
+            .frame(height: 44)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+        if #available(macOS 26.0, *) {
+            // 本家の白地／黒地を、色付きガラスのカプセルとして出す（iOSの主ボタン）。
+            label.glassEffect(
+                .regular.tint(palette.primaryActionBg.opacity(0.85)).interactive(),
+                in: Capsule()
             )
+            .overlay {
+                Capsule().strokeBorder(
+                    LinearGradient(colors: [Color.white.opacity(0.65), Color.white.opacity(0.10), Color.black.opacity(0.20)],
+                                   startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1.2)
+                .allowsHitTesting(false)
+            }
+            .shadow(color: Color.black.opacity(0.30), radius: 16, x: 0, y: 7)
+        } else {
+            label.background(
+                palette.primaryActionBg.opacity(configuration.isPressed ? 0.82 : 1),
+                in: Capsule()
+            )
+        }
     }
 }
 

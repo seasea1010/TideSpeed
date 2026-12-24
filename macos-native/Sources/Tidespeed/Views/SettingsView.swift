@@ -101,8 +101,8 @@ struct SettingsPageView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(active ? palette.itemActiveBg : Color.clear,
-                                    in: RoundedRectangle(cornerRadius: TLayout.controlRadius))
+                        .glassSelection(active: active, tint: palette.brand)
+                        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: active)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

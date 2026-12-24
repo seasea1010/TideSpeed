@@ -57,7 +57,7 @@ struct BrowserPageView: View {
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 36)
-                .glassCard(cornerRadius: TLayout.controlRadius, interactive: true)
+                .glassPill(interactive: true)
 
                 Button("このページをダウンロード") {
                     if let url = webView.url?.absoluteString {
@@ -108,7 +108,7 @@ struct BrowserPageView: View {
                     pendingDownloadURL = url
                 }
             )
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .padding(.horizontal, 24)
             .padding(.bottom, 16)
         }
@@ -131,8 +131,8 @@ struct BrowserPageView: View {
             Image(systemName: systemImage)
                 .font(.system(size: 14))
                 .foregroundStyle(disabled ? palette.textMuted.opacity(0.5) : palette.textSecondary)
-                .frame(width: 32, height: 32)
-                .glassCard(cornerRadius: TLayout.controlRadius, interactive: true)
+                .frame(width: 38, height: 38)
+                .glassDisc(interactive: true)
         }
         .buttonStyle(.plain)
         .disabled(disabled)

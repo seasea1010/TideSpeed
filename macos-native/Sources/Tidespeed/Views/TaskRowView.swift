@@ -35,10 +35,8 @@ struct TaskRowView: View {
             Image(systemName: fileIconName)
                 .font(.system(size: 16))
                 .foregroundStyle(task.status == .error ? palette.error : palette.textSecondary)
-                .frame(width: 32, height: 32)
-                .background(palette.taskCardIconBg,
-                            in: RoundedRectangle(cornerRadius: TLayout.controlRadius))
-                .glassCard(cornerRadius: TLayout.controlRadius)
+                .frame(width: 36, height: 36)
+                .glassCard(cornerRadius: 12)
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 16) {
@@ -105,7 +103,7 @@ struct TaskRowView: View {
 
     @ViewBuilder
     private var actionButtons: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 6) {
             switch task.status {
             case .running, .ready, .wait:
                 iconButton(systemImage: "pause", help: "一時停止") {
@@ -144,8 +142,9 @@ struct TaskRowView: View {
             Image(systemName: systemImage)
                 .font(.system(size: 14))
                 .foregroundStyle(palette.textSecondary)
-                .frame(width: 28, height: 28)
-                .contentShape(Rectangle())
+                .frame(width: 32, height: 32)
+                .glassDisc(interactive: true)
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .help(help)

@@ -410,8 +410,7 @@ struct ExtensionCard: View {
                     .font(.system(size: 18))
                     .foregroundStyle(palette.textSecondary)
                     .frame(width: 36, height: 36)
-                    .background(palette.taskCardIconBg,
-                                in: RoundedRectangle(cornerRadius: TLayout.controlRadius))
+                    .glassCard(cornerRadius: 12)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
                         Text(title)
@@ -819,15 +818,13 @@ struct StoreExtensionCard: View {
                 }
             }
             .frame(width: 36, height: 36)
-            .background(palette.taskCardIconBg,
-                        in: RoundedRectangle(cornerRadius: TLayout.controlRadius))
+            .glassCard(cornerRadius: 12)
         } else {
             Image(systemName: "puzzlepiece.extension")
                 .font(.system(size: 18))
                 .foregroundStyle(palette.textSecondary)
                 .frame(width: 36, height: 36)
-                .background(palette.taskCardIconBg,
-                            in: RoundedRectangle(cornerRadius: TLayout.controlRadius))
+                .glassCard(cornerRadius: 12)
         }
     }
 }

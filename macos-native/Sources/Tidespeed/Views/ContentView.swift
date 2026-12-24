@@ -318,7 +318,6 @@ struct ContentView: View {
                     Image(systemName: systemImage)
                         .font(.system(size: 18))
                         .frame(width: 40, height: 24)
-                        .background(active ? palette.itemActiveBg : Color.clear, in: Capsule())
                     // レール幅78の中に必ず収める。幅を明示しないと
                     // Textが理想幅ではみ出して左右が切れる。
                     Text(label)
@@ -330,7 +329,10 @@ struct ContentView: View {
                         .frame(width: TLayout.railWidth - 8)
                 }
                 .foregroundStyle(active ? palette.textPrimary : palette.textMuted)
-                .frame(width: TLayout.railWidth)
+                .padding(.vertical, 7)
+                .frame(width: TLayout.railWidth - 12)
+                .glassSelection(active: active, tint: palette.brand)
+                .animation(.spring(response: 0.35, dampingFraction: 0.8), value: active)
             }
             .contentShape(Rectangle())
         }
@@ -390,15 +392,14 @@ struct ContentView: View {
                     .font(.system(size: 10, weight: .semibold).monospacedDigit())
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(palette.cardHoverBg,
-                                in: RoundedRectangle(cornerRadius: TLayout.controlRadius))
+                    .glassPill()
             }
             .foregroundStyle(active ? palette.textPrimary : palette.textSecondary)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(active ? palette.itemActiveBg : Color.clear,
-                        in: RoundedRectangle(cornerRadius: TLayout.controlRadius))
+            .glassSelection(active: active, tint: palette.brand)
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: active)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -491,9 +492,9 @@ struct ContentView: View {
                     .font(.system(size: 14))
                     .foregroundStyle(palette.textPrimary)
             }
-            .padding(.horizontal, 12)
-            .frame(width: 240, height: 40)
-            .glassCard(cornerRadius: 4, interactive: true)
+            .padding(.horizontal, 14)
+            .frame(width: 240, height: 44)
+            .glassPill(interactive: true)
 
             Spacer(minLength: 0)
 
@@ -546,8 +547,8 @@ struct ContentView: View {
             Image(systemName: systemImage)
                 .font(.system(size: 15))
                 .foregroundStyle(disabled ? palette.textMuted.opacity(0.5) : palette.textSecondary)
-                .frame(width: 30, height: 30)
-                .glassCard(cornerRadius: TLayout.controlRadius, interactive: true)
+                .frame(width: 38, height: 38)
+                .glassDisc(interactive: true)
         }
         .buttonStyle(.plain)
         .disabled(disabled)
@@ -584,7 +585,8 @@ struct ContentView: View {
                 Image(systemName: clipboardWatch ? "doc.on.clipboard.fill" : "doc.on.clipboard")
                     .font(.system(size: 16))
                     .foregroundStyle(clipboardWatch ? palette.brand : palette.textSecondary)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 38, height: 38)
+                    .glassDisc(interactive: true, tint: clipboardWatch ? palette.brand.opacity(0.4) : nil)
             }
             .buttonStyle(.plain)
             .help("クリップボード監視")
@@ -594,7 +596,8 @@ struct ContentView: View {
                 Image(systemName: "chart.bar")
                     .font(.system(size: 16))
                     .foregroundStyle(palette.textSecondary)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 38, height: 38)
+                    .glassDisc(interactive: true)
             }
             .buttonStyle(.plain)
             .help("ダウンロード統計")
@@ -616,11 +619,10 @@ struct ContentView: View {
                     .font(.system(size: 13, weight: selected ? .semibold : .regular))
                     .lineLimit(1)
             }
-            .foregroundStyle(selected ? palette.brandForeground : palette.textSecondary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(selected ? palette.brand : Color.clear, in: Capsule())
-            .glassPill(interactive: true, tint: selected ? palette.brand.opacity(0.55) : nil)
+            .foregroundStyle(selected ? palette.textPrimary : palette.textSecondary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassPill(interactive: true, tint: selected ? palette.brand.opacity(0.65) : nil)
         }
         .buttonStyle(.plain)
     }
@@ -695,8 +697,8 @@ struct ContentView: View {
                         Image(systemName: "plus")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(palette.textSecondary)
-                            .frame(width: 30, height: 30)
-                            .glassCard(cornerRadius: TLayout.controlRadius, interactive: true)
+                            .frame(width: 38, height: 38)
+                            .glassDisc(interactive: true)
                     }
                     .buttonStyle(.plain)
                     .help("タスクを作成")
