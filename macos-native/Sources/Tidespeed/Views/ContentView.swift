@@ -308,32 +308,27 @@ struct ContentView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            ZStack(alignment: .leading) {
-                if active {
-                    RoundedRectangle(cornerRadius: 999)
-                        .fill(palette.brand)
-                        .frame(width: 3, height: 24)
-                }
-                VStack(spacing: 3) {
-                    Image(systemName: systemImage)
-                        .font(.system(size: 18))
-                        .frame(width: 40, height: 24)
-                    // レール幅78の中に必ず収める。幅を明示しないと
-                    // Textが理想幅ではみ出して左右が切れる。
-                    Text(label)
-                        .font(.system(size: 10, weight: active ? .bold : .semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.55)
-                        .truncationMode(.tail)
-                        .multilineTextAlignment(.center)
-                        .frame(width: TLayout.railWidth - 8)
-                }
-                .foregroundStyle(active ? palette.textPrimary : palette.textMuted)
-                .padding(.vertical, 7)
-                .frame(width: TLayout.railWidth - 12)
-                .glassSelection(active: active, tint: palette.brand)
-                .animation(.spring(response: 0.35, dampingFraction: 0.8), value: active)
+            // 選択はガラスカプセルだけで示す。左端の緑バーは
+            // カプセルの縁から切れ端が見えるので置かない。
+            VStack(spacing: 3) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 18))
+                    .frame(width: 40, height: 24)
+                // レール幅78の中に必ず収める。幅を明示しないと
+                // Textが理想幅ではみ出して左右が切れる。
+                Text(label)
+                    .font(.system(size: 10, weight: active ? .bold : .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                    .truncationMode(.tail)
+                    .multilineTextAlignment(.center)
+                    .frame(width: TLayout.railWidth - 8)
             }
+            .foregroundStyle(active ? palette.textPrimary : palette.textMuted)
+            .padding(.vertical, 7)
+            .frame(width: TLayout.railWidth - 12)
+            .glassSelection(active: active, tint: palette.brand)
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: active)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -358,7 +353,7 @@ struct ContentView: View {
                     filterItem(item)
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
 
             Spacer()
 
@@ -381,21 +376,24 @@ struct ContentView: View {
             filter = item
             batchSelection = []
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Image(systemName: item.systemImage)
-                    .font(.system(size: 16))
+                    .font(.system(size: 15))
+                    .frame(width: 18)
+                // 「ダウンロード中」を幅216の中で省略なしで収める。
                 Text(item.title)
                     .font(.system(size: 14, weight: .medium))
                     .lineLimit(1)
-                Spacer(minLength: 0)
+                    .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 4)
                 Text("\(count)")
                     .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, 5)
                     .padding(.vertical, 2)
                     .glassPill()
             }
             .foregroundStyle(active ? palette.textPrimary : palette.textSecondary)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .glassSelection(active: active, tint: palette.brand)
@@ -586,7 +584,7 @@ struct ContentView: View {
                     .font(.system(size: 16))
                     .foregroundStyle(clipboardWatch ? palette.brand : palette.textSecondary)
                     .frame(width: 38, height: 38)
-                    .glassDisc(interactive: true, tint: clipboardWatch ? palette.brand.opacity(0.4) : nil)
+                    .glassDisc(interactive: true, tint: clipboardWatch ? palette.brand.opacity(0.22) : nil)
             }
             .buttonStyle(.plain)
             .help("クリップボード監視")
@@ -622,7 +620,7 @@ struct ContentView: View {
             .foregroundStyle(selected ? palette.textPrimary : palette.textSecondary)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .glassPill(interactive: true, tint: selected ? palette.brand.opacity(0.65) : nil)
+            .glassPill(interactive: true, tint: selected ? palette.brand.opacity(0.22) : nil)
         }
         .buttonStyle(.plain)
     }
