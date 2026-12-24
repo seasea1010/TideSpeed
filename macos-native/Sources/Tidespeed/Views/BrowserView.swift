@@ -16,6 +16,7 @@ struct BrowserPageView: View {
     @State private var canGoForward = false
     @State private var isLoading = false
     @State private var notice: String?
+    @FocusState private var addressFocused: Bool
     @State private var pendingDownloadURL: String?
 
     // View の再生成で WebView が作り直されないよう StateObject で保持する
@@ -51,6 +52,7 @@ struct BrowserPageView: View {
                         .textFieldStyle(.plain)
                         .font(.system(size: 14))
                         .foregroundStyle(palette.textPrimary)
+                        .focused($addressFocused)
                         .onSubmit { loadAddress() }
                 }
                 .padding(.horizontal, 12)
@@ -97,7 +99,8 @@ struct BrowserPageView: View {
                     canGoBack = back
                     canGoForward = forward
                     isLoading = loading
-                    if let url, !url.isEmpty {
+                    // 入力中はアドレス欄を上書きしない
+                    if let url, !url.isEmpty, !addressFocused {
                         addressText = url
                     }
                 },

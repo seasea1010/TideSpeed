@@ -8,8 +8,8 @@ import SwiftUI
 //   右がコンテンツ（検索＋タスクを作成＋一時停止/再開/削除/一括選択の
 //   トップバー、スマートフォルダー/タグのチップ列、タスク一覧）。
 // 素材だけ全部 Liquid Glass（浮遊するガラス板）に置き換えてある。
-// 本家レールにある「ブラウザ」「拡張機能」は SwiftUI 版では未実装のため
-// 置いていない（押しても何も起きない見せかけボタンを作らないため）。
+// レールは本家（タスク／ブラウザ／拡張機能／設定）に、せあの指示で
+// 「接続テスト」（Fast.com）を追加してある。
 
 enum SidebarFilter: String, CaseIterable, Identifiable {
     case downloading
@@ -81,6 +81,8 @@ enum RailSection {
     case tasks
     case browser
     case extensions
+    case siteDownload
+    case speedTest
     case settings
 }
 
@@ -143,6 +145,10 @@ struct ContentView: View {
                     BrowserPageView()
                 case .extensions:
                     ExtensionsPageView()
+                case .siteDownload:
+                    SiteDownloadPageView()
+                case .speedTest:
+                    SpeedTestPageView()
                 case .settings:
                     SettingsPageView()
                 }
@@ -266,6 +272,20 @@ struct ContentView: View {
 
             Spacer().frame(height: 28)
 
+            railItem(systemImage: "arrow.down.doc", label: "サイトダウンロード",
+                     active: section == .siteDownload) {
+                section = .siteDownload
+            }
+
+            Spacer().frame(height: 28)
+
+            railItem(systemImage: "gauge.with.dots.needle.67percent", label: "接続テスト",
+                     active: section == .speedTest) {
+                section = .speedTest
+            }
+
+            Spacer().frame(height: 28)
+
             railItem(systemImage: "gearshape", label: "設定",
                      active: section == .settings) {
                 section = .settings
@@ -301,6 +321,8 @@ struct ContentView: View {
                         .background(active ? palette.itemActiveBg : Color.clear, in: Capsule())
                     Text(label)
                         .font(.system(size: 10, weight: active ? .bold : .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.65)
                 }
                 .foregroundStyle(active ? palette.textPrimary : palette.textMuted)
                 .frame(width: TLayout.railWidth)
@@ -393,6 +415,8 @@ struct ContentView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 12)
         .glassCard(cornerRadius: 6)
+        .animation(.easeInOut(duration: 0.3), value: state.totalSpeed)
+        .animation(.easeInOut(duration: 0.3), value: state.totalUploadSpeed)
     }
 
     private var gaugeFraction: Double {
@@ -408,6 +432,7 @@ struct ContentView: View {
                 .font(.system(size: 10, weight: .bold))
             Text(parts.value)
                 .font(.system(size: size, weight: .bold).monospacedDigit())
+                .contentTransition(.numericText())
             Text(parts.unit)
                 .font(.system(size: 9, weight: .semibold))
                 .kerning(1.2)

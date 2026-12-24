@@ -149,13 +149,15 @@ struct DownloadTask: Codable, Identifiable {
     var name: String = ""
     var `protocol`: String?
     var status: TaskStatus
+    /// BT等でアップロード中か（本家の上り合計の集計条件に使う）。
+    var uploading: Bool = false
     var progress: TaskProgress = TaskProgress()
     var meta: TaskMeta = TaskMeta()
     var error: TaskErrorInfo?
     var createdAt: String = ""
 
     enum CodingKeys: String, CodingKey {
-        case id, name, `protocol`, status, progress, meta, error, createdAt
+        case id, name, `protocol`, status, uploading, progress, meta, error, createdAt
     }
 
     init(from decoder: Decoder) throws {
@@ -164,6 +166,7 @@ struct DownloadTask: Codable, Identifiable {
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
         `protocol` = try c.decodeIfPresent(String.self, forKey: .protocol)
         status = try c.decodeIfPresent(TaskStatus.self, forKey: .status) ?? .ready
+        uploading = try c.decodeIfPresent(Bool.self, forKey: .uploading) ?? false
         progress = try c.decodeIfPresent(TaskProgress.self, forKey: .progress) ?? TaskProgress()
         meta = try c.decodeIfPresent(TaskMeta.self, forKey: .meta) ?? TaskMeta()
         error = try c.decodeIfPresent(TaskErrorInfo.self, forKey: .error)
@@ -277,6 +280,7 @@ enum Format {
 
     /// 本家の速度表示（値と単位を別々に組む）用。
     static func speedParts(_ value: Int64) -> (value: String, unit: String) {
+        let value = max(0, value)
         let units = ["B/s", "KB/s", "MB/s", "GB/s", "TB/s"]
         var size = Double(value)
         var unit = 0

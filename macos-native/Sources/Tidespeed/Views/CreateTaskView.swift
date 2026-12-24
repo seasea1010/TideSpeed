@@ -17,6 +17,13 @@ struct CreateTaskView: View {
     @State private var resolvedForURL = ""
     @State private var selectedFiles: Set<Int> = []
 
+    /// Webページとして保存するモード（通常ダウンロードと区別する）。
+    @State private var saveAsWebPage = false
+    @State private var webPageProgress: WebPageSaveProgress?
+    @State private var webPageResult: WebPageSaveResult?
+    @State private var webPageDownloader: WebPageDownloader?
+    @State private var webPageTask: Task<Void, Never>?
+
     @State private var isResolving = false
     @State private var isCreating = false
     @State private var didCreate = false
@@ -42,6 +49,12 @@ struct CreateTaskView: View {
 
     private var canCreate: Bool {
         guard !trimmedURL.isEmpty, !isCreating, !isResolving else { return false }
+        if saveAsWebPage {
+            // Webページ保存は単一の http/https URL のみ
+            let lower = trimmedURL.lowercased()
+            return (lower.hasPrefix("http://") || lower.hasPrefix("https://"))
+                && !trimmedURL.contains("\n")
+        }
         if effectiveResolved != nil, selectedFiles.isEmpty { return false }
         return true
     }
@@ -55,10 +68,17 @@ struct CreateTaskView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     header
                     urlSection
-                    if let result = effectiveResolved {
+                    webPageSection
+                    if !saveAsWebPage, let result = effectiveResolved {
                         filesSection(result)
                     }
                     saveSection
+                    if let webPageProgress {
+                        webPageProgressSection(webPageProgress)
+                    }
+                    if let webPageResult {
+                        webPageResultSection(webPageResult)
+                    }
                     if let errorMessage {
                         errorCard(errorMessage)
                     }
@@ -156,6 +176,104 @@ struct CreateTaskView: View {
                     Text(Format.bytes(result.res.size))
                         .font(.callout.monospacedDigit())
                         .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    // MARK: - Webページとして保存
+
+    private var webPageSection: some View {
+        GlassSection("保存のしかた", systemImage: "globe") {
+            Toggle(isOn: $saveAsWebPage) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Webページとして保存")
+                        .font(.callout.weight(.semibold))
+                    Text("HTML本体と、参照されているCSS・JS・画像等を並行取得して「サイト名_Full_save.zip」にまとめます。細かい設定はレールの「サイトダウンロード」からできます。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .toggleStyle(.switch)
+            .disabled(isCreating)
+        }
+    }
+
+    private func webPageProgressSection(_ progress: WebPageSaveProgress) -> some View {
+        GlassSection("Webページを保存中", systemImage: "arrow.down.doc") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(progress.phase)
+                    .font(.callout)
+                if progress.total > 0 {
+                    ProgressView(
+                        value: Double(progress.done),
+                        total: Double(max(progress.total, 1))
+                    )
+                    Text("\(progress.done) / \(progress.total) 件")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                } else {
+                    ProgressView().controlSize(.small)
+                }
+                Button("中止") {
+                    webPageDownloader?.cancel()
+                    webPageTask?.cancel()
+                }
+                .glassButton()
+            }
+        }
+    }
+
+    private func webPageResultSection(_ result: WebPageSaveResult) -> some View {
+        GlassSection("保存しました", systemImage: "checkmark.circle") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(result.zipPath.map { ($0 as NSString).lastPathComponent }
+                     ?? "リソース \(result.savedCount) 件を保存しました")
+                    .font(.callout.weight(.semibold))
+                Text(result.zipPath ?? result.folderPath)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                HStack(spacing: 8) {
+                    Button("Finderで表示") {
+                        NSWorkspace.shared.activateFileViewerSelecting(
+                            [URL(fileURLWithPath: result.indexPath)]
+                        )
+                    }
+                    .glassButton()
+                    Button("ページを開く") {
+                        NSWorkspace.shared.open(URL(fileURLWithPath: result.indexPath))
+                    }
+                    .glassButton()
+                }
+                if !result.skipped.isEmpty {
+                    Text("設定で除外したリソース（\(result.skipped.count)件）")
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    ForEach(result.skipped.prefix(20)) { item in
+                        Text("\(item.url) — \(item.reason)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                }
+                if !result.failures.isEmpty {
+                    Text("取得できなかったリソース（\(result.failures.count)件）")
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(Color(hex: 0xFFB4AB))
+                    ForEach(result.failures) { failure in
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(failure.url)
+                                .font(.caption)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Text(failure.reason)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
             }
         }
@@ -302,10 +420,11 @@ struct CreateTaskView: View {
                 }
                 .glassButton()
                 .keyboardShortcut(.cancelAction)
+                .disabled(isCreating)
 
                 Spacer(minLength: 0)
 
-                if effectiveResolved == nil {
+                if effectiveResolved == nil, !saveAsWebPage {
                     Text("直接ダウンロード")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -320,7 +439,7 @@ struct CreateTaskView: View {
                             Text("作成中…")
                         }
                     } else {
-                        Text("確認")
+                        Text(saveAsWebPage ? "Webページを保存" : "確認")
                     }
                 }
                 .glassButton(prominent: true)
@@ -363,6 +482,10 @@ struct CreateTaskView: View {
 
     private func create() {
         guard canCreate else { return }
+        if saveAsWebPage {
+            saveWebPage()
+            return
+        }
         let lines = urlText.split(separator: "\n").map {
             $0.trimmingCharacters(in: .whitespaces)
         }.filter { !$0.isEmpty }
@@ -404,6 +527,42 @@ struct CreateTaskView: View {
                 errorMessage = "作成できませんでした：\(error.localizedDescription)"
                 isCreating = false
             }
+        }
+    }
+
+    private func saveWebPage() {
+        guard let url = URL(string: trimmedURL) else {
+            errorMessage = "URLの形式が正しくありません"
+            return
+        }
+        isCreating = true
+        errorMessage = nil
+        webPageResult = nil
+        webPageProgress = WebPageSaveProgress(phase: "ページを取得しています…", done: 0, total: 0)
+        let downloader = WebPageDownloader()
+        webPageDownloader = downloader
+        let destination = pathText.trimmingCharacters(in: .whitespacesAndNewlines)
+        webPageTask = Task {
+            do {
+                let result = try await downloader.save(
+                    pageURL: url,
+                    destinationDir: destination,
+                    options: WebPageSaveOptions()
+                ) { progress in
+                    Task { @MainActor in
+                        webPageProgress = progress
+                    }
+                }
+                webPageResult = result
+                didCreate = true
+            } catch is CancellationError {
+                errorMessage = "Webページの保存を中止しました"
+            } catch {
+                errorMessage = "Webページを保存できませんでした：\(error.localizedDescription)"
+            }
+            webPageProgress = nil
+            webPageDownloader = nil
+            isCreating = false
         }
     }
 

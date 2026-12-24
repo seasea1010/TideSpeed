@@ -26,12 +26,19 @@ final class AppState: ObservableObject {
     private let core = GopeedCore.shared
     private var pollTask: Task<Void, Never>?
 
+    /// 左下の合計速度。本家 aggregateTaskTransferSpeeds と同じ集計:
+    /// 下りは実行中タスクの speed 合計、上りは uploading かつ
+    /// 実行中/完了タスクの uploadSpeed 合計。負値は 0 として扱う。
+    /// tasks は1秒ポーリング＋タスクイベントで更新されるので、
+    /// 一時停止・完了・削除で即座に減り、タスクが無ければ 0 B/s になる。
     var totalSpeed: Int64 {
-        tasks.filter { $0.status == .running }.reduce(0) { $0 + $1.progress.speed }
+        tasks.filter { $0.status == .running }
+            .reduce(0) { $0 + max(0, $1.progress.speed) }
     }
 
     var totalUploadSpeed: Int64 {
-        tasks.reduce(0) { $0 + $1.progress.uploadSpeed }
+        tasks.filter { $0.uploading && ($0.status == .running || $0.status == .done) }
+            .reduce(0) { $0 + max(0, $1.progress.uploadSpeed) }
     }
 
     /// 本家のテーマ設定（extra.themeMode / extra.themeColor）。
@@ -454,25 +461,25 @@ enum NativeHostRegistration {
             "allowed_origins": ["chrome-extension://\(extensionID)/"],
         ]
         let data = try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted])
+        // 設定フォルダがあるブラウザ全部に登録する。Chrome が無くて
+        // Brave 等だけある環境でもそちらへ入るよう、先に全件走査する。
+        // どれも無ければ Chrome 用に作る（拡張を入れた時に効くように）。
+        let installed = browserDirs.filter { browser in
+            let dir = (manifestPath(relativePath: browser.relativePath) as NSString)
+                .deletingLastPathComponent
+            let browserSupportDir = (dir as NSString).deletingLastPathComponent
+            return FileManager.default.fileExists(atPath: browserSupportDir)
+        }
+        let targets = installed.isEmpty ? Array(browserDirs.prefix(1)) : installed
         var done: [String] = []
-        for browser in browserDirs {
+        for browser in targets {
             let path = manifestPath(relativePath: browser.relativePath)
             let dir = (path as NSString).deletingLastPathComponent
-            let browserSupportDir = (dir as NSString).deletingLastPathComponent
-            // ブラウザの設定フォルダ自体が無いものは未インストールとして飛ばす。
-            // ただし1つも無ければ Chrome 用に作る。
-            let exists = FileManager.default.fileExists(atPath: browserSupportDir)
-            if !exists, !done.isEmpty {
-                continue
-            }
             try FileManager.default.createDirectory(
                 atPath: dir, withIntermediateDirectories: true
             )
             try data.write(to: URL(fileURLWithPath: path))
             done.append(browser.name)
-            if !exists {
-                break
-            }
         }
         return done
     }

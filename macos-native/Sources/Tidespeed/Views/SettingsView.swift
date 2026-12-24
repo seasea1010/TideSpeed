@@ -696,7 +696,7 @@ struct SProtocolDouble: View {
     let key: String
 
     @State private var text = ""
-    @State private var synced = false
+    @FocusState private var focused: Bool
 
     var body: some View {
         SettingsRow(title: title, palette: palette) {
@@ -705,10 +705,14 @@ struct SProtocolDouble: View {
                 .multilineTextAlignment(.trailing)
                 .frame(width: 110)
                 .glassField()
+                .focused($focused)
                 .onSubmit { save() }
                 .onAppear { sync() }
                 .onChange(of: state.rawConfig.count) { _ in
-                    if !synced { sync() }
+                    if !focused { sync() }
+                }
+                .onChange(of: focused) { isFocused in
+                    if !isFocused { save() }
                 }
         }
     }
@@ -716,7 +720,6 @@ struct SProtocolDouble: View {
     private func sync() {
         let value = (state.protocolValue(proto, key) as? NSNumber)?.doubleValue ?? 0
         text = value == 0 ? "0" : String(value)
-        synced = true
     }
 
     private func save() {
@@ -735,7 +738,7 @@ struct NumberField: View {
     let onSave: (Int) -> Void
 
     @State private var text = ""
-    @State private var editing = false
+    @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -745,14 +748,20 @@ struct NumberField: View {
                 .font(.system(size: 14).monospacedDigit())
                 .frame(width: 90)
                 .glassField()
+                .focused($focused)
                 .onSubmit { save() }
                 .onAppear { text = "\(value)" }
                 .onChange(of: value) { newValue in
-                    if !editing {
+                    if !focused {
                         text = "\(newValue)"
                     }
                 }
-                .onTapGesture { editing = true }
+                .onChange(of: focused) { isFocused in
+                    // フォーカスが外れたら保存する（Enterだけにしない）
+                    if !isFocused, text != "\(value)" {
+                        save()
+                    }
+                }
             Stepper("", value: Binding(
                 get: { value },
                 set: { onSave(min(max($0, range.lowerBound), range.upperBound)) }
@@ -762,7 +771,6 @@ struct NumberField: View {
     }
 
     private func save() {
-        editing = false
         guard let parsed = Int(text.trimmingCharacters(in: .whitespaces)) else {
             text = "\(value)"
             return
@@ -818,10 +826,11 @@ struct TextValueField: View {
     let value: String
     var placeholder: String = ""
     var secure: Bool = false
+    var width: CGFloat = 420
     let onSave: (String) -> Void
 
     @State private var text = ""
-    @State private var editing = false
+    @FocusState private var focused: Bool
 
     var body: some View {
         Group {
@@ -833,20 +842,24 @@ struct TextValueField: View {
         }
         .textFieldStyle(.plain)
         .font(.system(size: 14))
-        .frame(width: 420)
+        .frame(width: width)
         .glassField()
+        .focused($focused)
         .onSubmit { save() }
         .onAppear { text = value }
         .onChange(of: value) { newValue in
-            if !editing {
+            if !focused {
                 text = newValue
             }
         }
-        .onTapGesture { editing = true }
+        .onChange(of: focused) { isFocused in
+            if !isFocused, text != value {
+                save()
+            }
+        }
     }
 
     private func save() {
-        editing = false
         onSave(text.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 }
@@ -890,7 +903,7 @@ struct ListValueEditor: View {
     let onSave: ([String]) -> Void
 
     @State private var text = ""
-    @State private var editing = false
+    @FocusState private var focused: Bool
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 8) {
@@ -900,15 +913,14 @@ struct ListValueEditor: View {
                 .frame(height: 84)
                 .padding(8)
                 .glassCard(cornerRadius: 10, interactive: true)
+                .focused($focused)
                 .onAppear { text = values.joined(separator: "\n") }
                 .onChange(of: values) { newValues in
-                    if !editing {
+                    if !focused {
                         text = newValues.joined(separator: "\n")
                     }
                 }
-                .onTapGesture { editing = true }
             Button("保存") {
-                editing = false
                 let lines = text.split(separator: "\n").map {
                     $0.trimmingCharacters(in: .whitespaces)
                 }.filter { !$0.isEmpty }
@@ -986,10 +998,34 @@ struct CategoriesControl: View {
             ForEach(Array(categories.enumerated()), id: \.offset) { index, category in
                 if !(category["isDeleted"] as? Bool ?? false) {
                     HStack(spacing: 10) {
-                        Text(displayName(category))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(palette.textPrimary)
-                            .frame(width: 110, alignment: .leading)
+                        if category["isBuiltIn"] as? Bool ?? false {
+                            Text(displayName(category))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(palette.textPrimary)
+                                .frame(width: 110, alignment: .leading)
+                        } else {
+                            TextValueField(
+                                palette: palette,
+                                value: category["name"] as? String ?? "",
+                                placeholder: "名前",
+                                width: 110
+                            ) { value in
+                                updateCategory(index: index, key: "name", value: value)
+                            }
+                        }
+                        TextValueField(
+                            palette: palette,
+                            value: ((category["extensions"] as? [Any])?
+                                .compactMap { $0 as? String } ?? [])
+                                .joined(separator: ", "),
+                            placeholder: "拡張子（カンマ区切り）",
+                            width: 180
+                        ) { value in
+                            let extensions = value.split(separator: ",").map {
+                                $0.trimmingCharacters(in: .whitespaces).lowercased()
+                            }.filter { !$0.isEmpty }
+                            updateCategory(index: index, key: "extensions", value: extensions)
+                        }
                         Text(category["path"] as? String ?? "")
                             .font(.system(size: 12))
                             .foregroundStyle(palette.textSecondary)
@@ -1022,6 +1058,13 @@ struct CategoriesControl: View {
 
     private func save(_ updated: [[String: Any]]) {
         Task { await state.putConfig(["categories": updated]) }
+    }
+
+    private func updateCategory(index: Int, key: String, value: Any) {
+        var updated = categories
+        guard updated.indices.contains(index) else { return }
+        updated[index][key] = value
+        save(updated)
     }
 
     private func choosePath(index: Int) {
@@ -1083,25 +1126,55 @@ struct BandwidthRulesControl: View {
                     .foregroundStyle(palette.textSecondary)
             }
             ForEach(Array(rules.enumerated()), id: \.offset) { index, rule in
-                HStack(spacing: 12) {
-                    Text(daysLabel(rule))
-                        .font(.system(size: 13))
-                        .foregroundStyle(palette.textPrimary)
-                    Text("\(timeLabel(rule["startMinute"])) 〜 \(timeLabel(rule["endMinute"]))")
-                        .font(.system(size: 13).monospacedDigit())
-                        .foregroundStyle(palette.textSecondary)
-                    Text(limitLabel(rule))
-                        .font(.system(size: 13))
-                        .foregroundStyle(palette.textSecondary)
-                    Spacer(minLength: 0)
-                    Button {
-                        deleteRule(index: index)
-                    } label: {
-                        Image(systemName: "trash")
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        ForEach(0..<7, id: \.self) { day in
+                            let selected = selectedDays(rule).contains(day)
+                            Button(["日", "月", "火", "水", "木", "金", "土"][day]) {
+                                toggleDay(index: index, day: day)
+                            }
+                            .glassButton(prominent: selected)
+                            .font(.system(size: 12))
+                            .help(selected ? "この曜日を外す" : "この曜日を追加")
+                        }
+                        Text(selectedDays(rule).isEmpty ? "毎日" : daysLabel(rule))
+                            .font(.system(size: 12))
+                            .foregroundStyle(palette.textSecondary)
+                        Spacer(minLength: 0)
+                        Button {
+                            deleteRule(index: index)
+                        } label: {
+                            Image(systemName: "trash")
+                        }
+                        .glassButton()
+                        .help("削除")
                     }
-                    .glassButton()
-                    .help("削除")
+                    HStack(spacing: 10) {
+                        Text("開始")
+                            .font(.system(size: 12))
+                            .foregroundStyle(palette.textSecondary)
+                        minutePicker(index: index, key: "startMinute", rule: rule)
+                        Text("終了")
+                            .font(.system(size: 12))
+                            .foregroundStyle(palette.textSecondary)
+                        minutePicker(index: index, key: "endMinute", rule: rule)
+                        Text("速度上限")
+                            .font(.system(size: 12))
+                            .foregroundStyle(palette.textSecondary)
+                        NumberField(
+                            palette: palette,
+                            value: (rule["limitKBps"] as? NSNumber)?.intValue ?? 0,
+                            range: 0...1_000_000
+                        ) { value in
+                            updateRule(index: index, key: "limitKBps", value: value)
+                        }
+                        Text("KB/s（0で無制限）")
+                            .font(.system(size: 12))
+                            .foregroundStyle(palette.textMuted)
+                    }
                 }
+                .padding(10)
+                .glassCard(cornerRadius: 10)
             }
             Button {
                 addRule()
@@ -1109,10 +1182,52 @@ struct BandwidthRulesControl: View {
                 Label("時間帯ルールを追加", systemImage: "plus")
             }
             .glassButton()
-            Text("追加したルールは 毎日 0:00〜6:00・速度上限 1024 KB/s で入ります。細かい編集は本家（Flutter版）から行えます。")
+            Text("曜日を選ばない場合は毎日が対象です。開始・終了・速度上限はその場で編集できます。")
                 .font(.system(size: 12))
                 .foregroundStyle(palette.textMuted)
         }
+    }
+
+    private func selectedDays(_ rule: [String: Any]) -> [Int] {
+        (rule["days"] as? [Any])?.compactMap { ($0 as? NSNumber)?.intValue } ?? []
+    }
+
+    private func toggleDay(index: Int, day: Int) {
+        var updated = rules
+        guard updated.indices.contains(index) else { return }
+        var days = selectedDays(updated[index])
+        if days.contains(day) {
+            days.removeAll { $0 == day }
+        } else {
+            days.append(day)
+            days.sort()
+        }
+        updated[index]["days"] = days
+        save(updated)
+    }
+
+    private func updateRule(index: Int, key: String, value: Any) {
+        var updated = rules
+        guard updated.indices.contains(index) else { return }
+        updated[index][key] = value
+        save(updated)
+    }
+
+    private func minutePicker(index: Int, key: String, rule: [String: Any]) -> some View {
+        let current = (rule[key] as? NSNumber)?.intValue ?? 0
+        return Picker("", selection: Binding(
+            get: { current },
+            set: { updateRule(index: index, key: key, value: $0) }
+        )) {
+            ForEach(Array(stride(from: 0, to: 24 * 60, by: 30)), id: \.self) { minute in
+                Text(timeLabel(minute)).tag(minute)
+            }
+            if current % 30 != 0 {
+                Text(timeLabel(current)).tag(current)
+            }
+        }
+        .labelsHidden()
+        .frame(width: 92)
     }
 
     private func daysLabel(_ rule: [String: Any]) -> String {
@@ -1123,8 +1238,11 @@ struct BandwidthRulesControl: View {
     }
 
     private func timeLabel(_ value: Any?) -> String {
-        let minutes = (value as? NSNumber)?.intValue ?? 0
-        return String(format: "%d:%02d", minutes / 60, minutes % 60)
+        timeLabel((value as? NSNumber)?.intValue ?? 0)
+    }
+
+    private func timeLabel(_ minutes: Int) -> String {
+        String(format: "%d:%02d", minutes / 60, minutes % 60)
     }
 
     private func limitLabel(_ rule: [String: Any]) -> String {
@@ -1162,6 +1280,7 @@ struct MirrorsControl: View {
     let palette: TPalette
 
     @State private var newURL = ""
+    @State private var newType = "ghProxy"
 
     private var mirrors: [[String: Any]] {
         let config = state.rawConfig["githubMirror"] as? [String: Any]
@@ -1173,6 +1292,9 @@ struct MirrorsControl: View {
             ForEach(Array(mirrors.enumerated()), id: \.offset) { index, mirror in
                 if !(mirror["isDeleted"] as? Bool ?? false) {
                     HStack(spacing: 10) {
+                        Text(mirror["type"] as? String ?? "")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(palette.textMuted)
                         Text(mirror["url"] as? String ?? "")
                             .font(.system(size: 13))
                             .foregroundStyle(palette.textPrimary)
@@ -1190,6 +1312,12 @@ struct MirrorsControl: View {
                 }
             }
             HStack(spacing: 8) {
+                Picker("", selection: $newType) {
+                    Text("ghProxy").tag("ghProxy")
+                    Text("jsDelivr").tag("jsdelivr")
+                }
+                .labelsHidden()
+                .frame(width: 110)
                 TextField("ミラーURLを入力", text: $newURL)
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
@@ -1212,7 +1340,7 @@ struct MirrorsControl: View {
         guard !url.isEmpty else { return }
         var updated = mirrors
         updated.append([
-            "type": "ghProxy",
+            "type": newType,
             "url": url,
             "isBuiltIn": false,
             "isDeleted": false,
@@ -1368,8 +1496,9 @@ struct RuleRow: View {
     @State private var actionPath = ""
     @State private var actionCategory = ""
     @State private var connections = ""
+    @State private var minSizeMB = ""
+    @State private var maxSizeMB = ""
     @State private var startPaused = false
-    @State private var synced = false
 
     private var enabled: Bool { rule["enabled"] as? Bool ?? true }
 
@@ -1412,6 +1541,8 @@ struct RuleRow: View {
                 ruleField("保存先", text: $actionPath)
                 ruleField("カテゴリ", text: $actionCategory)
                 ruleField("接続数（0で未指定）", text: $connections)
+                ruleField("最小サイズ MB（0で未指定）", text: $minSizeMB)
+                ruleField("最大サイズ MB（0で未指定）", text: $maxSizeMB)
                 HStack(spacing: 10) {
                     Text("一時停止で開始")
                         .font(.system(size: 13))
@@ -1447,7 +1578,7 @@ struct RuleRow: View {
     }
 
     private func sync() {
-        guard !synced else { return }
+        // 編集を開くたびに最新のルール内容へ合わせ直す
         name = rule["name"] as? String ?? ""
         extensions = ((rule["extensions"] as? [Any])?.compactMap { $0 as? String } ?? [])
             .joined(separator: ", ")
@@ -1459,7 +1590,8 @@ struct RuleRow: View {
         actionCategory = action["category"] as? String ?? ""
         connections = "\((action["connections"] as? NSNumber)?.intValue ?? 0)"
         startPaused = action["startPaused"] as? Bool ?? false
-        synced = true
+        minSizeMB = "\(((rule["minSize"] as? NSNumber)?.int64Value ?? 0) / (1024 * 1024))"
+        maxSizeMB = "\(((rule["maxSize"] as? NSNumber)?.int64Value ?? 0) / (1024 * 1024))"
     }
 
     private func save() {
@@ -1471,6 +1603,8 @@ struct RuleRow: View {
         updated["nameContains"] = nameContains
         updated["host"] = host
         updated["protocol"] = proto
+        updated["minSize"] = (Int64(minSizeMB) ?? 0) * 1024 * 1024
+        updated["maxSize"] = (Int64(maxSizeMB) ?? 0) * 1024 * 1024
         var action = rule["action"] as? [String: Any] ?? [:]
         action["path"] = actionPath
         action["category"] = actionCategory
