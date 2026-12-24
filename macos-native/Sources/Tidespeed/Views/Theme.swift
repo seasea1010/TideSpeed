@@ -72,7 +72,7 @@ struct TPalette {
     var railBg: Color { dark ? Color(hex: 0x0A0E14) : Color(hex: 0xE8EBEF) }
     var sideBg: Color { dark ? Color(hex: 0x141922) : Color(hex: 0xEFF1F4) }
     var cardBg: Color { dark ? Color(hex: 0x171D27) : Color(hex: 0xFFFFFF) }
-    var cardHoverBg: Color { dark ? Color(hex: 0x1F2733) : Color(hex: 0xF2F4F7) }
+    var cardHoverBg: Color { dark ? Color(hex: 0x1F2733, alpha: 0.60) : Color(hex: 0xF2F4F7, alpha: 0.70) }
     var surfaceSoft: Color { dark ? Color(hex: 0x232C3A) : Color(hex: 0xEBEEF2) }
     var inputBg: Color { dark ? Color(hex: 0x1B222E) : Color(hex: 0xE7EAF0) }
     var border: Color { dark ? Color(hex: 0x2A3342) : Color(hex: 0xD8DCE3) }
@@ -92,9 +92,9 @@ struct TPalette {
     var success: Color { dark ? Color(hex: 0x81C784) : Color(hex: 0x276B2B) }
 
     /// レール／フィルタの選択中背景（シアン #2EC5D3 の薄塗り）。
-    var itemActiveBg: Color { Color(hex: 0x2EC5D3, alpha: dark ? 0.20 : 0.14) }
+    var itemActiveBg: Color { Color(hex: 0x2EC5D3, alpha: dark ? 0.34 : 0.24) }
     var progressTrack: Color { dark ? Color(hex: 0x2C3646) : Color(hex: 0xDFE3EA) }
-    var taskCardIconBg: Color { dark ? Color(hex: 0x232C3A) : Color(hex: 0xEFF1F4) }
+    var taskCardIconBg: Color { dark ? Color(hex: 0x232C3A, alpha: 0.55) : Color(hex: 0xEFF1F4, alpha: 0.65) }
     var taskMeta: Color { dark ? Color(hex: 0xBDBDC6) : Color(hex: 0x4D4D4D) }
     var searchHint: Color { dark ? Color(hex: 0xA3A3AD) : Color(hex: 0x595959) }
 }

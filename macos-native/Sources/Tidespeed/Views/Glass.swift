@@ -36,14 +36,32 @@ extension View {
                 tidespeedGlass(tint: tint, interactive: interactive),
                 in: .rect(cornerRadius: cornerRadius)
             )
+            .overlay { glassRim(cornerRadius: cornerRadius) }
+            .shadow(color: Color.black.opacity(0.22), radius: 14, x: 0, y: 5)
         } else {
             background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-                }
-                .shadow(color: Color.black.opacity(0.08), radius: 8, x: 0, y: 2)
+                .overlay { glassRim(cornerRadius: cornerRadius) }
+                .shadow(color: Color.black.opacity(0.16), radius: 12, x: 0, y: 4)
         }
+    }
+
+    /// ガラスの縁のハイライト。上辺が光って下辺が沈む二重リムで、
+    /// 暗い背景でも板の輪郭と厚みが見えるようにする。
+    private func glassRim(cornerRadius: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .strokeBorder(
+                LinearGradient(
+                    colors: [
+                        Color.white.opacity(0.38),
+                        Color.white.opacity(0.10),
+                        Color.black.opacity(0.18),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 1
+            )
+            .allowsHitTesting(false)
     }
 
     /// カプセル型のガラス面。状態ピル、バッジ、小さい浮遊ラベルなど。
@@ -54,11 +72,17 @@ extension View {
                 tidespeedGlass(tint: tint, interactive: interactive),
                 in: Capsule()
             )
+            .overlay {
+                Capsule().strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            .shadow(color: Color.black.opacity(0.18), radius: 8, x: 0, y: 3)
         } else {
             background(.ultraThinMaterial, in: Capsule())
                 .overlay {
-                    Capsule().strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                    Capsule().strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
                 }
+                .shadow(color: Color.black.opacity(0.14), radius: 8, x: 0, y: 3)
         }
     }
 
@@ -70,10 +94,15 @@ extension View {
                 tidespeedGlass(tint: tint, interactive: interactive),
                 in: Circle()
             )
+            .overlay {
+                Circle().strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            .shadow(color: Color.black.opacity(0.18), radius: 8, x: 0, y: 3)
         } else {
             background(.ultraThinMaterial, in: Circle())
                 .overlay {
-                    Circle().strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+                    Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
                 }
         }
     }
@@ -156,16 +185,28 @@ struct AmbientBackground: View {
         let dark = palette.dark
         ZStack {
             palette.bg
-            // 本家と同じ配置・濃さ: 左上シアン、左下ブランド緑、
-            // 右上濃紺、下中央ティール。境界が見えない薄さに留める。
-            pool(color: Color(hex: 0x2EC5D3), alpha: dark ? 0.20 : 0.13,
-                 x: -1.15, y: -0.85)
-            pool(color: palette.brand, alpha: dark ? 0.13 : 0.10,
-                 x: -1.25, y: 0.95)
-            pool(color: Color(hex: 0x1D4E89), alpha: dark ? 0.22 : 0.10,
-                 x: 1.2, y: -1.0)
-            pool(color: Color(hex: 0x146B7D), alpha: dark ? 0.12 : 0.07,
-                 x: 0.35, y: 1.25)
+            // 地を少し持ち上げる薄い光。真っ黒な地の上では
+            // 純正ガラスも不透明な板に見えてしまうため。
+            LinearGradient(
+                colors: dark
+                    ? [Color.white.opacity(0.07), Color.clear, Color.black.opacity(0.10)]
+                    : [Color.white.opacity(0.55), Color.clear, Color.black.opacity(0.04)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            // 本家と同じ配置の色だまり（シアン／ブランド緑／濃紺／ティール）。
+            // 中心を画面の縁寄りに置き、濃さも上げて、ガラス越しに
+            // 色が透けて見える強さにする。露骨なグラデーションにはしない。
+            pool(color: Color(hex: 0x2EC5D3), alpha: dark ? 0.42 : 0.30,
+                 x: -0.72, y: -0.62)
+            pool(color: palette.brand, alpha: dark ? 0.34 : 0.26,
+                 x: -0.82, y: 0.78)
+            pool(color: Color(hex: 0x1D4E89), alpha: dark ? 0.46 : 0.28,
+                 x: 0.86, y: -0.72)
+            pool(color: Color(hex: 0x146B7D), alpha: dark ? 0.36 : 0.24,
+                 x: 0.30, y: 0.92)
+            pool(color: Color(hex: 0x2EC5D3), alpha: dark ? 0.20 : 0.16,
+                 x: 0.55, y: 0.18)
         }
         .clipped()
         .ignoresSafeArea()
@@ -173,10 +214,10 @@ struct AmbientBackground: View {
 
     private func pool(color: Color, alpha: Double, x: Double, y: Double) -> some View {
         RadialGradient(
-            colors: [color.opacity(alpha), color.opacity(0)],
+            colors: [color.opacity(alpha), color.opacity(alpha * 0.45), color.opacity(0)],
             center: UnitPoint(x: (x + 1) / 2, y: (y + 1) / 2),
             startRadius: 0,
-            endRadius: 620
+            endRadius: 780
         )
     }
 }

@@ -319,10 +319,15 @@ struct ContentView: View {
                         .font(.system(size: 18))
                         .frame(width: 40, height: 24)
                         .background(active ? palette.itemActiveBg : Color.clear, in: Capsule())
+                    // レール幅78の中に必ず収める。幅を明示しないと
+                    // Textが理想幅ではみ出して左右が切れる。
                     Text(label)
                         .font(.system(size: 10, weight: active ? .bold : .semibold))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.65)
+                        .minimumScaleFactor(0.55)
+                        .truncationMode(.tail)
+                        .multilineTextAlignment(.center)
+                        .frame(width: TLayout.railWidth - 8)
                 }
                 .foregroundStyle(active ? palette.textPrimary : palette.textMuted)
                 .frame(width: TLayout.railWidth)

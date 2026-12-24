@@ -64,6 +64,7 @@ struct SpeedTestPageView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { model.prefetch() }
+        .onDisappear { model.cancelForDisappear() }
     }
 
     private var mainCard: some View {
@@ -179,7 +180,11 @@ final class SpeedTestModel: ObservableObject {
 
     private var targets: [FastTarget] = []
     private var runTask: Task<Void, Never>?
-    private let uploadEngine = FastUploadEngine()
+    private var prefetchTask: Task<Void, Never>?
+    /// 計測世代。古い計測・先読みの完了が新しい状態を上書きしないための印。
+    private var generation = 0
+    /// 実行中の転送フェーズのエンジン（中止で確実に止めるため保持）。
+    private var activeEngine: FastTransferEngine?
 
     var isRunning: Bool {
         phase == .discovering || phase == .pinging
@@ -219,45 +224,78 @@ final class SpeedTestModel: ObservableObject {
 
     /// 画面を開いた時点でサーバーだけ先に取っておく（開始の反応を速くする）。
     func prefetch() {
-        guard targets.isEmpty, !isRunning else { return }
-        Task {
+        guard targets.isEmpty, !isRunning, prefetchTask == nil else { return }
+        let gen = generation
+        prefetchTask = Task { [weak self] in
+            defer { self?.prefetchTask = nil }
             do {
                 let found = try await FastCom.discoverTargets()
-                targets = found
-                serverLabel = found.first?.label ?? ""
+                guard let self, self.generation == gen, !self.isRunning else { return }
+                self.targets = found
+                self.serverLabel = found.first?.label ?? ""
             } catch {
+                guard let self, self.generation == gen, !self.isRunning,
+                      !(error is CancellationError) else { return }
                 // 開始時に再試行するので、ここでは理由だけ小さく出す
-                errorMessage = "サーバー取得に失敗しました（計測開始で再試行します）: \(error.localizedDescription)"
+                self.errorMessage = "サーバー取得に失敗しました（計測開始で再試行します）: \(error.localizedDescription)"
             }
         }
     }
 
     func start() {
         guard !isRunning else { return }
+        generation += 1
+        let gen = generation
+        prefetchTask?.cancel()
+        prefetchTask = nil
         errorMessage = nil
         pingMs = nil
         downloadMbps = nil
         uploadMbps = nil
         liveMbps = 0
         progressFraction = 0
-        runTask = Task { await run() }
+        phase = .discovering
+        runTask = Task { [weak self] in await self?.run(generation: gen) }
     }
 
+    /// 中止ボタン専用。内部の打ち切り（期限・失敗）ではここを通らないので、
+    /// 「計測を中止しました」は本当に中止した時だけ出る。
     func cancel() {
+        guard isRunning else { return }
+        generation += 1
         runTask?.cancel()
-        uploadEngine.cancelAll()
+        runTask = nil
+        activeEngine?.close()
+        activeEngine = nil
         phase = .idle
         liveMbps = 0
         progressFraction = 0
         errorMessage = "計測を中止しました"
     }
 
-    private func run() async {
+    /// 画面を離れたら計測も止める（裏で通信し続けない）。表示は変えない。
+    func cancelForDisappear() {
+        prefetchTask?.cancel()
+        prefetchTask = nil
+        guard isRunning else { return }
+        generation += 1
+        runTask?.cancel()
+        runTask = nil
+        activeEngine?.close()
+        activeEngine = nil
+        phase = .idle
+        liveMbps = 0
+        progressFraction = 0
+    }
+
+    private func run(generation gen: Int) async {
         do {
             if targets.isEmpty {
                 phase = .discovering
-                targets = try await FastCom.discoverTargets()
-                serverLabel = targets.first?.label ?? ""
+                let found = try await FastCom.discoverTargets()
+                guard gen == generation else { return }
+                targets = found
+                serverLabel = found.first?.label ?? ""
             }
             guard let first = targets.first else {
                 throw FastComError.message("Fast.com のサーバーが見つかりませんでした")
@@ -265,26 +303,34 @@ final class SpeedTestModel: ObservableObject {
 
             phase = .pinging
             progressFraction = 0.05
-            pingMs = try await FastCom.measurePing(target: first)
+            let ping = try await FastCom.measurePing(target: first)
+            guard gen == generation else { return }
+            pingMs = ping
 
             phase = .downloading
-            downloadMbps = try await measureTransfer(upload: false)
-            if Task.isCancelled { throw CancellationError() }
+            let download = try await measureTransfer(upload: false, generation: gen)
+            guard gen == generation else { return }
+            downloadMbps = download
 
             phase = .uploading
-            uploadMbps = try await measureTransfer(upload: true)
-            if Task.isCancelled { throw CancellationError() }
+            let upload = try await measureTransfer(upload: true, generation: gen)
+            guard gen == generation else { return }
+            uploadMbps = upload
 
             phase = .done
             progressFraction = 1
             liveMbps = 0
         } catch is CancellationError {
-            // cancel() 側で状態を戻してある
+            // cancel() / cancelForDisappear() 側で状態を戻してある。
+            // 世代が同じままのキャンセルは想定外なので、止まったままに
+            // せず理由を出して失敗にする。
+            guard gen == generation else { return }
+            phase = .failed
+            liveMbps = 0
+            progressFraction = 0
+            errorMessage = "計測が途中で打ち切られました。再計測してください"
         } catch {
-            if Task.isCancelled
-                || (error as NSError).code == NSURLErrorCancelled {
-                return
-            }
+            guard gen == generation else { return }
             phase = .failed
             liveMbps = 0
             progressFraction = 0
@@ -294,52 +340,79 @@ final class SpeedTestModel: ObservableObject {
         }
     }
 
-    /// 4並列で10秒流し、立ち上がり2秒を除いた区間で平均を出す。
-    private func measureTransfer(upload: Bool) async throws -> Double {
-        let duration: TimeInterval = 10
-        let warmup: TimeInterval = 2
+    /// 本家（Flutter版）と同じく8秒流し、立ち上がり1.5秒を除いて平均を出す。
+    /// どの経路でも必ず終わるよう、期限・停滞・全ワーカー失敗の
+    /// 3つの打ち切りを持ち、ワーカー待ちにも上限を付ける。
+    private func measureTransfer(upload: Bool, generation gen: Int) async throws -> Double {
+        let duration: TimeInterval = 8
+        let warmup: TimeInterval = 1.5
         let counter = ByteCounter()
+        let state = TransferState()
+        // フェーズごとに新しいエンジン。期限後に新規リクエストが
+        // 始まって待ちが伸びる競合を、close() で入口ごと塞ぐ。
+        let engine = FastTransferEngine()
+        activeEngine = engine
+        defer {
+            engine.close()
+            if activeEngine === engine { activeEngine = nil }
+        }
         let started = Date()
         let deadline = started.addingTimeInterval(duration)
+        let phaseTargets = targets
 
+        // ワーカーはメインアクターの外で回す（UI更新と競合させない）。
         let workers = (0..<4).map { index in
-            Task {
-                let target = targets[index % targets.count]
+            Task.detached(priority: .userInitiated) {
+                let target = phaseTargets[index % phaseTargets.count]
                 var failures = 0
                 while Date() < deadline, !Task.isCancelled, failures < 3 {
                     do {
                         if upload {
                             try await FastCom.uploadOnce(
                                 target: target, counter: counter,
-                                engine: uploadEngine, deadline: deadline
+                                engine: engine, deadline: deadline
                             )
                         } else {
                             try await FastCom.downloadOnce(
                                 target: target, counter: counter,
-                                engine: uploadEngine, deadline: deadline
+                                engine: engine, deadline: deadline
                             )
                         }
                         failures = 0
+                        state.recordSuccess()
                     } catch is CancellationError {
-                        return
+                        break
                     } catch {
+                        // 期限後・close後の中止は失敗として数えない
+                        if Date() >= deadline || engine.isClosed { break }
                         failures += 1
+                        state.recordFailure(error)
                         try? await Task.sleep(nanoseconds: 200_000_000)
                     }
                 }
+                state.recordFinished()
             }
         }
 
         var warmupBytes: Int64 = 0
+        var warmupAt: TimeInterval = 0
         var warmupTaken = false
         var lastBytes: Int64 = 0
         var lastTime = Date()
-        while Date() < deadline, !Task.isCancelled {
+        var lastProgressAt = started
+        var lastProgressBytes: Int64 = 0
+        var stallError: String?
+        while Date() < deadline, !Task.isCancelled, gen == generation {
             try? await Task.sleep(nanoseconds: 200_000_000)
             let now = Date()
             let bytes = counter.value
+            if bytes > lastProgressBytes {
+                lastProgressBytes = bytes
+                lastProgressAt = now
+            }
             if !warmupTaken, now.timeIntervalSince(started) >= warmup {
                 warmupBytes = bytes
+                warmupAt = now.timeIntervalSince(started)
                 warmupTaken = true
             }
             let dt = now.timeIntervalSince(lastTime)
@@ -351,24 +424,62 @@ final class SpeedTestModel: ObservableObject {
             lastTime = now
             let elapsed = now.timeIntervalSince(started)
             let base = upload ? 0.55 : 0.1
-            progressFraction = base + min(1, elapsed / duration) * 0.4
+            progressFraction = base + min(1, elapsed / duration) * (upload ? 0.45 : 0.4)
+
+            // 全ワーカーが失敗で終わっていたら、期限まで待たず理由を出す
+            if state.finishedWorkers >= workers.count {
+                break
+            }
+            // 通信が止まったままなら期限を待たず打ち切る（静かに止まらない）
+            if now.timeIntervalSince(lastProgressAt) > 5 {
+                stallError = bytes > 0
+                    ? "通信が途中で止まりました（5秒間データが来ませんでした）"
+                    : "サーバーからデータが来ませんでした（5秒間応答なし）"
+                break
+            }
         }
         workers.forEach { $0.cancel() }
-        uploadEngine.cancelAll()
-        // ワーカーの終了を少し待ってから集計する
-        for worker in workers { _ = await worker.value }
+        engine.close()
+        // ワーカーの終了待ちにも上限を付ける。万一戻らなくても
+        // ここで固まらず、集計かエラー表示へ進む。
+        await Self.waitForWorkers(workers, timeout: 3)
 
-        if Task.isCancelled { throw CancellationError() }
+        if Task.isCancelled || gen != generation { throw CancellationError() }
+        if let stallError {
+            throw FastComError.message(
+                (upload ? "アップロード" : "ダウンロード") + "できませんでした: " + stallError
+                + (state.lastFailureDescription.map { "（\($0)）" } ?? "")
+            )
+        }
         let total = counter.value
         let measuredBytes = warmupTaken ? total - warmupBytes : total
-        let measuredSeconds = warmupTaken ? duration - warmup : duration
-        guard measuredBytes > 0 else {
+        let elapsed = min(duration, Date().timeIntervalSince(started))
+        let measuredSeconds = warmupTaken ? max(0.1, elapsed - warmupAt) : max(0.1, elapsed)
+        guard measuredBytes > 0, state.successes > 0 || total > 0 else {
             throw FastComError.message(
-                upload ? "アップロードできませんでした（サーバーが応答しませんでした）"
-                       : "ダウンロードできませんでした（サーバーが応答しませんでした）"
+                (upload ? "アップロード" : "ダウンロード") + "できませんでした"
+                + (state.lastFailureDescription.map { ": \($0)" }
+                   ?? "（サーバーが応答しませんでした）")
             )
         }
         return Double(measuredBytes) * 8 / measuredSeconds / 1_000_000
+    }
+
+    private static func waitForWorkers(
+        _ workers: [Task<Void, Never>], timeout: TimeInterval
+    ) async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                for worker in workers { _ = await worker.value }
+            }
+            group.addTask {
+                try? await Task.sleep(
+                    nanoseconds: UInt64(timeout * 1_000_000_000)
+                )
+            }
+            _ = await group.next()
+            group.cancelAll()
+        }
     }
 }
 
@@ -401,7 +512,44 @@ final class ByteCounter: @unchecked Sendable {
 
     func add(_ delta: Int64) {
         lock.lock()
-        bytes += delta
+        bytes = max(0, bytes + delta)
+        lock.unlock()
+    }
+}
+
+/// 転送フェーズのワーカー状態（全滅・停滞の早期検出用）。
+final class TransferState: @unchecked Sendable {
+    private let lock = NSLock()
+    private var finished = 0
+    private var successCount = 0
+    private var lastFailure: String?
+
+    var finishedWorkers: Int {
+        lock.lock(); defer { lock.unlock() }
+        return finished
+    }
+
+    var successes: Int {
+        lock.lock(); defer { lock.unlock() }
+        return successCount
+    }
+
+    var lastFailureDescription: String? {
+        lock.lock(); defer { lock.unlock() }
+        return lastFailure
+    }
+
+    func recordFinished() {
+        lock.lock(); finished += 1; lock.unlock()
+    }
+
+    func recordSuccess() {
+        lock.lock(); successCount += 1; lock.unlock()
+    }
+
+    func recordFailure(_ error: Error) {
+        lock.lock()
+        lastFailure = error.localizedDescription
         lock.unlock()
     }
 }
@@ -413,8 +561,9 @@ enum FastCom {
 
     private static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 15
-        config.timeoutIntervalForResource = 30
+        config.timeoutIntervalForRequest = 10
+        config.timeoutIntervalForResource = 15
+        config.waitsForConnectivity = false
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: config)
     }()
@@ -511,11 +660,13 @@ enum FastCom {
     static func measurePing(target: FastTarget) async throws -> Double {
         var samples: [Double] = []
         var lastError: Error?
+        let pingDeadline = Date().addingTimeInterval(8)
         for _ in 0..<5 {
+            if Date() >= pingDeadline { break }
             if Task.isCancelled { throw CancellationError() }
             var request = URLRequest(url: rangeURL(target.url, bytes: 0))
             request.httpMethod = "HEAD"
-            request.timeoutInterval = 5
+            request.timeoutInterval = max(1, min(5, pingDeadline.timeIntervalSinceNow))
             let started = Date()
             do {
                 let (_, response) = try await session.data(for: request)
@@ -537,31 +688,34 @@ enum FastCom {
 
     static func downloadOnce(
         target: FastTarget, counter: ByteCounter,
-        engine: FastUploadEngine, deadline: Date
+        engine: FastTransferEngine, deadline: Date
     ) async throws {
+        if engine.isClosed || Date() >= deadline { throw CancellationError() }
         var request = URLRequest(url: rangeURL(target.url, bytes: rangeBytes))
-        request.timeoutInterval = 15
+        // 期限を大きく超えて待たない（期限＋2秒で必ず戻る）
+        request.timeoutInterval = max(2, deadline.timeIntervalSinceNow + 2)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         let status = try await engine.download(request: request, counter: counter)
         guard (200..<300).contains(status) else {
             throw FastComError.message("ダウンロードに失敗しました（HTTP \(status)）")
         }
-        _ = deadline
     }
 
     static func uploadOnce(
         target: FastTarget, counter: ByteCounter,
-        engine: FastUploadEngine, deadline: Date
+        engine: FastTransferEngine, deadline: Date
     ) async throws {
+        if engine.isClosed || Date() >= deadline { throw CancellationError() }
         var request = URLRequest(url: rangeURL(target.url, bytes: rangeBytes))
         request.httpMethod = "POST"
         request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-        request.timeoutInterval = 20
+        request.timeoutInterval = max(2, deadline.timeIntervalSinceNow + 2)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         let payload = uploadPayload
         let status = try await engine.upload(request: request, data: payload, counter: counter)
         guard (200..<300).contains(status) else {
             throw FastComError.message("アップロードに失敗しました（HTTP \(status)）")
         }
-        _ = deadline
     }
 }
 
@@ -575,43 +729,103 @@ extension URL {
     }
 }
 
-/// アップロード進捗（didSendBodyData）で実送信バイトを数える。
-/// エラー応答の分は差し引く。
-final class FastUploadEngine: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+/// 転送エンジン。受信（didReceive data）と送信（didSendBodyData）の
+/// 実バイトを数える。エラー応答の分は数えない。
+/// フェーズごとに作り、close() で新規開始を塞いで実行中も止める。
+/// SwiftタスクのキャンセルもURLSessionタスクへ伝播させる。
+final class FastTransferEngine: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private var continuations: [Int: CheckedContinuation<Int, Error>] = [:]
     private var lastSent: [Int: Int64] = [:]
     private var counted: [Int: Int64] = [:]
     private var counters: [Int: ByteCounter] = [:]
     private var tasks: [Int: URLSessionTask] = [:]
+    private var statuses: [Int: Int] = [:]
+    private var closed = false
     private lazy var session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 20
-        config.timeoutIntervalForResource = 30
+        config.timeoutIntervalForRequest = 12
+        config.timeoutIntervalForResource = 15
+        config.waitsForConnectivity = false
+        config.httpMaximumConnectionsPerHost = 8
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.urlCache = nil
         return URLSession(configuration: config, delegate: self, delegateQueue: nil)
     }()
 
+    var isClosed: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return closed
+    }
+
+    /// 以後の新規リクエストを拒否し、実行中のタスクを全部止める。
+    func close() {
+        lock.lock()
+        closed = true
+        let current = Array(tasks.values)
+        lock.unlock()
+        current.forEach { $0.cancel() }
+    }
+
     func upload(request: URLRequest, data: Data, counter: ByteCounter) async throws -> Int {
-        try await withCheckedThrowingContinuation { continuation in
-            let task = session.uploadTask(with: request, from: data)
-            lock.lock()
-            continuations[task.taskIdentifier] = continuation
-            counters[task.taskIdentifier] = counter
-            tasks[task.taskIdentifier] = task
-            lock.unlock()
-            task.resume()
-        }
+        try await perform(counter: counter) { self.session.uploadTask(with: request, from: data) }
     }
 
     func download(request: URLRequest, counter: ByteCounter) async throws -> Int {
-        try await withCheckedThrowingContinuation { continuation in
-            let task = session.dataTask(with: request)
+        try await perform(counter: counter) { self.session.dataTask(with: request) }
+    }
+
+    private func perform(
+        counter: ByteCounter,
+        makeTask: () -> URLSessionTask
+    ) async throws -> Int {
+        if isClosed || Task.isCancelled { throw CancellationError() }
+        let taskBox = TaskBox()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let task = makeTask()
+                taskBox.set(task)
+                lock.lock()
+                if closed {
+                    lock.unlock()
+                    continuation.resume(throwing: CancellationError())
+                    return
+                }
+                continuations[task.taskIdentifier] = continuation
+                counters[task.taskIdentifier] = counter
+                tasks[task.taskIdentifier] = task
+                lock.unlock()
+                if Task.isCancelled {
+                    task.cancel()
+                } else {
+                    task.resume()
+                }
+            }
+        } onCancel: {
+            taskBox.cancel()
+        }
+    }
+
+    /// キャンセル伝播用にタスク参照を保持する箱。
+    private final class TaskBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var task: URLSessionTask?
+        private var cancelRequested = false
+
+        func set(_ task: URLSessionTask) {
             lock.lock()
-            continuations[task.taskIdentifier] = continuation
-            counters[task.taskIdentifier] = counter
-            tasks[task.taskIdentifier] = task
+            self.task = task
+            let shouldCancel = cancelRequested
             lock.unlock()
-            task.resume()
+            if shouldCancel { task.cancel() }
+        }
+
+        func cancel() {
+            lock.lock()
+            cancelRequested = true
+            let current = task
+            lock.unlock()
+            current?.cancel()
         }
     }
 
@@ -620,30 +834,48 @@ final class FastUploadEngine: NSObject, URLSessionDataDelegate, @unchecked Senda
         didReceive response: URLResponse,
         completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
     ) {
-        // エラー応答の本文は数えない
-        if let http = response as? HTTPURLResponse,
-           !(200..<300).contains(http.statusCode) {
-            completionHandler(.cancel)
-        } else {
-            completionHandler(.allow)
+        if let http = response as? HTTPURLResponse {
+            lock.lock()
+            statuses[dataTask.taskIdentifier] = http.statusCode
+            lock.unlock()
+            // エラー応答の本文は数えない。自分で止めた分は
+            // didCompleteWithError 側でステータスとして返す。
+            if !(200..<300).contains(http.statusCode) {
+                completionHandler(.cancel)
+                return
+            }
         }
+        completionHandler(.allow)
     }
 
     func urlSession(
         _ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data
     ) {
         lock.lock()
+        let status = statuses[dataTask.taskIdentifier]
+        guard status == nil || (200..<300).contains(status!) else {
+            lock.unlock()
+            return
+        }
         counted[dataTask.taskIdentifier, default: 0] += Int64(data.count)
         let counter = counters[dataTask.taskIdentifier]
         lock.unlock()
         counter?.add(Int64(data.count))
     }
 
-    func cancelAll() {
-        lock.lock()
-        let current = Array(tasks.values)
-        lock.unlock()
-        current.forEach { $0.cancel() }
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        // 本家と同じく、検証済み宛先（https の *.nflxvideo.net）以外へは
+        // リダイレクトを追わない。
+        if let url = request.url, FastCom.isFastTarget(url) {
+            completionHandler(request)
+        } else {
+            completionHandler(nil)
+        }
     }
 
     func urlSession(
@@ -669,14 +901,24 @@ final class FastUploadEngine: NSObject, URLSessionDataDelegate, @unchecked Senda
         let continuation = continuations.removeValue(forKey: task.taskIdentifier)
         let counter = counters.removeValue(forKey: task.taskIdentifier)
         let sent = counted.removeValue(forKey: task.taskIdentifier) ?? 0
+        let recordedStatus = statuses.removeValue(forKey: task.taskIdentifier)
         lastSent.removeValue(forKey: task.taskIdentifier)
         tasks.removeValue(forKey: task.taskIdentifier)
         lock.unlock()
 
-        let status = (task.response as? HTTPURLResponse)?.statusCode ?? -1
+        let status = recordedStatus
+            ?? (task.response as? HTTPURLResponse)?.statusCode ?? -1
         if let error {
+            // エラー応答を自分で止めた場合は、キャンセルではなく
+            // HTTPステータスとして返す（理由が画面に出る）。
+            if !(200..<300).contains(status), status > 0,
+               (error as NSError).code == NSURLErrorCancelled {
+                counter?.add(-sent)
+                continuation?.resume(returning: status)
+                return
+            }
             // 中止・失敗の分は数えない。ただし計測終了時の中止でも
-            // 送信済み分まで消すと過小になるため、HTTP応答が無い
+            // 転送済み分まで消すと過小になるため、HTTP応答が無い
             // 失敗だけ差し引く（拡張の onabort と同じ扱い）。
             if (error as NSError).code != NSURLErrorCancelled {
                 counter?.add(-sent)
