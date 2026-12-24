@@ -152,7 +152,7 @@ struct SpeedTestPageView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 14)
+        .contentCard(cornerRadius: 14)
     }
 
     static func formatMbps(_ value: Double) -> String {

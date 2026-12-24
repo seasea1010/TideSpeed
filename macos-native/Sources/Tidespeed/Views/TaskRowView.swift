@@ -68,7 +68,7 @@ struct TaskRowView: View {
         }
         .padding(.horizontal, 17)
         .frame(minHeight: TLayout.taskRowHeight)
-        .glassCard(cornerRadius: TLayout.controlRadius, interactive: true)
+        .contentCard(cornerRadius: TLayout.controlRadius)
         .contentShape(Rectangle())
         .gesture(
             TapGesture(count: 2).onEnded {

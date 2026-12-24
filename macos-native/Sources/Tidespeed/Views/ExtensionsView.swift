@@ -367,7 +367,7 @@ struct ExtensionsPageView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(20)
-        .glassCard(cornerRadius: 14)
+        .contentCard(cornerRadius: 14)
     }
 
     private func reload() async {
@@ -425,7 +425,7 @@ struct ExtensionCard: View {
                     .font(.system(size: 18))
                     .foregroundStyle(palette.textSecondary)
                     .frame(width: 36, height: 36)
-                    .glassCard(cornerRadius: 12)
+                    .contentCard(cornerRadius: 12)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
                         Text(title)
@@ -548,7 +548,7 @@ struct ExtensionCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .glassCard(cornerRadius: 14, interactive: true)
+        .contentCard(cornerRadius: 14)
     }
 
     private func syncSettingValues() {
@@ -818,7 +818,7 @@ struct StoreExtensionCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .glassCard(cornerRadius: 14, interactive: true)
+        .contentCard(cornerRadius: 14)
     }
 
     @ViewBuilder
@@ -834,13 +834,13 @@ struct StoreExtensionCard: View {
                 }
             }
             .frame(width: 36, height: 36)
-            .glassCard(cornerRadius: 12)
+            .contentCard(cornerRadius: 12)
         } else {
             Image(systemName: "puzzlepiece.extension")
                 .font(.system(size: 18))
                 .foregroundStyle(palette.textSecondary)
                 .frame(width: 36, height: 36)
-                .glassCard(cornerRadius: 12)
+                .contentCard(cornerRadius: 12)
         }
     }
 }

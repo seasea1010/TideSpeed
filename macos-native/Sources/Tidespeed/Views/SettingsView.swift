@@ -929,7 +929,7 @@ struct ListValueEditor: View {
                 .scrollContentBackground(.hidden)
                 .frame(height: 84)
                 .padding(8)
-                .glassCard(cornerRadius: 10, interactive: true)
+                .contentCard(cornerRadius: 10)
                 .focused($focused)
                 .onAppear { text = values.joined(separator: "\n") }
                 .onChange(of: values) { newValues in
@@ -1194,7 +1194,7 @@ struct BandwidthRulesControl: View {
                     }
                 }
                 .padding(10)
-                .glassCard(cornerRadius: 10)
+                .contentCard(cornerRadius: 10)
             }
             Button {
                 addRule()
@@ -1582,7 +1582,7 @@ struct RuleRow: View {
             }
         }
         .padding(12)
-        .glassCard(cornerRadius: 10)
+        .contentCard(cornerRadius: 10)
         .onAppear { sync() }
     }
 
