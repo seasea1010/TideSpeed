@@ -85,7 +85,11 @@ class FilterSidebar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          const SpeedMonitorCard(),
+          SpeedMonitorCard(
+            downloadBytesPerSecond: tasks
+                .where((task) => task.status == TaskStatus.downloading && !task.waiting)
+                .fold(0, (total, task) => total + (task.speedBytes ?? 0)),
+          ),
         ],
       ),
     );

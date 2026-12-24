@@ -13,6 +13,7 @@ import '../../api/model/switch_extension.dart';
 import '../../api/model/task.dart';
 import '../../api/model/update_check_extension_resp.dart';
 import '../../api/model/update_extension_settings.dart';
+import '../../api/model/webpage.dart';
 import '../window/app_window_appearance.dart';
 import 'capability_rpc.dart';
 import 'gopeed_capability.dart';
@@ -83,7 +84,9 @@ RpcCodecRegistry createAppCapabilityCodecs() {
           .map((item) => Extension.fromJson(item as Map<String, dynamic>))
           .toList(growable: false),
     )
-    ..register<UpdateCheckExtensionResp>((json) => UpdateCheckExtensionResp.fromJson(json! as Map<String, dynamic>));
+    ..register<UpdateCheckExtensionResp>((json) => UpdateCheckExtensionResp.fromJson(json! as Map<String, dynamic>))
+    ..register<WebpageRequest>((json) => WebpageRequest.fromJson(json! as Map<String, dynamic>))
+    ..register<WebpageJob>((json) => WebpageJob.fromJson(json! as Map<String, dynamic>));
   return codecs;
 }
 
@@ -171,7 +174,9 @@ void _bindGopeed(CapabilityRegistry registry, _ConfigStore configStore) {
     ..bind(GopeedMethods.testWebhook, (url) async {
       await api.testWebhook(url);
       return const RpcUnit();
-    });
+    })
+    ..bind(GopeedMethods.startWebpageDownload, api.startWebpageDownload)
+    ..bind(GopeedMethods.getWebpageJob, api.getWebpageJob);
 }
 
 // Preserve fields owned by storage capabilities when saving a full config snapshot.

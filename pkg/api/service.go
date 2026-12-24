@@ -84,6 +84,8 @@ func NewService(downloader *download.Downloader) (*Service, error) {
 		newRoute(http.MethodGet, "/api/v1/extensions/{identity}/update", service.updateCheckExtension),
 		newRoute(http.MethodPost, "/api/v1/extensions/{identity}/update", service.updateExtension),
 		newRoute(http.MethodPost, "/api/v1/webhook/test", service.testWebhook),
+		newRoute(http.MethodPost, "/api/v1/webpage", service.createWebpageJob),
+		newRoute(http.MethodGet, "/api/v1/webpage/{id}", service.getWebpageJob),
 		newRoute(http.MethodPost, "/api/v1/tasks/{id}/virustotal", service.scanTaskVirusTotal),
 		newRoute(http.MethodPost, "/api/v1/extensions/{identity}/virustotal", service.scanExtensionVirusTotal),
 	}

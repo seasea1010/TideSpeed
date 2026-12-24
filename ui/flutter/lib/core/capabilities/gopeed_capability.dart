@@ -10,6 +10,7 @@ import '../../api/model/switch_extension.dart';
 import '../../api/model/task.dart';
 import '../../api/model/update_check_extension_resp.dart';
 import '../../api/model/update_extension_settings.dart';
+import '../../api/model/webpage.dart';
 import 'capability_rpc.dart';
 
 abstract final class GopeedMethods {
@@ -39,6 +40,8 @@ abstract final class GopeedMethods {
   static const checkExtensionUpdate = RpcMethod<String, UpdateCheckExtensionResp>('gopeed.extension.checkUpdate');
   static const updateExtension = RpcMethod<String, RpcUnit>('gopeed.extension.update');
   static const testWebhook = RpcMethod<String, RpcUnit>('gopeed.webhook.test');
+  static const startWebpageDownload = RpcMethod<WebpageRequest, String>('gopeed.webpage.start');
+  static const getWebpageJob = RpcMethod<String, WebpageJob>('gopeed.webpage.job');
 }
 
 class GopeedService {
@@ -113,4 +116,9 @@ class GopeedService {
   Future<void> updateExtension(String identity) async => _invoker.invoke(GopeedMethods.updateExtension, identity);
 
   Future<void> testWebhook(String url) async => _invoker.invoke(GopeedMethods.testWebhook, url);
+
+  Future<String> startWebpageDownload(WebpageRequest request) =>
+      _invoker.invoke(GopeedMethods.startWebpageDownload, request);
+
+  Future<WebpageJob> getWebpageJob(String id) => _invoker.invoke(GopeedMethods.getWebpageJob, id);
 }

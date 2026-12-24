@@ -16,6 +16,7 @@ import 'model/task.dart';
 import 'model/update_check_extension_resp.dart';
 import 'model/update_extension_settings.dart';
 import 'model/virustotal.dart';
+import 'model/webpage.dart';
 
 class ApiTimeoutException implements Exception {
   const ApiTimeoutException(this.message);
@@ -246,4 +247,16 @@ Future<ExtensionVirusTotalResult> scanExtensionVirusTotal(String identity, {bool
     data: {'upload': upload},
   ),
   (json) => ExtensionVirusTotalResult.fromJson(json as Map<String, dynamic>),
+);
+
+/// Starts a site download job and returns its id. Poll
+/// [getWebpageJob] for progress.
+Future<String> startWebpageDownload(WebpageRequest request) => _parse<String>(
+  () => _request('api/v1/webpage', method: 'POST', data: request.toJson()),
+  (json) => (json as Map<String, dynamic>)['id'] as String,
+);
+
+Future<WebpageJob> getWebpageJob(String id) => _parse<WebpageJob>(
+  () => _request('api/v1/webpage/${Uri.encodeComponent(id)}'),
+  (json) => WebpageJob.fromJson(json as Map<String, dynamic>),
 );

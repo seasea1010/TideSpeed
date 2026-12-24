@@ -12,6 +12,8 @@ import '../../features/extensions/application/extensions_controller.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/browser/presentation/pages/browser_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/speed_test/presentation/pages/speed_test_page.dart';
+import '../../features/site_download/presentation/pages/site_download_page.dart';
 import '../../api/model/create_task.dart';
 import '../../core/window/app_window_chrome.dart';
 import '../../core/window/app_window_launcher.dart';
@@ -89,6 +91,14 @@ class AppRouter {
             ),
           ),
         ],
+      ),
+      GoRoute(
+        path: isMobile ? 'speed-test' : '/speed-test',
+        builder: _runtimePage((context, state) => const SpeedTestPage()),
+      ),
+      GoRoute(
+        path: isMobile ? 'site-download' : '/site-download',
+        builder: _runtimePage((context, state) => const SiteDownloadPage()),
       ),
       GoRoute(
         path: isMobile ? 'settings' : '/settings',

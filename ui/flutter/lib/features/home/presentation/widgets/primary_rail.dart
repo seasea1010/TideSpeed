@@ -9,7 +9,7 @@ import '../../../../shared/widgets/app_tooltip.dart';
 import '../../../../shared/widgets/gopeed_app_mark.dart';
 import '../../../../l10n/l10n.dart';
 
-enum RailSection { tasks, browser, extensions, settings }
+enum RailSection { tasks, browser, extensions, speedTest, siteDownload, settings }
 
 class PrimaryRail extends StatelessWidget {
   const PrimaryRail({super.key, this.activeSection = RailSection.tasks});
@@ -76,6 +76,22 @@ class PrimaryRail extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             _RailItem(
+              key: const ValueKey('primary-rail-speed-test-item'),
+              icon: Icons.speed_rounded,
+              label: context.l10n.connectionTest,
+              active: activeSection == RailSection.speedTest,
+              onTap: () => context.go('/speed-test'),
+            ),
+            const SizedBox(height: 28),
+            _RailItem(
+              key: const ValueKey('primary-rail-site-download-item'),
+              icon: Icons.web_asset_rounded,
+              label: context.l10n.siteDownload,
+              active: activeSection == RailSection.siteDownload,
+              onTap: () => context.go('/site-download'),
+            ),
+            const SizedBox(height: 28),
+            _RailItem(
               icon: Icons.settings_outlined,
               label: context.l10n.setting,
               active: activeSection == RailSection.settings,
@@ -131,6 +147,22 @@ class PrimaryBottomNavigation extends StatelessWidget {
                     label: context.l10n.extensions,
                     active: activeSection == RailSection.extensions,
                     onTap: () => context.go('/extensions'),
+                  ),
+                ),
+                Expanded(
+                  child: _BottomNavItem(
+                    icon: Icons.speed_rounded,
+                    label: context.l10n.connectionTest,
+                    active: activeSection == RailSection.speedTest,
+                    onTap: () => context.go('/speed-test'),
+                  ),
+                ),
+                Expanded(
+                  child: _BottomNavItem(
+                    icon: Icons.web_asset_rounded,
+                    label: context.l10n.siteDownload,
+                    active: activeSection == RailSection.siteDownload,
+                    onTap: () => context.go('/site-download'),
                   ),
                 ),
                 Expanded(

@@ -1,4 +1,5 @@
 {
+  "@@locale": "ja",
   "unableOpenDownloadProgressWindow": "ダウンロードの進捗ウィンドウを開けませんでした",
   "cancelDownload": "ダウンロードをキャンセル",
   "downloadProgressWindow": "ダウンロードの進捗ウィンドウ",
@@ -412,7 +413,13 @@
   "browserExtensionDescription": "Chrome / Thorium / LumoなどChromium系ブラウザーにインストールすると、ダウンロードを直接Tidespeedへ送れます",
   "browserExtensionHostRegistered": "接続用ホスト: 登録済み",
   "browserExtensionHostFailed": "接続用ホスト: 登録に失敗しました（{error}）",
-  "@browserExtensionHostFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@browserExtensionHostFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "desktopNotificationDescription": "タスクが完了または失敗したときにシステム通知を表示します",
   "backgroundLocationKeepAliveDescription": "位置情報へのアクセスを使って、バックグラウンドでもダウンロードを続けます",
   "backgroundContinuedProcessingDescription": "iOSの継続処理とシステムのLive Activityを使って、位置情報を使わずにダウンロードを続けます",
@@ -956,5 +963,104 @@
   "browserProfileStartFresh": "新規プロファイルで開く",
   "browserProfileCrashLeftover": "前回終了時に暗号化されなかったプロファイルを取り込みました",
   "browserProfileSealFailed": "ブラウザのプロファイルを暗号化できませんでした。次回起動時に取り込みます。",
-  "browserProfilePreparing": "ブラウザのプロファイルを準備しています…"
+  "browserProfilePreparing": "ブラウザのプロファイルを準備しています…",
+  "connectionTest": "接続テスト",
+  "connectionTestDescription": "Fast.com（Netflix）でPing・下り・上りの速度を計測します。",
+  "connectionTestPrivacy": "計測ボタンを押したときだけFast.comへ通信します。自動で計測したり、常時通信したりはしません。",
+  "connectionTestStart": "計測を開始",
+  "connectionTestAgain": "もう一度計測",
+  "connectionTestCancel": "キャンセル",
+  "connectionTestCancelled": "計測をキャンセルしました",
+  "connectionTestDiscovering": "サーバーを探しています…",
+  "connectionTestPingPhase": "Pingを計測しています…",
+  "connectionTestDownloadPhase": "下りを計測しています…",
+  "connectionTestUploadPhase": "上りを計測しています…",
+  "connectionTestDone": "計測が完了しました",
+  "connectionTestPing": "Ping",
+  "connectionTestJitter": "ジッター",
+  "connectionTestDownload": "下り",
+  "connectionTestUpload": "上り",
+  "connectionTestServer": "サーバー",
+  "connectionTestErrorDiscovery": "Fast.comのサーバーを取得できませんでした。接続を確認してもう一度お試しください。",
+  "connectionTestErrorPing": "Pingを計測できませんでした。",
+  "connectionTestErrorDownload": "下りの計測に失敗しました。",
+  "connectionTestErrorUpload": "上りの計測に失敗しました。",
+  "connectionTestErrorDetail": "詳細: {detail}",
+  "@connectionTestErrorDetail": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "siteDownload": "サイトダウンロード",
+  "siteDownloadDescription": "WebページをHTMLと画像・CSSなどのリソースごと、zipにまとめて保存します。",
+  "siteDownloadUrl": "URL",
+  "siteDownloadUrlHint": "https://example.com/",
+  "siteDownloadMode": "保存方法",
+  "siteDownloadModeFull": "フル保存",
+  "siteDownloadModeHtml": "HTMLだけ",
+  "siteDownloadModeDescription": "フル保存は「サイト名_Full_save.zip」、HTMLだけは「サイト名_HTML_only.zip」という名前で保存します。",
+  "siteDownloadExclude": "取得しないもの",
+  "siteDownloadExcludeImages": "画像",
+  "siteDownloadExcludeStyles": "CSS",
+  "siteDownloadExcludeScripts": "JavaScript",
+  "siteDownloadExcludeFonts": "フォント",
+  "siteDownloadExcludeMedia": "動画・音声",
+  "siteDownloadExcludeFrames": "iframe・埋め込み",
+  "siteDownloadExcludeOther": "その他",
+  "siteDownloadSameDomainOnly": "外部ドメインのリソースを取得しない",
+  "siteDownloadSameDomainOnlyDescription": "サブドメインも外部として扱います。取得しないリソースは、保存したHTMLの中で元のURLのまま残ります。",
+  "siteDownloadLimits": "上限と並列数",
+  "siteDownloadMaxResources": "件数上限",
+  "siteDownloadMaxFileSize": "1ファイル上限 (MB)",
+  "siteDownloadMaxTotalSize": "合計上限 (MB)",
+  "siteDownloadConcurrency": "並列ダウンロード数",
+  "siteDownloadStart": "ダウンロード開始",
+  "siteDownloadRunning": "ダウンロード中…",
+  "siteDownloadDone": "保存しました",
+  "siteDownloadFailedResources": "取得できなかったリソース",
+  "siteDownloadInvalidUrl": "http:// か https:// のURLを1件入れてください",
+  "siteDownloadProgress": "{finished} / {total} 件（保存 {completed} 件・失敗 {failed} 件）",
+  "@siteDownloadProgress": {
+    "placeholders": {
+      "finished": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "completed": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "siteDownloadSavedTo": "保存先: {path}",
+  "@siteDownloadSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "siteDownloadError": "エラー: {detail}",
+  "@siteDownloadError": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "siteDownloadEnable": "有効にする",
+  "siteDownloadFailedMore": "ほか {count} 件",
+  "@siteDownloadFailedMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }
