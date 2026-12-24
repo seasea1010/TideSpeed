@@ -62,6 +62,7 @@ struct SpeedTestPageView: View {
             .frame(maxWidth: 760, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
         }
+        .softScrollEdgeTop()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { model.prefetch() }
         .onDisappear { model.cancelForDisappear() }

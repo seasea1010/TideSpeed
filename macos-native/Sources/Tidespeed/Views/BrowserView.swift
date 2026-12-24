@@ -27,8 +27,20 @@ struct BrowserPageView: View {
         TPalette(dark: colorScheme == .dark, themeColorKey: state.themeColorKey)
     }
 
+    @ViewBuilder
     var body: some View {
-        VStack(spacing: 0) {
+        if #available(macOS 26.0, *) {
+            browserContent
+                .safeAreaBar(edge: .top, spacing: 0) { toolbar }
+        } else {
+            VStack(spacing: 0) {
+                toolbar
+                browserContent
+            }
+        }
+    }
+
+    private var toolbar: some View {
             HStack(spacing: 8) {
                 iconButton(systemImage: "chevron.left", help: "戻る", disabled: !canGoBack) {
                     webView.goBack()
@@ -49,6 +61,7 @@ struct BrowserPageView: View {
                         .font(.system(size: 13))
                         .foregroundStyle(palette.searchHint)
                     TextField("URLを入力", text: $addressText)
+                        .accessibilityLabel("アドレス")
                         .textFieldStyle(.plain)
                         .font(.system(size: 14))
                         .foregroundStyle(palette.textPrimary)
@@ -69,7 +82,10 @@ struct BrowserPageView: View {
             .padding(.horizontal, 24)
             .frame(height: TLayout.contentHeaderHeight)
             .padding(.top, TLayout.glassFloatingInset)
+    }
 
+    private var browserContent: some View {
+        VStack(spacing: 0) {
             if let notice {
                 HStack(spacing: 10) {
                     Image(systemName: "arrow.down.circle.fill")
@@ -137,6 +153,7 @@ struct BrowserPageView: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .help(help)
+.accessibilityLabel(help)
     }
 
     private func loadAddress() {

@@ -89,6 +89,7 @@ enum RailSection {
 struct ContentView: View {
     @EnvironmentObject private var state: AppState
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var section: RailSection = .tasks
     @State private var filter: SidebarFilter = .downloading
@@ -247,6 +248,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .help("タスク")
+.accessibilityLabel("タスク")
             .frame(height: TLayout.contentHeaderHeight)
 
             Spacer().frame(height: 8)
@@ -328,11 +330,12 @@ struct ContentView: View {
             .padding(.vertical, 7)
             .frame(width: TLayout.railWidth - 12)
             .glassSelection(active: active, tint: palette.brand)
-            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: active)
+            .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: active)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(label)
+.accessibilityLabel(label)
     }
 
     // MARK: - フィルタペイン（本家 SecondaryNavigationPane、幅216）
@@ -399,7 +402,7 @@ struct ContentView: View {
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .glassSelection(active: active, tint: palette.brand)
-            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: active)
+            .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: active)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -451,13 +454,35 @@ struct ContentView: View {
 
     // MARK: - コンテンツ
 
+    @ViewBuilder
     private var tasksContent: some View {
-        VStack(spacing: 0) {
-            topBar
-            libraryBar
-            if batchMode {
-                batchRow
+        // カスタムバーは safeAreaBar で登録し、タスク一覧が
+        // バーの下をスクロールしてスクロールエッジが効く形にする
+        // （公式ドキュメント: カスタムバーはスクロールエッジに登録する）。
+        if #available(macOS 26.0, *) {
+            tasksListArea
+                .safeAreaBar(edge: .top, spacing: 0) {
+                    VStack(spacing: 0) {
+                        topBar
+                        libraryBar
+                        if batchMode {
+                            batchRow
+                        }
+                    }
+                }
+        } else {
+            VStack(spacing: 0) {
+                topBar
+                libraryBar
+                if batchMode {
+                    batchRow
+                }
+                tasksListArea
             }
+        }
+    }
+
+    private var tasksListArea: some View {
             ZStack {
                 if let startupError = state.startupError {
                     startupErrorState(startupError)
@@ -471,7 +496,6 @@ struct ContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
         .overlay(alignment: .bottom) {
             if let lastError = state.lastError, !lastError.isEmpty {
                 errorBanner(lastError)
@@ -490,6 +514,7 @@ struct ContentView: View {
                     .font(.system(size: 14))
                     .foregroundStyle(palette.searchHint)
                 TextField("ダウンロードを検索…", text: $searchText)
+                    .accessibilityLabel("ダウンロードを検索")
                     .textFieldStyle(.plain)
                     .font(.system(size: 14))
                     .foregroundStyle(palette.textPrimary)
@@ -514,6 +539,7 @@ struct ContentView: View {
             .disabled(!state.isReady)
             .keyboardShortcut("n", modifiers: .command)
             .help("タスクを作成（⌘N）")
+.accessibilityLabel("タスクを作成（⌘N）")
 
             // 近接するガラス円盤は GlassEffectContainer でまとめて描画させる
             // （公式: 複数ガラスはコンテナに入れると性能と融合が正しくなる）。
@@ -559,6 +585,7 @@ struct ContentView: View {
         .buttonStyle(.plain)
         .disabled(disabled)
         .help(help)
+.accessibilityLabel(help)
     }
 
     /// 本家 LibraryBar: スマートフォルダー＋タグのチップ列、
@@ -566,6 +593,7 @@ struct ContentView: View {
     private var libraryBar: some View {
         HStack(spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
+            GlassGroup(spacing: 8) {
             HStack(spacing: 8) {
                 ForEach(SmartFolder.allCases) { folder in
                     let count = state.tasks.filter { folder.matches($0) }.count
@@ -585,6 +613,7 @@ struct ContentView: View {
             .padding(.leading, 32)
             .padding(.vertical, 4)
             }
+            }
             Button {
                 clipboardWatch.toggle()
             } label: {
@@ -596,6 +625,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .help("クリップボード監視")
+.accessibilityLabel("クリップボード監視")
             Button {
                 showStats = true
             } label: {
@@ -607,6 +637,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .help("ダウンロード統計")
+.accessibilityLabel("ダウンロード統計")
         }
         .padding(.trailing, 32)
     }
@@ -680,6 +711,7 @@ struct ContentView: View {
             .padding(.top, 8)
             .padding(.bottom, 16)
         }
+        .softScrollEdgeTop()
     }
 
     /// 本家 AppEmptyState: 中央にアイコン、文言、
@@ -708,6 +740,7 @@ struct ContentView: View {
                     }
                     .buttonStyle(.plain)
                     .help("タスクを作成")
+.accessibilityLabel("タスクを作成")
                     Text("をクリックしてダウンロードを開始")
                         .font(.system(size: 13))
                         .foregroundStyle(palette.textMuted)
@@ -754,6 +787,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .help("閉じる")
+.accessibilityLabel("閉じる")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

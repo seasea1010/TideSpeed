@@ -60,11 +60,9 @@ struct CreateTaskView: View {
     }
 
     var body: some View {
-        ZStack {
-            AmbientBackground()
-            Color.clear.glassBackdrop()
-
-            ScrollView {
+        // シートの背景はシステムに任せる（公式ドキュメント:
+        // シート／ポップオーバーのカスタム背景は削除する）。
+        ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
                     urlSection
@@ -85,8 +83,8 @@ struct CreateTaskView: View {
                     footer
                 }
                 .padding(20)
-            }
         }
+        .softScrollEdgeTop()
         .frame(width: 580)
         .frame(minHeight: 420, maxHeight: 720)
         .onAppear {

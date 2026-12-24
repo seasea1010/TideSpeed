@@ -60,8 +60,20 @@ struct ExtensionsPageView: View {
         TPalette(dark: colorScheme == .dark, themeColorKey: state.themeColorKey)
     }
 
+    @ViewBuilder
     var body: some View {
-        VStack(spacing: 0) {
+        if #available(macOS 26.0, *) {
+            extensionsScroll
+                .safeAreaBar(edge: .top, spacing: 0) { headerBar }
+        } else {
+            VStack(spacing: 0) {
+                headerBar
+                extensionsScroll
+            }
+        }
+    }
+
+    private var headerBar: some View {
             HStack {
                 Text("拡張機能")
                     .font(.system(size: 22, weight: .heavy))
@@ -88,7 +100,9 @@ struct ExtensionsPageView: View {
             .padding(.horizontal, 32)
             .frame(height: TLayout.contentHeaderHeight)
             .padding(.top, TLayout.glassFloatingInset)
+    }
 
+    private var extensionsScroll: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if let message {
@@ -132,7 +146,7 @@ struct ExtensionsPageView: View {
                 .padding(.horizontal, 32)
                 .padding(.vertical, 16)
             }
-        }
+            .softScrollEdgeTop()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task {
             await reload()
@@ -173,6 +187,7 @@ struct ExtensionsPageView: View {
                         }
                         .buttonStyle(.plain)
                         .help("検索をクリア")
+.accessibilityLabel("検索をクリア")
                     }
                 }
                 .glassField()
@@ -438,6 +453,7 @@ struct ExtensionCard: View {
                 .labelsHidden()
                 .toggleStyle(.switch)
                 .help(disabled ? "有効にする" : "無効にする")
+.accessibilityLabel(disabled ? "有効にする" : "無効にする")
             }
 
             HStack(spacing: 8) {
@@ -872,8 +888,6 @@ struct StoreExtensionDetailView: View {
             }
             .padding(20)
 
-            Divider()
-
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if !shown.description.isEmpty {
@@ -948,9 +962,9 @@ struct StoreExtensionDetailView: View {
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .softScrollEdgeTop()
         }
         .frame(width: 680, height: 560)
-        .background(AmbientBackground())
         .task { await loadDetail() }
     }
 

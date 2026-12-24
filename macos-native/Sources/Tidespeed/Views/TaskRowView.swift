@@ -36,7 +36,10 @@ struct TaskRowView: View {
                 .font(.system(size: 16))
                 .foregroundStyle(task.status == .error ? palette.error : palette.textSecondary)
                 .frame(width: 36, height: 36)
-                .glassCard(cornerRadius: 12)
+                // 行自体がガラス面なので、上の小物は塗りで示す
+                // （公式: ガラスの上にガラスを重ねない）。
+                .background(palette.surfaceSoft.opacity(0.55),
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 16) {
@@ -143,11 +146,12 @@ struct TaskRowView: View {
                 .font(.system(size: 14))
                 .foregroundStyle(palette.textSecondary)
                 .frame(width: 32, height: 32)
-                .glassDisc(interactive: true)
+                .background(palette.surfaceSoft.opacity(0.45), in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .help(help)
+.accessibilityLabel(help)
     }
 
     // MARK: - 進捗とメタ

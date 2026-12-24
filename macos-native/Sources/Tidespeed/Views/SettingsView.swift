@@ -56,6 +56,7 @@ struct SettingsView: View {
 struct SettingsPageView: View {
     @EnvironmentObject private var state: AppState
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var section: SettingsSection = .basic
 
     private var palette: TPalette {
@@ -102,7 +103,7 @@ struct SettingsPageView: View {
                         .padding(.vertical, 8)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .glassSelection(active: active, tint: palette.brand)
-                        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: active)
+                        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: active)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -120,8 +121,20 @@ struct SettingsPageView: View {
         .padding(.vertical, TLayout.glassFloatingInset)
     }
 
+    @ViewBuilder
     private var content: some View {
-        VStack(spacing: 0) {
+        if #available(macOS 26.0, *) {
+            settingsScroll
+                .safeAreaBar(edge: .top, spacing: 0) { contentHeader }
+        } else {
+            VStack(spacing: 0) {
+                contentHeader
+                settingsScroll
+            }
+        }
+    }
+
+    private var contentHeader: some View {
             HStack {
                 Text(section.title)
                     .font(.system(size: 22, weight: .heavy))
@@ -132,7 +145,10 @@ struct SettingsPageView: View {
             .frame(height: TLayout.contentHeaderHeight)
             .padding(.top, TLayout.glassFloatingInset)
             .frame(maxWidth: 920)
+            .frame(maxWidth: .infinity)
+    }
 
+    private var settingsScroll: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     if state.rawConfig.isEmpty {
@@ -168,7 +184,7 @@ struct SettingsPageView: View {
                 .frame(maxWidth: 920)
                 .frame(maxWidth: .infinity)
             }
-        }
+            .softScrollEdgeTop()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -207,6 +223,7 @@ struct SettingsPageView: View {
                         }
                         .buttonStyle(.plain)
                         .help(color.label)
+.accessibilityLabel(color.label)
                     }
                 }
             }
@@ -562,7 +579,7 @@ struct SettingsBlock<Content: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
-            .glassCard(cornerRadius: 14)
+            .contentCard(cornerRadius: 14)
         }
     }
 }
@@ -1044,6 +1061,7 @@ struct CategoriesControl: View {
                         }
                         .glassButton()
                         .help("削除")
+.accessibilityLabel("削除")
                     }
                 }
             }
@@ -1136,6 +1154,7 @@ struct BandwidthRulesControl: View {
                             .glassButton(prominent: selected)
                             .font(.system(size: 12))
                             .help(selected ? "この曜日を外す" : "この曜日を追加")
+.accessibilityLabel(selected ? "この曜日を外す" : "この曜日を追加")
                         }
                         Text(selectedDays(rule).isEmpty ? "毎日" : daysLabel(rule))
                             .font(.system(size: 12))
@@ -1148,6 +1167,7 @@ struct BandwidthRulesControl: View {
                         }
                         .glassButton()
                         .help("削除")
+.accessibilityLabel("削除")
                     }
                     HStack(spacing: 10) {
                         Text("開始")
@@ -1308,6 +1328,7 @@ struct MirrorsControl: View {
                         }
                         .glassButton()
                         .help("削除")
+.accessibilityLabel("削除")
                     }
                 }
             }
@@ -1531,6 +1552,7 @@ struct RuleRow: View {
                 }
                 .glassButton()
                 .help("削除")
+.accessibilityLabel("削除")
             }
             if expanded {
                 ruleField("名前", text: $name)

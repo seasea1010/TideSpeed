@@ -20,9 +20,7 @@ struct StatsView: View {
     private var activeCount: Int { state.tasks.filter { $0.status.isActive }.count }
 
     var body: some View {
-        ZStack {
-            AmbientBackground()
-            VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     Text("ダウンロード統計")
                         .font(.system(size: 20, weight: .heavy))
@@ -45,7 +43,6 @@ struct StatsView: View {
                 Spacer()
             }
             .padding(24)
-        }
         .frame(width: 560, height: 440)
     }
 
@@ -60,7 +57,7 @@ struct StatsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .glassCard(cornerRadius: 14)
+        .contentCard(cornerRadius: 14)
     }
 }
 
@@ -81,9 +78,7 @@ struct TaskDetailView: View {
     }
 
     var body: some View {
-        ZStack {
-            AmbientBackground()
-            ScrollView {
+        ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .top, spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -214,8 +209,8 @@ struct TaskDetailView: View {
                     }
                 }
                 .padding(24)
-            }
         }
+        .softScrollEdgeTop()
         .frame(width: 620, height: 640)
         .onAppear {
             tagsText = current.tags.joined(separator: ", ")
@@ -241,7 +236,7 @@ struct TaskDetailView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .glassCard(cornerRadius: 14)
+        .contentCard(cornerRadius: 14)
     }
 
     private func infoRow(_ label: String, _ value: String) -> some View {

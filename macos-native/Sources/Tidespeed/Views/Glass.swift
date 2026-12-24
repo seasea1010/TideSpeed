@@ -47,6 +47,9 @@ extension View {
                 tidespeedGlass(tint: tint, interactive: interactive),
                 in: RoundedRectangle(cornerRadius: radius, style: .continuous)
             )
+            // 内側要素の角丸を同心円で解決できるよう、コンテナ形状を宣言する
+            // （公式ドキュメント: 形状を他の丸みのある要素と揃える）。
+            .containerShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         } else {
             background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay { glassRim(cornerRadius: radius) }
@@ -107,12 +110,24 @@ extension View {
         }
     }
 
-    /// シート等の地。背景はコンテンツ層なので Liquid Glass ではなく
-    /// 標準マテリアルにする（HIG Materials: ガラスは操作・ナビゲーション層）。
-    /// シート自体のガラスはシステムが付ける。
+    /// コンテンツ層のカード。公式ドキュメントでは Liquid Glass は
+    /// 操作・ナビゲーション層の素材で、コンテンツ層は標準マテリアル。
+    /// セクションや統計カード等の「読む面」はこちらを使い、
+    /// ガラスは浮遊する操作要素に限定する（使いすぎない）。
+    func contentCard(cornerRadius: CGFloat = 14) -> some View {
+        background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+    }
+
+    /// カスタムバーの下をコンテンツがスクロールするときの
+    /// スクロールエッジエフェクト（公式ドキュメント推奨）。
+    /// macOS 26 未満では何もしない。
     @ViewBuilder
-    func glassBackdrop() -> some View {
-        background(.thinMaterial)
+    func softScrollEdgeTop() -> some View {
+        if #available(macOS 26.0, *) {
+            scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            self
+        }
     }
 
     /// ボタンをガラスにする。prominent は主操作（作成、再開など）用。
@@ -208,7 +223,6 @@ struct AmbientBackground: View {
             )
             // 地は無彩色のまま染めない（Apple Music実機の質感）。
             // ガラスは浮遊する操作要素に使い、コンテンツ面は落ち着いた無彩色。
-                 x: 0.35, y: 1.25)
         }
         .clipped()
         .ignoresSafeArea()
@@ -219,6 +233,7 @@ struct AmbientBackground: View {
 /// 主操作ボタン。ブランド色の半透明ガラスカプセル。
 struct PrimaryActionButtonStyle: ButtonStyle {
     let palette: TPalette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let label = configuration.label
@@ -226,8 +241,9 @@ struct PrimaryActionButtonStyle: ButtonStyle {
             .foregroundStyle(palette.brand)
             .padding(.horizontal, 20)
             .frame(height: 44)
-            .scaleEffect(configuration.isPressed ? 0.96 : 1)
-            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+            .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.7),
+                       value: configuration.isPressed)
         if #available(macOS 26.0, *) {
             // 主ボタンは中立グレーのガラスカプセル＋アクセント色の文字
             // （Apple Musicの再生ボタンと同じ質感）。面を色で染めない。
@@ -272,7 +288,7 @@ struct GlassSection<Content: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .glassCard(cornerRadius: 18)
+        .contentCard(cornerRadius: 18)
     }
 }
 
