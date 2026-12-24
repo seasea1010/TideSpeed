@@ -1,88 +1,162 @@
+import AppKit
 import SwiftUI
 
-// メイン画面。NavigationSplitView で、サイドバーもツールバーもタスクカードも全部ガラス。
-// App 側では .environmentObject(state) で AppState を渡す前提（設定画面も同じ）。
+// メイン画面。本家（Flutter版）のデスクトップ構成をそのまま再現する:
+//   左端に幅78のレール（アプリアイコン／タスク／設定）、
+//   その隣に幅216のフィルタペイン（見出し「タスク」＋
+//   ダウンロード中／完了／失敗＋件数、下部に速度モニター）、
+//   右がコンテンツ（検索＋タスクを作成＋一時停止/再開/削除/一括選択の
+//   トップバー、スマートフォルダー/タグのチップ列、タスク一覧）。
+// 素材だけ全部 Liquid Glass（浮遊するガラス板）に置き換えてある。
+// 本家レールにある「ブラウザ」「拡張機能」は SwiftUI 版では未実装のため
+// 置いていない（押しても何も起きない見せかけボタンを作らないため）。
 
 enum SidebarFilter: String, CaseIterable, Identifiable {
-    case active
-    case done
-    case error
+    case downloading
+    case completed
+    case failed
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .active: return "ダウンロード中"
-        case .done: return "完了"
-        case .error: return "失敗"
+        case .downloading: return "ダウンロード中"
+        case .completed: return "完了"
+        case .failed: return "失敗"
         }
     }
 
+    /// 本家アイコン: south_rounded / check_circle_outline / error_outline
     var systemImage: String {
         switch self {
-        case .active: return "arrow.down.circle.fill"
-        case .done: return "checkmark.circle.fill"
-        case .error: return "exclamationmark.triangle.fill"
-        }
-    }
-
-    var emptyTitle: String {
-        switch self {
-        case .active: return "ダウンロード中のタスクはありません"
-        case .done: return "完了したタスクはありません"
-        case .error: return "失敗したタスクはありません"
+        case .downloading: return "arrow.down"
+        case .completed: return "checkmark.circle"
+        case .failed: return "exclamationmark.circle"
         }
     }
 
     func matches(_ task: DownloadTask) -> Bool {
         switch self {
-        case .active:
-            return task.status == .ready || task.status == .running
-                || task.status == .pause || task.status == .wait
-        case .done:
+        case .downloading:
+            // 本家と同じく一時停止中も「ダウンロード中」に入る
+            return task.status == .running || task.status == .pause
+                || task.status == .ready || task.status == .wait
+        case .completed:
             return task.status == .done
-        case .error:
+        case .failed:
             return task.status == .error
         }
     }
 }
 
+/// 本家のスマートフォルダー（builtinSmartFolders）。
+enum SmartFolder: String, CaseIterable, Identifiable {
+    case large
+    case archives
+    case untagged
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .large: return "1GB以上"
+        case .archives: return "zipアーカイブ"
+        case .untagged: return "タグなし"
+        }
+    }
+
+    func matches(_ task: DownloadTask) -> Bool {
+        switch self {
+        case .large:
+            return task.totalSize >= 1024 * 1024 * 1024
+        case .archives:
+            return (task.displayName as NSString).pathExtension.lowercased() == "zip"
+        case .untagged:
+            return task.tags.isEmpty
+        }
+    }
+}
+
+enum RailSection {
+    case tasks
+    case browser
+    case extensions
+    case settings
+}
+
 struct ContentView: View {
     @EnvironmentObject private var state: AppState
+    @Environment(\.colorScheme) private var colorScheme
 
-    @State private var selection: SidebarFilter? = .active
+    @State private var section: RailSection = .tasks
+    @State private var filter: SidebarFilter = .downloading
     @State private var searchText = ""
     @State private var showCreateTask = false
+    @State private var selectedTag: String?
+    @State private var selectedFolder: SmartFolder?
+    @State private var batchMode = false
+    @State private var batchSelection: Set<String> = []
+    @State private var showDeleteSelectedConfirm = false
+    @State private var showStats = false
+    @State private var clipboardWatch = false
+    @State private var clipboardCandidate: String?
+    @State private var lastPasteboardChange = NSPasteboard.general.changeCount
+    @State private var detailTask: DownloadTask?
 
-    private var filter: SidebarFilter { selection ?? .active }
+    private var palette: TPalette {
+        TPalette(dark: colorScheme == .dark, themeColorKey: state.themeColorKey)
+    }
 
     private var filteredTasks: [DownloadTask] {
-        let byFilter = state.tasks.filter { filter.matches($0) }
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return byFilter }
-        return byFilter.filter { $0.name.localizedCaseInsensitiveContains(query) }
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return state.tasks.filter { task in
+            guard filter.matches(task) else { return false }
+            if !query.isEmpty, !task.displayName.lowercased().contains(query) { return false }
+            if let selectedTag, !task.tags.contains(selectedTag) { return false }
+            if let selectedFolder, !selectedFolder.matches(task) { return false }
+            return true
+        }
     }
 
-    private var runningCount: Int {
-        state.tasks.filter { $0.status == .running }.count
+    private var allTags: [String] {
+        Array(Set(state.tasks.flatMap { $0.tags })).sorted()
     }
+
+    private var selectedTasks: [DownloadTask] {
+        state.tasks.filter { batchSelection.contains($0.id) }
+    }
+
+    private var canPauseSelected: Bool { selectedTasks.contains { $0.canPause } }
+    private var canResumeSelected: Bool { selectedTasks.contains { $0.canResume } }
 
     var body: some View {
-        NavigationSplitView {
-            sidebar
-                .navigationSplitViewColumnWidth(min: 200, ideal: 232, max: 300)
-        } detail: {
-            detail
+        ZStack {
+            AmbientBackground()
+
+            HStack(spacing: 0) {
+                primaryRail
+                switch section {
+                case .tasks:
+                    filterPane
+                    tasksContent
+                case .browser:
+                    BrowserPageView()
+                case .extensions:
+                    ExtensionsPageView()
+                case .settings:
+                    SettingsPageView()
+                }
+            }
         }
-        .navigationSplitViewStyle(.balanced)
-        .frame(minWidth: 880, minHeight: 560)
-        .searchable(text: $searchText, prompt: "タスクを検索")
-        .toolbar { toolbarContent }
+        .frame(minWidth: 980, minHeight: 600)
+        .tint(palette.brand)
+        .preferredColorScheme(preferredScheme)
         .sheet(isPresented: $showCreateTask) {
             CreateTaskView(state: state, initialURL: state.pendingCreateURL ?? "")
         }
         .onChange(of: state.pendingCreateURL) { pending in
             if pending != nil {
+                section = .tasks
                 showCreateTask = true
             }
         }
@@ -91,182 +165,543 @@ struct ContentView: View {
                 state.pendingCreateURL = nil
             }
         }
-    }
-
-    // MARK: - サイドバー
-
-    private var sidebar: some View {
-        List(selection: $selection) {
-            Section {
-                ForEach(SidebarFilter.allCases) { item in
-                    Label(item.title, systemImage: item.systemImage)
-                        .badge(state.tasks.filter { item.matches($0) }.count)
-                        .tag(item)
+        .sheet(isPresented: $showStats) {
+            StatsView(state: state, palette: palette)
+        }
+        .sheet(item: $detailTask) { task in
+            TaskDetailView(state: state, task: task, palette: palette)
+        }
+        .task(id: clipboardWatch) {
+            guard clipboardWatch else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                let pasteboard = NSPasteboard.general
+                if pasteboard.changeCount != lastPasteboardChange {
+                    lastPasteboardChange = pasteboard.changeCount
+                    if let text = pasteboard.string(forType: .string)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines),
+                       text.hasPrefix("http://") || text.hasPrefix("https://")
+                        || text.hasPrefix("magnet:") {
+                        clipboardCandidate = text
+                    }
                 }
             }
         }
-        .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
-        .background {
+        .alert("クリップボードのURL", isPresented: Binding(
+            get: { clipboardCandidate != nil },
+            set: { if !$0 { clipboardCandidate = nil } }
+        )) {
+            Button("タスクを作成") {
+                if let url = clipboardCandidate {
+                    state.pendingCreateURL = url
+                }
+                clipboardCandidate = nil
+            }
+            Button("キャンセル", role: .cancel) {
+                clipboardCandidate = nil
+            }
+        } message: {
+            Text(clipboardCandidate ?? "")
+        }
+        .confirmationDialog(
+            "選択したタスクを削除しますか？",
+            isPresented: $showDeleteSelectedConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("タスクを削除", role: .destructive) {
+                deleteSelected(force: false)
+            }
+            Button("ファイルも一緒に削除", role: .destructive) {
+                deleteSelected(force: true)
+            }
+            Button("キャンセル", role: .cancel) {}
+        } message: {
+            Text("\(batchSelection.count) 件のタスクが対象です")
+        }
+    }
+
+    private var preferredScheme: ColorScheme? {
+        switch state.themeModeKey {
+        case "dark": return .dark
+        case "light": return .light
+        default: return nil
+        }
+    }
+
+    // MARK: - レール（本家 PrimaryRail、幅78）
+
+    private var primaryRail: some View {
+        VStack(spacing: 0) {
+            Button {
+                section = .tasks
+            } label: {
+                Image(nsImage: NSApplication.shared.applicationIconImage)
+                    .resizable()
+                    .frame(width: 24, height: 24)
+            }
+            .buttonStyle(.plain)
+            .help("タスク")
+            .frame(height: TLayout.contentHeaderHeight)
+
+            Spacer().frame(height: 8)
+
+            railItem(systemImage: "arrow.down.circle", label: "タスク",
+                     active: section == .tasks) {
+                section = .tasks
+            }
+
+            Spacer().frame(height: 28)
+
+            railItem(systemImage: "globe", label: "ブラウザ",
+                     active: section == .browser) {
+                section = .browser
+            }
+
+            Spacer().frame(height: 28)
+
+            railItem(systemImage: "puzzlepiece.extension", label: "拡張機能",
+                     active: section == .extensions) {
+                section = .extensions
+            }
+
+            Spacer().frame(height: 28)
+
+            railItem(systemImage: "gearshape", label: "設定",
+                     active: section == .settings) {
+                section = .settings
+            }
+
+            Spacer()
+        }
+        .frame(width: TLayout.railWidth)
+        .frame(maxHeight: .infinity)
+        .glassCard(cornerRadius: TLayout.glassRadius)
+        .padding(.leading, TLayout.glassFloatingInset)
+        .padding(.trailing, 4)
+        .padding(.vertical, TLayout.glassFloatingInset)
+    }
+
+    private func railItem(
+        systemImage: String,
+        label: String,
+        active: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            ZStack(alignment: .leading) {
+                if active {
+                    RoundedRectangle(cornerRadius: 999)
+                        .fill(palette.brand)
+                        .frame(width: 3, height: 24)
+                }
+                VStack(spacing: 3) {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 18))
+                        .frame(width: 40, height: 24)
+                        .background(active ? palette.itemActiveBg : Color.clear, in: Capsule())
+                    Text(label)
+                        .font(.system(size: 10, weight: active ? .bold : .semibold))
+                }
+                .foregroundStyle(active ? palette.textPrimary : palette.textMuted)
+                .frame(width: TLayout.railWidth)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+    }
+
+    // MARK: - フィルタペイン（本家 SecondaryNavigationPane、幅216）
+
+    private var filterPane: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("タスク")
+                .font(.system(size: 12, weight: .bold))
+                .kerning(2.4)
+                .foregroundStyle(palette.textMuted)
+                .padding(.horizontal, 16)
+                .frame(height: TLayout.contentHeaderHeight, alignment: .leading)
+
+            Spacer().frame(height: 8)
+
+            VStack(spacing: 4) {
+                ForEach(SidebarFilter.allCases) { item in
+                    filterItem(item)
+                }
+            }
+            .padding(.horizontal, 16)
+
+            Spacer()
+
+            speedMonitor
+                .padding(.horizontal, 8)
+                .padding(.bottom, 24)
+        }
+        .frame(width: TLayout.filterSidebarWidth)
+        .frame(maxHeight: .infinity)
+        .glassCard(cornerRadius: TLayout.glassRadius)
+        .padding(.leading, 4)
+        .padding(.trailing, TLayout.glassFloatingInset)
+        .padding(.vertical, TLayout.glassFloatingInset)
+    }
+
+    private func filterItem(_ item: SidebarFilter) -> some View {
+        let active = filter == item
+        let count = state.tasks.filter { item.matches($0) }.count
+        return Button {
+            filter = item
+            batchSelection = []
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: item.systemImage)
+                    .font(.system(size: 16))
+                Text(item.title)
+                    .font(.system(size: 14, weight: .medium))
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Text("\(count)")
+                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(palette.cardHoverBg,
+                                in: RoundedRectangle(cornerRadius: TLayout.controlRadius))
+            }
+            .foregroundStyle(active ? palette.textPrimary : palette.textSecondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(active ? palette.itemActiveBg : Color.clear,
+                        in: RoundedRectangle(cornerRadius: TLayout.controlRadius))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// 本家 SpeedMonitorCard: 左に半円ゲージ、右に下り/上りの速度。
+    private var speedMonitor: some View {
+        HStack(spacing: 14) {
+            SpeedGauge(fraction: gaugeFraction, palette: palette)
+                .frame(width: 60, height: 32)
+            VStack(alignment: .trailing, spacing: 4) {
+                speedLine(systemImage: "arrow.down", bytesPerSecond: state.totalSpeed,
+                          color: palette.textPrimary, size: 13)
+                speedLine(systemImage: "arrow.up", bytesPerSecond: state.totalUploadSpeed,
+                          color: palette.textSecondary, size: 11)
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 12)
+        .glassCard(cornerRadius: 6)
+    }
+
+    private var gaugeFraction: Double {
+        let mbps = Double(state.totalSpeed) / (1024 * 1024)
+        guard mbps > 0 else { return 0 }
+        return min(1, mbps / (mbps + 12))
+    }
+
+    private func speedLine(systemImage: String, bytesPerSecond: Int64, color: Color, size: CGFloat) -> some View {
+        let parts = Format.speedParts(bytesPerSecond)
+        return HStack(spacing: 4) {
+            Image(systemName: systemImage)
+                .font(.system(size: 10, weight: .bold))
+            Text(parts.value)
+                .font(.system(size: size, weight: .bold).monospacedDigit())
+            Text(parts.unit)
+                .font(.system(size: 9, weight: .semibold))
+                .kerning(1.2)
+                .foregroundStyle(palette.textMuted)
+        }
+        .foregroundStyle(color)
+    }
+
+    // MARK: - コンテンツ
+
+    private var tasksContent: some View {
+        VStack(spacing: 0) {
+            topBar
+            libraryBar
+            if batchMode {
+                batchRow
+            }
             ZStack {
-                AmbientBackground()
-                Color.clear.glassBackdrop()
+                if let startupError = state.startupError {
+                    startupErrorState(startupError)
+                } else if !state.isReady {
+                    ProgressView()
+                        .controlSize(.large)
+                } else if filteredTasks.isEmpty {
+                    emptyState
+                } else {
+                    taskList
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            speedCard
-                .padding(12)
-        }
-        .navigationTitle("Tidespeed")
-    }
-
-    /// サイドバー下部の合計速度カード（ガラス）。
-    private var speedCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label("合計速度", systemImage: "speedometer")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-            Text(Format.speed(state.totalSpeed))
-                .font(.title3.weight(.semibold).monospacedDigit())
-            Text(runningCount > 0 ? "\(runningCount) 件ダウンロード中" : "ダウンロード中のタスクなし")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .glassCard(cornerRadius: 16)
-    }
-
-    // MARK: - ツールバー
-
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button {
-                Task { await state.pauseAll() }
-            } label: {
-                Label("全部一時停止", systemImage: "pause.fill")
-            }
-            .glassButton()
-            .disabled(!state.isReady || runningCount == 0)
-            .help("ダウンロード中のタスクを全部一時停止")
-
-            Button {
-                Task { await state.resumeAll() }
-            } label: {
-                Label("全部再開", systemImage: "play.fill")
-            }
-            .glassButton()
-            .disabled(!state.isReady || state.tasks.isEmpty)
-            .help("一時停止中のタスクを全部再開")
-
-            Button {
-                showCreateTask = true
-            } label: {
-                Label("タスクを作成", systemImage: "plus")
-            }
-            .glassButton(prominent: true)
-            .disabled(!state.isReady)
-            .keyboardShortcut("n", modifiers: .command)
-            .help("新しいダウンロードを作成（⌘N）")
-        }
-    }
-
-    // MARK: - 詳細（一覧）
-
-    private var detail: some View {
-        ZStack {
-            AmbientBackground()
-
-            if let startupError = state.startupError {
-                startupErrorCard(startupError)
-            } else if !state.isReady {
-                loadingCard
-            } else if filteredTasks.isEmpty {
-                emptyCard
-            } else {
-                taskList
-            }
-        }
-        .navigationTitle(filter.title)
         .overlay(alignment: .bottom) {
             if let lastError = state.lastError, !lastError.isEmpty {
                 errorBanner(lastError)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: state.lastError)
+    }
+
+    /// 本家 TasksTopBar: 左に検索（最大240）、「タスクを作成」、
+    /// 右に一時停止／再開／削除／一括選択のアイコンボタン。
+    private var topBar: some View {
+        HStack(spacing: 16) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 14))
+                    .foregroundStyle(palette.searchHint)
+                TextField("ダウンロードを検索…", text: $searchText)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 14))
+                    .foregroundStyle(palette.textPrimary)
+            }
+            .padding(.horizontal, 12)
+            .frame(width: 240, height: 40)
+            .glassCard(cornerRadius: 4, interactive: true)
+
+            Spacer(minLength: 0)
+
+            Button {
+                showCreateTask = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "plus")
+                    Text("タスクを作成")
+                        .lineLimit(1)
+                }
+                .frame(minWidth: 104)
+            }
+            .buttonStyle(PrimaryActionButtonStyle(palette: palette))
+            .disabled(!state.isReady)
+            .keyboardShortcut("n", modifiers: .command)
+            .help("タスクを作成（⌘N）")
+
+            HStack(spacing: 4) {
+                topBarIconButton(systemImage: "pause", help: "一時停止",
+                                 disabled: batchMode && !canPauseSelected) {
+                    pauseAction()
+                }
+                topBarIconButton(systemImage: "play", help: "再開",
+                                 disabled: batchMode && !canResumeSelected) {
+                    resumeAction()
+                }
+                topBarIconButton(systemImage: "trash", help: "削除",
+                                 disabled: batchSelection.isEmpty) {
+                    showDeleteSelectedConfirm = true
+                }
+                topBarIconButton(systemImage: "checklist", help: "一括選択",
+                                 disabled: false) {
+                    toggleBatchMode()
+                }
+            }
+        }
+        .padding(.horizontal, 32)
+        .frame(height: TLayout.contentHeaderHeight)
+        .padding(.top, TLayout.glassFloatingInset)
+    }
+
+    private func topBarIconButton(
+        systemImage: String,
+        help: String,
+        disabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 15))
+                .foregroundStyle(disabled ? palette.textMuted.opacity(0.5) : palette.textSecondary)
+                .frame(width: 30, height: 30)
+                .glassCard(cornerRadius: TLayout.controlRadius, interactive: true)
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .help(help)
+    }
+
+    /// 本家 LibraryBar: スマートフォルダー＋タグのチップ列、
+    /// 右端にクリップボード監視と統計。
+    private var libraryBar: some View {
+        HStack(spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(SmartFolder.allCases) { folder in
+                    let count = state.tasks.filter { folder.matches($0) }.count
+                    filterChip(label: "\(folder.title) (\(count))",
+                               systemImage: "folder",
+                               selected: selectedFolder == folder) {
+                        selectedFolder = selectedFolder == folder ? nil : folder
+                    }
+                }
+                ForEach(allTags, id: \.self) { tag in
+                    filterChip(label: tag, systemImage: "tag",
+                               selected: selectedTag == tag) {
+                        selectedTag = selectedTag == tag ? nil : tag
+                    }
+                }
+            }
+            .padding(.leading, 32)
+            .padding(.vertical, 4)
+            }
+            Button {
+                clipboardWatch.toggle()
+            } label: {
+                Image(systemName: clipboardWatch ? "doc.on.clipboard.fill" : "doc.on.clipboard")
+                    .font(.system(size: 16))
+                    .foregroundStyle(clipboardWatch ? palette.brand : palette.textSecondary)
+                    .frame(width: 32, height: 32)
+            }
+            .buttonStyle(.plain)
+            .help("クリップボード監視")
+            Button {
+                showStats = true
+            } label: {
+                Image(systemName: "chart.bar")
+                    .font(.system(size: 16))
+                    .foregroundStyle(palette.textSecondary)
+                    .frame(width: 32, height: 32)
+            }
+            .buttonStyle(.plain)
+            .help("ダウンロード統計")
+        }
+        .padding(.trailing, 32)
+    }
+
+    private func filterChip(
+        label: String,
+        systemImage: String,
+        selected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 12))
+                Text(label)
+                    .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(selected ? palette.brandForeground : palette.textSecondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(selected ? palette.brand : Color.clear, in: Capsule())
+            .glassPill(interactive: true, tint: selected ? palette.brand.opacity(0.55) : nil)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var batchRow: some View {
+        let visibleIds = filteredTasks.map { $0.id }
+        let allSelected = !visibleIds.isEmpty && visibleIds.allSatisfy { batchSelection.contains($0) }
+        return HStack(spacing: 14) {
+            Button {
+                batchSelection = allSelected ? [] : Set(visibleIds)
+            } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: allSelected ? "checkmark.square.fill" : "square")
+                        .font(.system(size: 18))
+                        .foregroundStyle(allSelected ? palette.brand : palette.textMuted)
+                    Text("すべてを選択")
+                        .font(.system(size: 11, weight: .bold))
+                        .kerning(1.1)
+                        .foregroundStyle(palette.textMuted)
+                }
+            }
+            .buttonStyle(.plain)
+            Spacer()
+            Text("\(batchSelection.count) / \(filteredTasks.count) 件選択中")
+                .font(.system(size: 11, weight: .bold).monospacedDigit())
+                .kerning(1.1)
+                .foregroundStyle(palette.textMuted)
+        }
+        .padding(.horizontal, 48)
+        .frame(height: 48)
     }
 
     private var taskList: some View {
         ScrollView {
-            LazyVStack(spacing: 12) {
+            LazyVStack(spacing: 8) {
                 ForEach(filteredTasks) { task in
-                    TaskRowView(state: state, task: task)
+                    TaskRowView(
+                        state: state,
+                        task: task,
+                        palette: palette,
+                        batchMode: batchMode,
+                        selectedInBatch: batchSelection.contains(task.id),
+                        onToggleBatch: { toggleBatchTask(task.id) },
+                        onTap: { detailTask = task }
+                    )
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 32)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
         }
     }
 
-    private var loadingCard: some View {
-        VStack(spacing: 14) {
-            ProgressView()
-                .controlSize(.large)
-            Text("Tidespeed を起動しています…")
-                .font(.headline)
-            Text("ダウンロードエンジンの準備ができたら一覧が表示されます")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+    /// 本家 AppEmptyState: 中央にアイコン、文言、
+    /// 「＋をクリックしてダウンロードを開始」の案内。カードにはしない。
+    private var emptyState: some View {
+        VStack(spacing: 18) {
+            Image(systemName: "tray")
+                .font(.system(size: 56, weight: .light))
+                .foregroundStyle(palette.textMuted)
+            Text(searchText.isEmpty
+                 ? "このリストにタスクはありません"
+                 : "条件に合うタスクが見つかりませんでした")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(palette.textPrimary)
+                .multilineTextAlignment(.center)
+            if searchText.isEmpty {
+                HStack(spacing: 8) {
+                    Button {
+                        showCreateTask = true
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(palette.textSecondary)
+                            .frame(width: 30, height: 30)
+                            .glassCard(cornerRadius: TLayout.controlRadius, interactive: true)
+                    }
+                    .buttonStyle(.plain)
+                    .help("タスクを作成")
+                    Text("をクリックしてダウンロードを開始")
+                        .font(.system(size: 13))
+                        .foregroundStyle(palette.textMuted)
+                }
+            }
         }
-        .padding(28)
-        .glassCard(cornerRadius: 22)
+        .padding(24)
+        .frame(maxWidth: 360)
     }
 
-    private func startupErrorCard(_ message: String) -> some View {
-        VStack(spacing: 14) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(.red)
+    private func startupErrorState(_ message: String) -> some View {
+        VStack(spacing: 18) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 48, weight: .light))
+                .foregroundStyle(palette.error)
             Text("起動できませんでした")
-                .font(.headline)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(palette.textPrimary)
             Text(message)
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.system(size: 13))
+                .foregroundStyle(palette.textMuted)
                 .multilineTextAlignment(.center)
                 .textSelection(.enabled)
         }
-        .padding(28)
+        .padding(24)
         .frame(maxWidth: 460)
-        .glassCard(cornerRadius: 22, tint: Color.red.opacity(0.25))
-    }
-
-    private var emptyCard: some View {
-        VStack(spacing: 14) {
-            Image(systemName: searchText.isEmpty ? filter.systemImage : "magnifyingglass")
-                .font(.system(size: 34))
-                .foregroundStyle(.secondary)
-            Text(searchText.isEmpty ? filter.emptyTitle : "「\(searchText)」に合うタスクはありません")
-                .font(.headline)
-            if filter == .active, searchText.isEmpty {
-                Button {
-                    showCreateTask = true
-                } label: {
-                    Label("タスクを作成", systemImage: "plus")
-                }
-                .glassButton(prominent: true)
-            }
-        }
-        .padding(28)
-        .glassCard(cornerRadius: 22)
     }
 
     private func errorBanner(_ message: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(palette.error)
             Text(message)
                 .font(.callout)
                 .lineLimit(2)
@@ -285,6 +720,101 @@ struct ContentView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: 640)
-        .glassCard(cornerRadius: 16, tint: Color.red.opacity(0.25))
+        .glassCard(cornerRadius: 16, tint: palette.error.opacity(0.25))
+    }
+
+    // MARK: - 操作
+
+    private func toggleBatchMode() {
+        batchMode.toggle()
+        if !batchMode {
+            batchSelection = []
+        }
+    }
+
+    private func toggleBatchTask(_ id: String) {
+        if batchSelection.contains(id) {
+            batchSelection.remove(id)
+        } else {
+            batchSelection.insert(id)
+        }
+    }
+
+    private func pauseAction() {
+        if batchMode {
+            let ids = selectedTasks.filter { $0.canPause }.map { $0.id }
+            Task { await state.pause(ids: ids) }
+        } else {
+            Task { await state.pauseAll() }
+        }
+    }
+
+    private func resumeAction() {
+        if batchMode {
+            let ids = selectedTasks.filter { $0.canResume }.map { $0.id }
+            Task { await state.resume(ids: ids) }
+        } else {
+            Task { await state.resumeAll() }
+        }
+    }
+
+    private func deleteSelected(force: Bool) {
+        let ids = Array(batchSelection)
+        batchSelection = []
+        batchMode = false
+        Task { await state.delete(ids: ids, force: force) }
+    }
+}
+
+/// 本家 SpeedMonitorCard の半円ゲージ（目盛り5本＋針）。
+struct SpeedGauge: View {
+    let fraction: Double
+    let palette: TPalette
+
+    var body: some View {
+        Canvas { context, size in
+            let radius = min(size.width / 2 - 6, size.height - 6)
+            let center = CGPoint(x: size.width / 2, y: (size.height + radius) / 2)
+            let clamped = min(max(fraction, 0), 1)
+
+            for index in 0..<5 {
+                let t = Double(index) / 4
+                let angle = Double.pi + Double.pi * t
+                let outer = radius - 2
+                let inner = outer - 4
+                var tick = Path()
+                tick.move(to: CGPoint(x: center.x + cos(angle) * inner,
+                                      y: center.y + sin(angle) * inner))
+                tick.addLine(to: CGPoint(x: center.x + cos(angle) * outer,
+                                         y: center.y + sin(angle) * outer))
+                context.stroke(tick, with: .color(palette.textPrimary.opacity(0.18)),
+                               style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+            }
+
+            var track = Path()
+            track.addArc(center: center, radius: radius,
+                         startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+            context.stroke(track, with: .color(palette.textPrimary.opacity(0.12)),
+                           style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            if clamped > 0 {
+                var value = Path()
+                value.addArc(center: center, radius: radius,
+                             startAngle: .degrees(180),
+                             endAngle: .degrees(180 + 180 * clamped),
+                             clockwise: false)
+                context.stroke(value, with: .color(palette.textPrimary),
+                               style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            }
+
+            let needleAngle = Double.pi + Double.pi * clamped
+            var needle = Path()
+            needle.move(to: center)
+            needle.addLine(to: CGPoint(x: center.x + cos(needleAngle) * (radius - 6),
+                                       y: center.y + sin(needleAngle) * (radius - 6)))
+            context.stroke(needle, with: .color(palette.textPrimary),
+                           style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+            let hub = CGRect(x: center.x - 2.6, y: center.y - 2.6, width: 5.2, height: 5.2)
+            context.fill(Path(ellipseIn: hub), with: .color(palette.textPrimary))
+        }
     }
 }

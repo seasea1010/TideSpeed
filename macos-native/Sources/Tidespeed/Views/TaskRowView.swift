@@ -1,32 +1,88 @@
 import AppKit
 import SwiftUI
 
-// タスク1件分のガラスカード。
-// 名前・サイズ・進捗・速度・残り時間・状態・操作ボタンを全部このカードに載せる。
+// タスク1件分の行。本家デスクトップ版 TaskCardDesktop の再現:
+//   高さ72、左右17、左に32pxのアイコン箱、名前15px、
+//   進捗バー、メタ行（ダウンロード済み/合計・%・速度・残り時間・状態）、
+//   右端にアイコンだけの操作（状態で変わる）。
+// 素材はガラス。完了行は進捗バーの代わりに完了メタ行だけ。
 
 struct TaskRowView: View {
     @ObservedObject var state: AppState
     let task: DownloadTask
+    let palette: TPalette
+    var batchMode: Bool = false
+    var selectedInBatch: Bool = false
+    var onToggleBatch: () -> Void = {}
+    var onTap: () -> Void = {}
 
     @State private var showDeleteConfirm = false
     @State private var copied = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header
-            progressBar
-            metaLine
-            if let error = task.error, task.status == .error {
-                Label(error.detail.isEmpty ? error.code : error.detail, systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
-                    .foregroundStyle(.red)
-                    .lineLimit(2)
+        HStack(spacing: 16) {
+            if batchMode {
+                Button(action: onToggleBatch) {
+                    Image(systemName: selectedInBatch ? "checkmark.square.fill" : "square")
+                        .font(.system(size: 18))
+                        .foregroundStyle(selectedInBatch ? palette.brand : palette.textMuted)
+                        .frame(width: 20, height: 20)
+                }
+                .buttonStyle(.plain)
             }
-            actions
+
+            // 本家 TaskCardIcon: 32px、角丸8、taskCardIconBg の箱
+            Image(systemName: fileIconName)
+                .font(.system(size: 16))
+                .foregroundStyle(task.status == .error ? palette.error : palette.textSecondary)
+                .frame(width: 32, height: 32)
+                .background(palette.taskCardIconBg,
+                            in: RoundedRectangle(cornerRadius: TLayout.controlRadius))
+                .glassCard(cornerRadius: TLayout.controlRadius)
+
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 16) {
+                    Text(task.displayName)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(palette.textPrimary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 0)
+                    actionButtons
+                }
+                .frame(minHeight: 28)
+
+                if task.status == .done {
+                    completedMeta
+                        .padding(.top, 6)
+                        .padding(.bottom, 10)
+                } else {
+                    progressBar
+                        .padding(.top, 6)
+                    metaLine
+                        .padding(.top, 4)
+                        .padding(.bottom, 10)
+                }
+            }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 18, interactive: true)
+        .padding(.horizontal, 17)
+        .frame(minHeight: TLayout.taskRowHeight)
+        .glassCard(cornerRadius: TLayout.controlRadius, interactive: true)
+        .contentShape(Rectangle())
+        .gesture(
+            TapGesture(count: 2).onEnded {
+                if task.status == .done {
+                    openFile()
+                }
+            }
+            .exclusively(before: TapGesture().onEnded {
+                if batchMode {
+                    onToggleBatch()
+                } else {
+                    onTap()
+                }
+            })
+        )
         .contextMenu { contextMenuItems }
         .confirmationDialog(
             "このタスクを削除しますか？",
@@ -41,243 +97,208 @@ struct TaskRowView: View {
             }
             Button("キャンセル", role: .cancel) {}
         } message: {
-            Text(task.name)
+            Text(task.displayName)
         }
     }
 
-    // MARK: - 上段（アイコン・名前・状態）
-
-    private var header: some View {
-        HStack(spacing: 12) {
-            Image(systemName: fileIconName)
-                .font(.system(size: 18))
-                .foregroundStyle(task.status.tidespeedColor)
-                .frame(width: 40, height: 40)
-                .glassDisc(tint: task.status.tidespeedColor.opacity(0.30))
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(task.name.isEmpty ? "名前なし" : task.name)
-                    .font(.body.weight(.semibold))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-
-            Spacer(minLength: 8)
-
-            VStack(alignment: .trailing, spacing: 4) {
-                GlassPillLabel(
-                    title: task.status.tidespeedLabel,
-                    systemImage: task.status.tidespeedIcon,
-                    tint: task.status.tidespeedColor
-                )
-                if task.totalSize > 0 {
-                    Text("\(Int((task.fraction * 100).rounded()))%")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-
-    private var subtitle: String {
-        var parts: [String] = []
-        if let proto = task.protocol, !proto.isEmpty {
-            parts.append(proto.uppercased())
-        }
-        if task.totalSize > 0 {
-            parts.append(Format.bytes(task.totalSize))
-        } else {
-            parts.append("サイズ不明")
-        }
-        if let files = task.meta.res?.files, files.count > 1 {
-            parts.append("\(files.count) ファイル")
-        }
-        return parts.joined(separator: " ・ ")
-    }
-
-    private var fileIconName: String {
-        let ext = (task.name as NSString).pathExtension.lowercased()
-        switch ext {
-        case "zip", "rar", "7z", "tar", "gz", "xz", "bz2", "dmg", "iso", "pkg":
-            return "archivebox.fill"
-        case "png", "jpg", "jpeg", "gif", "webp", "heic", "bmp", "svg":
-            return "photo.fill"
-        case "mp4", "mov", "mkv", "avi", "webm", "m4v":
-            return "film.fill"
-        case "mp3", "m4a", "flac", "wav", "aac", "ogg":
-            return "music.note"
-        case "pdf":
-            return "doc.richtext.fill"
-        case "app", "exe", "msi":
-            return "app.fill"
-        default:
-            if (task.protocol ?? "").lowercased().contains("magnet") || ext == "torrent" {
-                return "link"
-            }
-            return "arrow.down.doc.fill"
-        }
-    }
-
-    // MARK: - 進捗バー
+    // MARK: - 操作（本家と同じ組み合わせ）
 
     @ViewBuilder
-    private var progressBar: some View {
-        if task.totalSize > 0 {
-            ProgressView(value: min(max(task.fraction, 0), 1))
-                .progressViewStyle(.linear)
-                .tint(task.status.tidespeedColor)
-        } else if task.status == .running {
-            // サイズ不明のときは不定形バー
-            ProgressView()
-                .progressViewStyle(.linear)
-                .tint(task.status.tidespeedColor)
-        } else {
-            ProgressView(value: 0)
-                .progressViewStyle(.linear)
-                .tint(task.status.tidespeedColor)
+    private var actionButtons: some View {
+        HStack(spacing: 0) {
+            switch task.status {
+            case .running, .ready, .wait:
+                iconButton(systemImage: "pause", help: "一時停止") {
+                    Task { await state.pause(id: task.id) }
+                }
+                iconButton(systemImage: "xmark", help: "削除") {
+                    showDeleteConfirm = true
+                }
+            case .pause:
+                iconButton(systemImage: "play.fill", help: "再開") {
+                    Task { await state.resume(id: task.id) }
+                }
+                iconButton(systemImage: "xmark", help: "削除") {
+                    showDeleteConfirm = true
+                }
+            case .error:
+                iconButton(systemImage: "arrow.clockwise", help: "再試行") {
+                    Task { await state.resume(id: task.id) }
+                }
+                iconButton(systemImage: "trash", help: "削除") {
+                    showDeleteConfirm = true
+                }
+            case .done:
+                iconButton(systemImage: "folder", help: "Finderで表示") {
+                    revealInFinder()
+                }
+                iconButton(systemImage: "trash", help: "削除") {
+                    showDeleteConfirm = true
+                }
+            }
         }
     }
 
-    // MARK: - 数字の行（ダウンロード済み・速度・残り時間）
+    private func iconButton(systemImage: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 14))
+                .foregroundStyle(palette.textSecondary)
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+
+    // MARK: - 進捗とメタ
+
+    private var progressBar: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(palette.progressTrack)
+                Capsule()
+                    .fill(task.status == .error ? palette.error : palette.brand)
+                    .frame(width: geometry.size.width * min(max(task.fraction, 0), 1))
+            }
+        }
+        .frame(height: 4)
+    }
 
     private var metaLine: some View {
-        HStack(spacing: 14) {
-            Label(
-                task.totalSize > 0
-                    ? "\(Format.bytes(task.progress.downloaded)) / \(Format.bytes(task.totalSize))"
-                    : Format.bytes(task.progress.downloaded),
-                systemImage: "arrow.down.circle"
-            )
-            if task.status == .running {
-                Label(Format.speed(task.progress.speed), systemImage: "speedometer")
-                if task.totalSize > 0, task.progress.speed > 0 {
-                    Label(
-                        "残り \(Format.eta(remaining: max(task.totalSize - task.progress.downloaded, 0), speed: task.progress.speed))",
-                        systemImage: "clock"
-                    )
-                }
+        HStack(spacing: 16) {
+            Text(sizeText)
+            if task.totalSize > 0 {
+                Text("\(Int((task.fraction * 100).rounded()))%")
             }
-            if task.progress.uploaded > 0 || task.progress.uploadSpeed > 0 {
-                Label(
-                    "\(Format.bytes(task.progress.uploaded))（\(Format.speed(task.progress.uploadSpeed))）",
-                    systemImage: "arrow.up.circle"
-                )
+            if task.status == .running {
+                Text(Format.speed(task.progress.speed))
+                if task.progress.uploadSpeed > 0 {
+                    Text("↑ \(Format.speed(task.progress.uploadSpeed))")
+                }
+                Text(remainingText)
+            } else if task.status == .pause {
+                Text("一時停止中")
+            } else if task.status == .error {
+                Text(errorText)
+                    .foregroundStyle(palette.error)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            } else {
+                Text(task.status.label)
             }
             Spacer(minLength: 0)
         }
-        .font(.caption.monospacedDigit())
-        .foregroundStyle(.secondary)
+        .font(.system(size: 12).monospacedDigit())
+        .foregroundStyle(palette.taskMeta)
         .lineLimit(1)
     }
 
-    // MARK: - 操作ボタン
-
-    private var canPause: Bool {
-        task.status == .running || task.status == .wait || task.status == .ready
-    }
-
-    private var canResume: Bool {
-        task.status == .pause || task.status == .error
-    }
-
-    private var actions: some View {
-        GlassGroup(spacing: 8) {
-            HStack(spacing: 8) {
-                if canPause {
-                    Button {
-                        Task { await state.pause(id: task.id) }
-                    } label: {
-                        Label("一時停止", systemImage: "pause.fill")
-                    }
-                    .glassButton()
-                }
-                if canResume {
-                    Button {
-                        Task { await state.resume(id: task.id) }
-                    } label: {
-                        Label(task.status == .error ? "再試行" : "再開", systemImage: "play.fill")
-                    }
-                    .glassButton(prominent: true)
-                }
-                Button {
-                    revealInFinder()
-                } label: {
-                    Label("Finderで表示", systemImage: "folder")
-                }
-                .glassButton()
-
-                Button {
-                    copyPath()
-                } label: {
-                    Label(copied ? "コピーしました" : "パスをコピー",
-                          systemImage: copied ? "checkmark" : "doc.on.doc")
-                }
-                .glassButton()
-
-                Spacer(minLength: 0)
-
-                Button(role: .destructive) {
-                    showDeleteConfirm = true
-                } label: {
-                    Label("削除", systemImage: "trash")
-                        .foregroundStyle(.red)
-                }
-                .glassButton()
+    private var completedMeta: some View {
+        HStack(spacing: 16) {
+            Text(task.totalSize > 0 ? Format.bytes(task.totalSize) : Format.bytes(task.progress.downloaded))
+            if task.progress.uploadSpeed > 0 {
+                Text("↑ \(Format.speed(task.progress.uploadSpeed))")
             }
+            Text("完了")
+            Spacer(minLength: 0)
         }
-        .font(.callout)
+        .font(.system(size: 12).monospacedDigit())
+        .foregroundStyle(palette.taskMeta)
+        .lineLimit(1)
     }
+
+    private var sizeText: String {
+        if task.totalSize > 0 {
+            return "\(Format.bytes(task.progress.downloaded)) / \(Format.bytes(task.totalSize))"
+        }
+        return task.progress.downloaded == 0 ? "サイズ不明" : Format.bytes(task.progress.downloaded)
+    }
+
+    private var remainingText: String {
+        guard task.totalSize > task.progress.downloaded, task.progress.speed > 0 else {
+            return "ダウンロード中"
+        }
+        return Format.eta(remaining: task.totalSize - task.progress.downloaded,
+                          speed: task.progress.speed)
+    }
+
+    private var errorText: String {
+        if let error = task.error {
+            return error.detail.isEmpty ? error.code : error.detail
+        }
+        return "失敗"
+    }
+
+    private var fileIconName: String {
+        let ext = (task.displayName as NSString).pathExtension.lowercased()
+        switch ext {
+        case "zip", "rar", "7z", "tar", "gz", "xz", "bz2", "dmg", "iso", "pkg":
+            return "archivebox"
+        case "png", "jpg", "jpeg", "gif", "webp", "heic", "bmp", "svg":
+            return "photo"
+        case "mp4", "mov", "mkv", "avi", "webm", "m4v":
+            return "film"
+        case "mp3", "m4a", "flac", "wav", "aac", "ogg":
+            return "music.note"
+        case "pdf":
+            return "doc.richtext"
+        case "app", "exe", "msi":
+            return "app"
+        default:
+            if ext == "torrent" {
+                return "link"
+            }
+            return "doc"
+        }
+    }
+
+    // MARK: - コンテキストメニュー
 
     @ViewBuilder
     private var contextMenuItems: some View {
-        if canPause {
-            Button {
+        if task.canPause {
+            Button("一時停止") {
                 Task { await state.pause(id: task.id) }
-            } label: {
-                Label("一時停止", systemImage: "pause.fill")
             }
         }
-        if canResume {
-            Button {
+        if task.canResume {
+            Button(task.status == .error ? "再試行" : "再開") {
                 Task { await state.resume(id: task.id) }
-            } label: {
-                Label(task.status == .error ? "再試行" : "再開", systemImage: "play.fill")
             }
         }
         Divider()
-        Button {
-            revealInFinder()
-        } label: {
-            Label("Finderで表示", systemImage: "folder")
+        Button("開く") {
+            openFile()
         }
-        Button {
+        Button("Finderで表示") {
+            revealInFinder()
+        }
+        Button(copied ? "コピーしました" : "パスをコピー") {
             copyPath()
-        } label: {
-            Label("パスをコピー", systemImage: "doc.on.doc")
         }
         Divider()
-        Button(role: .destructive) {
+        Button("削除…", role: .destructive) {
             showDeleteConfirm = true
-        } label: {
-            Label("削除…", systemImage: "trash")
         }
     }
 
-    // MARK: - Finder / クリップボード
+    private func openFile() {
+        let url = URL(fileURLWithPath: task.filePath)
+        if FileManager.default.fileExists(atPath: task.filePath) {
+            NSWorkspace.shared.open(url)
+        } else {
+            revealInFinder()
+        }
+    }
 
     private func revealInFinder() {
         let url = URL(fileURLWithPath: task.filePath)
         if FileManager.default.fileExists(atPath: task.filePath) {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         } else {
-            // まだファイルが無いときは保存先フォルダを開く
-            let dir = url.deletingLastPathComponent()
-            NSWorkspace.shared.open(dir)
+            NSWorkspace.shared.open(url.deletingLastPathComponent())
         }
     }
 
@@ -288,44 +309,6 @@ struct TaskRowView: View {
         Task {
             try? await Task.sleep(for: .seconds(1.5))
             copied = false
-        }
-    }
-}
-
-// MARK: - 状態の表示名・色・アイコン
-// コア側と名前がぶつからないよう tidespeed 接頭辞＋private にしてある。
-
-private extension TaskStatus {
-    var tidespeedLabel: String {
-        switch self {
-        case .ready: return "準備中"
-        case .running: return "ダウンロード中"
-        case .pause: return "一時停止中"
-        case .wait: return "待機中"
-        case .error: return "失敗"
-        case .done: return "完了"
-        }
-    }
-
-    var tidespeedIcon: String {
-        switch self {
-        case .ready: return "hourglass"
-        case .running: return "arrow.down"
-        case .pause: return "pause.fill"
-        case .wait: return "clock"
-        case .error: return "exclamationmark.triangle.fill"
-        case .done: return "checkmark"
-        }
-    }
-
-    var tidespeedColor: Color {
-        switch self {
-        case .ready: return .secondary
-        case .running: return .accentColor
-        case .pause: return .orange
-        case .wait: return .secondary
-        case .error: return .red
-        case .done: return .green
         }
     }
 }

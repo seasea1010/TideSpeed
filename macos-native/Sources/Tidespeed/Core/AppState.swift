@@ -13,6 +13,9 @@ import Foundation
 final class AppState: ObservableObject {
     @Published var tasks: [DownloadTask] = []
     @Published var config: DownloaderConfig?
+    /// 設定GETの生JSON。設定画面はここから値を読み、部分PUTで書く。
+    /// 未知フィールドは送らないので、コア側マージで保持される。
+    @Published var rawConfig: [String: Any] = [:]
     @Published var isReady = false
     @Published var startupError: String?
     @Published var lastError: String?
@@ -25,6 +28,17 @@ final class AppState: ObservableObject {
 
     var totalSpeed: Int64 {
         tasks.filter { $0.status == .running }.reduce(0) { $0 + $1.progress.speed }
+    }
+
+    var totalUploadSpeed: Int64 {
+        tasks.reduce(0) { $0 + $1.progress.uploadSpeed }
+    }
+
+    /// 本家のテーマ設定（extra.themeMode / extra.themeColor）。
+    var themeModeKey: String { configString(["extra", "themeMode"]) }
+    var themeColorKey: String {
+        let key = configString(["extra", "themeColor"])
+        return key.isEmpty ? "green" : key
     }
 
     func bootstrap() {
@@ -85,6 +99,18 @@ final class AppState: ObservableObject {
         }
     }
 
+    func pause(ids: [String]) async {
+        for id in ids { await pause(id: id) }
+    }
+
+    func resume(ids: [String]) async {
+        for id in ids { await resume(id: id) }
+    }
+
+    func delete(ids: [String], force: Bool) async {
+        for id in ids { await delete(id: id, force: force) }
+    }
+
     func pauseAll() async {
         await perform { try await core.invoke(method: "PUT", path: "api/v1/tasks/pause") }
     }
@@ -136,15 +162,22 @@ final class AppState: ObservableObject {
 
     func loadConfig() async {
         do {
-            config = try await core.invoke(DownloaderConfig.self, method: "GET", path: "api/v1/config")
+            let data = try await core.invoke(method: "GET", path: "api/v1/config")
+            if let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                rawConfig = object
+            }
+            config = try JSONDecoder().decode(DownloaderConfig.self, from: data)
         } catch {
             lastError = error.localizedDescription
         }
     }
 
-    /// Partial config PUT: the core merges field by field, so sending only
-    /// the changed keys never wipes settings this UI does not know about.
-    private func putConfig(_ fields: [String: Any]) async {
+    /// Partial config PUT: the core merges field by field (nested objects
+    /// too), so sending only the changed keys never wipes settings this
+    /// UI does not know about. protocolConfig is the exception: the core
+    /// replaces that map wholesale, so setProtocolValue resends the whole
+    /// map with one key changed.
+    func putConfig(_ fields: [String: Any]) async {
         do {
             let body = try JSONSerialization.data(withJSONObject: fields)
             _ = try await core.invoke(method: "PUT", path: "api/v1/config", body: body)
@@ -153,6 +186,83 @@ final class AppState: ObservableObject {
         } catch {
             lastError = error.localizedDescription
         }
+    }
+
+    // MARK: - 設定値の読み書き（パス指定）
+
+    func configValue(_ path: [String]) -> Any? {
+        var current: Any? = rawConfig
+        for key in path {
+            guard let dict = current as? [String: Any] else { return nil }
+            current = dict[key]
+        }
+        return current
+    }
+
+    func configBool(_ path: [String], default fallback: Bool = false) -> Bool {
+        if let number = configValue(path) as? NSNumber { return number.boolValue }
+        return fallback
+    }
+
+    func configInt(_ path: [String], default fallback: Int = 0) -> Int {
+        if let number = configValue(path) as? NSNumber { return number.intValue }
+        return fallback
+    }
+
+    func configDouble(_ path: [String], default fallback: Double = 0) -> Double {
+        if let number = configValue(path) as? NSNumber { return number.doubleValue }
+        return fallback
+    }
+
+    func configString(_ path: [String]) -> String {
+        configValue(path) as? String ?? ""
+    }
+
+    func configStringList(_ path: [String]) -> [String] {
+        (configValue(path) as? [Any])?.compactMap { $0 as? String } ?? []
+    }
+
+    /// path の末端だけを部分PUTする。例: ["proxy", "enable"] -> {"proxy": {"enable": v}}
+    func setConfigValue(_ path: [String], _ value: Any) async {
+        guard let last = path.last else { return }
+        var payload: [String: Any] = [last: value]
+        for key in path.dropLast().reversed() {
+            payload = [key: payload]
+        }
+        await putConfig(payload)
+    }
+
+    /// protocolConfig はコアが丸ごと置換するため、既存マップを保持して送る。
+    func setProtocolValue(_ proto: String, _ key: String, _ value: Any) async {
+        var map = (rawConfig["protocolConfig"] as? [String: Any]) ?? [:]
+        var section = (map[proto] as? [String: Any]) ?? [:]
+        section[key] = value
+        map[proto] = section
+        await putConfig(["protocolConfig": map])
+    }
+
+    func protocolValue(_ proto: String, _ key: String) -> Any? {
+        let map = rawConfig["protocolConfig"] as? [String: Any]
+        let section = map?[proto] as? [String: Any]
+        return section?[key]
+    }
+
+    func protocolBool(_ proto: String, _ key: String, default fallback: Bool = false) -> Bool {
+        if let number = protocolValue(proto, key) as? NSNumber { return number.boolValue }
+        return fallback
+    }
+
+    func protocolInt(_ proto: String, _ key: String, default fallback: Int = 0) -> Int {
+        if let number = protocolValue(proto, key) as? NSNumber { return number.intValue }
+        return fallback
+    }
+
+    func protocolString(_ proto: String, _ key: String) -> String {
+        protocolValue(proto, key) as? String ?? ""
+    }
+
+    func protocolStringList(_ proto: String, _ key: String) -> [String] {
+        (protocolValue(proto, key) as? [Any])?.compactMap { $0 as? String } ?? []
     }
 
     func setDownloadDir(_ dir: String) async {
@@ -169,5 +279,201 @@ final class AppState: ObservableObject {
 
     func setAutoCategorize(_ value: Bool) async {
         await putConfig(["autoCategorize": value])
+    }
+}
+
+// MARK: - エンジンAPIの残り（拡張・タグ・統計など）
+
+extension AppState {
+    /// 生JSONで叩く汎用口。戻り値は data ペイロードをパースしたもの。
+    func invokeJSON(
+        method: String, path: String, query: String = "", body: [String: Any]? = nil
+    ) async throws -> Any? {
+        let data = try body.map { try JSONSerialization.data(withJSONObject: $0) }
+        let payload = try await GopeedCore.shared.invoke(method: method, path: path, query: query, body: data)
+        if payload.isEmpty { return nil }
+        return try JSONSerialization.jsonObject(with: payload)
+    }
+
+    func engineInfo() async -> [String: Any] {
+        (try? await invokeJSON(method: "GET", path: "api/v1/info")) as? [String: Any] ?? [:]
+    }
+
+    // 拡張機能
+    func fetchExtensions() async throws -> [[String: Any]] {
+        let result = try await invokeJSON(method: "GET", path: "api/v1/extensions")
+        return result as? [[String: Any]] ?? []
+    }
+
+    func installExtension(url: String) async throws {
+        _ = try await invokeJSON(method: "POST", path: "api/v1/extensions", body: ["url": url])
+    }
+
+    func switchExtension(identity: String, enabled: Bool) async throws {
+        // 本家 SwitchExtension: status は有効化で true 相当の値を送る
+        _ = try await invokeJSON(
+            method: "PUT", path: "api/v1/extensions/\(identity)/switch",
+            body: ["status": enabled]
+        )
+    }
+
+    func deleteExtension(identity: String) async throws {
+        _ = try await invokeJSON(method: "DELETE", path: "api/v1/extensions/\(identity)")
+    }
+
+    func updateExtensionSettings(identity: String, settings: [String: Any]) async throws {
+        _ = try await invokeJSON(
+            method: "PUT", path: "api/v1/extensions/\(identity)/settings",
+            body: ["settings": settings]
+        )
+    }
+
+    func checkExtensionUpdate(identity: String) async throws -> [String: Any] {
+        let result = try await invokeJSON(method: "GET", path: "api/v1/extensions/\(identity)/update")
+        return result as? [String: Any] ?? [:]
+    }
+
+    func updateExtension(identity: String) async throws {
+        _ = try await invokeJSON(method: "POST", path: "api/v1/extensions/\(identity)/update")
+    }
+
+    func scanExtensionVirusTotal(identity: String, upload: Bool) async throws -> [String: Any] {
+        let result = try await invokeJSON(
+            method: "POST", path: "api/v1/extensions/\(identity)/virustotal",
+            body: ["upload": upload]
+        )
+        return result as? [String: Any] ?? [:]
+    }
+
+    // タスクの付加操作
+    func setTaskTags(id: String, tags: [String]) async {
+        await perform {
+            let body: [String: Any] = [
+                "req": ["url": "", "labels": ["tidespeed.tags": tags.joined(separator: ",")]]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: body)
+            return try await GopeedCore.shared.invoke(method: "PATCH", path: "api/v1/tasks/\(id)", body: data)
+        }
+    }
+
+    func updateTaskURL(id: String, url: String) async {
+        await perform {
+            let body: [String: Any] = ["req": ["url": url]]
+            let data = try JSONSerialization.data(withJSONObject: body)
+            return try await GopeedCore.shared.invoke(method: "PATCH", path: "api/v1/tasks/\(id)", body: data)
+        }
+    }
+
+    func taskStats(id: String) async -> [String: Any] {
+        (try? await invokeJSON(method: "GET", path: "api/v1/tasks/\(id)/stats")) as? [String: Any] ?? [:]
+    }
+
+    func scanTaskVirusTotal(id: String, upload: Bool) async throws -> [String: Any] {
+        let result = try await invokeJSON(
+            method: "POST", path: "api/v1/tasks/\(id)/virustotal", body: ["upload": upload]
+        )
+        return result as? [String: Any] ?? [:]
+    }
+
+    func createBatch(urls: [String], path: String) async throws {
+        let reqs: [[String: Any]] = urls.map { url in
+            ["req": ["url": url]]
+        }
+        _ = try await invokeJSON(
+            method: "POST", path: "api/v1/tasks/batch",
+            body: ["reqs": reqs, "opts": ["path": path], "group": false, "groupName": ""]
+        )
+        await refresh()
+    }
+
+    func testWebhook(url: String) async throws {
+        _ = try await invokeJSON(method: "POST", path: "api/v1/webhook/test", body: ["url": url])
+    }
+
+    func mirrorCandidates(provider: String, url: String) async -> [String] {
+        let result = try? await invokeJSON(
+            method: "POST", path: "api/v1/mirrors/\(provider)/candidates", body: ["url": url]
+        )
+        return (result as? [Any])?.compactMap { $0 as? String } ?? []
+    }
+
+    func triggerProtocolJob(protocolName: String, name: String) async throws {
+        _ = try await invokeJSON(
+            method: "POST", path: "api/v1/protocols/\(protocolName)/jobs/\(name)/trigger"
+        )
+    }
+}
+
+// MARK: - ブラウザ拡張の native host 登録（macOS）
+
+enum NativeHostRegistration {
+    static let hostName = "com.seasea1010.tidespeed"
+    static let extensionID = "khccnlnalkhmljaeegcfckkjicjjfpdp"
+
+    /// Chromium系ブラウザの NativeMessagingHosts 置き場（macOS）。
+    static let browserDirs: [(name: String, relativePath: String)] = [
+        ("Google Chrome", "Google/Chrome"),
+        ("Chromium", "Chromium"),
+        ("Thorium", "Thorium"),
+        ("Brave", "BraveSoftware/Brave-Browser"),
+        ("Microsoft Edge", "Microsoft Edge"),
+        ("Vivaldi", "Vivaldi"),
+        ("Arc", "Arc/User Data"),
+    ]
+
+    static var hostExecutablePath: String {
+        let bundle = Bundle.main.bundleURL
+        return bundle.appendingPathComponent("Contents/MacOS/host").path
+    }
+
+    static func manifestPath(relativePath: String) -> String {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser
+        return support
+            .appendingPathComponent(relativePath)
+            .appendingPathComponent("NativeMessagingHosts")
+            .appendingPathComponent("\(hostName).json")
+            .path
+    }
+
+    static func isRegistered() -> Bool {
+        browserDirs.contains {
+            FileManager.default.fileExists(atPath: manifestPath(relativePath: $0.relativePath))
+        }
+    }
+
+    /// インストール済みっぽいブラウザ（設定フォルダがあるもの）全部に登録する。
+    /// 戻り値は登録できたブラウザ名の一覧。
+    @discardableResult
+    static func register() throws -> [String] {
+        let manifest: [String: Any] = [
+            "name": hostName,
+            "description": "Tidespeed browser extension host",
+            "path": hostExecutablePath,
+            "type": "stdio",
+            "allowed_origins": ["chrome-extension://\(extensionID)/"],
+        ]
+        let data = try JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted])
+        var done: [String] = []
+        for browser in browserDirs {
+            let path = manifestPath(relativePath: browser.relativePath)
+            let dir = (path as NSString).deletingLastPathComponent
+            let browserSupportDir = (dir as NSString).deletingLastPathComponent
+            // ブラウザの設定フォルダ自体が無いものは未インストールとして飛ばす。
+            // ただし1つも無ければ Chrome 用に作る。
+            let exists = FileManager.default.fileExists(atPath: browserSupportDir)
+            if !exists, !done.isEmpty {
+                continue
+            }
+            try FileManager.default.createDirectory(
+                atPath: dir, withIntermediateDirectories: true
+            )
+            try data.write(to: URL(fileURLWithPath: path))
+            done.append(browser.name)
+            if !exists {
+                break
+            }
+        }
+        return done
     }
 }

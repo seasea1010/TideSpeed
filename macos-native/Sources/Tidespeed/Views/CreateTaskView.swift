@@ -93,7 +93,7 @@ struct CreateTaskView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text("タスクを作成")
                 .font(.title2.weight(.bold))
-            Text("URL やマグネットリンクを入れて、解析してからファイルを選べます。解析なしでそのまま作ることもできます。")
+            Text("解析を省略して、すぐにタスクを作成することもできます。")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
@@ -102,7 +102,7 @@ struct CreateTaskView: View {
     // MARK: - URL
 
     private var urlSection: some View {
-        GlassSection("URL", systemImage: "link") {
+        GlassSection("ダウンロードリンク", systemImage: "link") {
             HStack(spacing: 8) {
                 TextField("https://… / magnet:?xt=…", text: $urlText)
                     .textFieldStyle(.plain)
@@ -132,9 +132,22 @@ struct CreateTaskView: View {
                 .disabled(trimmedURL.isEmpty || isResolving || isCreating)
             }
 
+            if let result = effectiveResolved, !result.duplicates.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("重複の可能性があります", systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(Color(hex: 0xFFB4AB))
+                    ForEach(Array(result.duplicates.enumerated()), id: \.offset) { _, duplicate in
+                        Text("\(duplicate.taskName)（\(duplicate.reason)）")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+
             if let result = effectiveResolved {
                 HStack(spacing: 8) {
-                    GlassPillLabel(title: "解析済み", systemImage: "checkmark", tint: .green)
+                    GlassPillLabel(title: "解析済み", systemImage: "checkmark", tint: Color(hex: 0x79C476))
                     Text(result.res.name)
                         .font(.callout)
                         .lineLimit(1)
@@ -160,7 +173,7 @@ struct CreateTaskView: View {
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
-                Button("全部選択") {
+                Button("すべてを選択") {
                     selectedFiles = Set(result.res.files.indices)
                 }
                 .glassButton()
@@ -270,7 +283,7 @@ struct CreateTaskView: View {
     private func errorCard(_ message: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.red)
+                .foregroundStyle(Color(hex: 0xFFB4AB))
             Text(message)
                 .font(.callout)
                 .textSelection(.enabled)
@@ -278,7 +291,7 @@ struct CreateTaskView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 14, tint: Color.red.opacity(0.25))
+        .glassCard(cornerRadius: 14, tint: Color(hex: 0xBA1A1A).opacity(0.25))
     }
 
     private var footer: some View {
@@ -293,7 +306,7 @@ struct CreateTaskView: View {
                 Spacer(minLength: 0)
 
                 if effectiveResolved == nil {
-                    Text("解析なしでも作成できます")
+                    Text("直接ダウンロード")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -307,7 +320,7 @@ struct CreateTaskView: View {
                             Text("作成中…")
                         }
                     } else {
-                        Label("作成", systemImage: "arrow.down.circle.fill")
+                        Text("確認")
                     }
                 }
                 .glassButton(prominent: true)
@@ -350,6 +363,28 @@ struct CreateTaskView: View {
 
     private func create() {
         guard canCreate else { return }
+        let lines = urlText.split(separator: "\n").map {
+            $0.trimmingCharacters(in: .whitespaces)
+        }.filter { !$0.isEmpty }
+        if lines.count > 1 {
+            isCreating = true
+            errorMessage = nil
+            Task {
+                do {
+                    try await state.createBatch(
+                        urls: lines,
+                        path: pathText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    )
+                    didCreate = true
+                    isCreating = false
+                    dismiss()
+                } catch {
+                    errorMessage = "作成できませんでした：\(error.localizedDescription)"
+                    isCreating = false
+                }
+            }
+            return
+        }
         isCreating = true
         errorMessage = nil
         let result = effectiveResolved

@@ -100,17 +100,33 @@ struct TaskOptions: Codable {
     }
 }
 
+struct TaskRequestInfo: Codable {
+    init() {}
+    var url: String = ""
+    var labels: [String: String] = [:]
+
+    enum CodingKeys: String, CodingKey { case url, labels }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        url = try c.decodeIfPresent(String.self, forKey: .url) ?? ""
+        labels = try c.decodeIfPresent([String: String].self, forKey: .labels) ?? [:]
+    }
+}
+
 struct TaskMeta: Codable {
     init() {}
     var res: TaskResource?
     var opts: TaskOptions = TaskOptions()
+    var req: TaskRequestInfo = TaskRequestInfo()
 
-    enum CodingKeys: String, CodingKey { case res, opts }
+    enum CodingKeys: String, CodingKey { case res, opts, req }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         res = try c.decodeIfPresent(TaskResource.self, forKey: .res)
         opts = try c.decodeIfPresent(TaskOptions.self, forKey: .opts) ?? TaskOptions()
+        req = try c.decodeIfPresent(TaskRequestInfo.self, forKey: .req) ?? TaskRequestInfo()
     }
 }
 
@@ -166,6 +182,17 @@ struct DownloadTask: Codable, Identifiable {
         if dir.isEmpty { return name }
         return (dir as NSString).appendingPathComponent(name)
     }
+
+    /// 本家と同じく req.labels["tidespeed.tags"]（カンマ区切り）から読む。
+    var tags: [String] {
+        guard let raw = meta.req.labels["tidespeed.tags"] else { return [] }
+        return raw.split(separator: ",").map {
+            $0.trimmingCharacters(in: .whitespaces)
+        }.filter { !$0.isEmpty }
+    }
+
+    var canPause: Bool { status == .running || status == .wait || status == .ready }
+    var canResume: Bool { status == .pause || status == .error }
 
     var displayName: String {
         if !name.isEmpty { return name }
@@ -246,6 +273,19 @@ enum Format {
 
     static func speed(_ value: Int64) -> String {
         bytes(value) + "/s"
+    }
+
+    /// 本家の速度表示（値と単位を別々に組む）用。
+    static func speedParts(_ value: Int64) -> (value: String, unit: String) {
+        let units = ["B/s", "KB/s", "MB/s", "GB/s", "TB/s"]
+        var size = Double(value)
+        var unit = 0
+        while size >= 1024, unit < units.count - 1 {
+            size /= 1024
+            unit += 1
+        }
+        if unit == 0 { return ("\(value)", units[0]) }
+        return (String(format: "%.1f", size), units[unit])
     }
 
     static func eta(remaining: Int64, speed: Int64) -> String {

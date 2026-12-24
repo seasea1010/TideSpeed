@@ -21,6 +21,16 @@ struct TidespeedApp: App {
         }
         .windowToolbarStyle(.unified)
         .commands {
+            // Settings シーン任せだと ⌘, が効かない環境があったため、
+            // アプリメニューの「設定…」を明示的に置き換えて保証する。
+            CommandGroup(replacing: .appSettings) {
+                Button("設定…") {
+                    NSApplication.shared.sendAction(
+                        Selector(("showSettingsWindow:")), to: nil, from: nil
+                    )
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
             CommandGroup(replacing: .newItem) {
                 Button("タスクを作成…") {
                     state.pendingCreateURL = ""

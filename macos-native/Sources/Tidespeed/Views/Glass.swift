@@ -143,33 +143,59 @@ struct GlassGroup<Content: View>: View {
 
 // MARK: - 背景（ガラスが映える地）
 
-/// ウィンドウやシートの地。色のあるグラデーション＋ぼかした色玉で、
-/// 上に載るガラスが屈折して見えるようにする。これ自体は板ではなく背景。
+/// ウィンドウやシートの地。本家 AppGlassBackdrop と同じ考え方で、
+/// 地はパレットの bg（ほぼ無彩色）そのまま、そこへブランド色の
+/// ごく薄い色だまり（シアン／ブランド緑／濃紺）だけを置いて、
+/// ガラスが拾う色を作る。紫やピンクのグラデーションにはしない。
 struct AmbientBackground: View {
+    @EnvironmentObject private var state: AppState
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
+        let palette = TPalette(dark: colorScheme == .dark, themeColorKey: state.themeColorKey)
+        let dark = palette.dark
         ZStack {
-            LinearGradient(
-                colors: [
-                    Color.accentColor.opacity(0.16),
-                    Color.purple.opacity(0.10),
-                    Color.teal.opacity(0.12),
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            Circle()
-                .fill(Color.blue.opacity(0.18))
-                .frame(width: 340, height: 340)
-                .blur(radius: 90)
-                .offset(x: -220, y: -180)
-            Circle()
-                .fill(Color.pink.opacity(0.14))
-                .frame(width: 300, height: 300)
-                .blur(radius: 90)
-                .offset(x: 260, y: 220)
+            palette.bg
+            // 本家と同じ配置・濃さ: 左上シアン、左下ブランド緑、
+            // 右上濃紺、下中央ティール。境界が見えない薄さに留める。
+            pool(color: Color(hex: 0x2EC5D3), alpha: dark ? 0.20 : 0.13,
+                 x: -1.15, y: -0.85)
+            pool(color: palette.brand, alpha: dark ? 0.13 : 0.10,
+                 x: -1.25, y: 0.95)
+            pool(color: Color(hex: 0x1D4E89), alpha: dark ? 0.22 : 0.10,
+                 x: 1.2, y: -1.0)
+            pool(color: Color(hex: 0x146B7D), alpha: dark ? 0.12 : 0.07,
+                 x: 0.35, y: 1.25)
         }
         .clipped()
         .ignoresSafeArea()
+    }
+
+    private func pool(color: Color, alpha: Double, x: Double, y: Double) -> some View {
+        RadialGradient(
+            colors: [color.opacity(alpha), color.opacity(0)],
+            center: UnitPoint(x: (x + 1) / 2, y: (y + 1) / 2),
+            startRadius: 0,
+            endRadius: 620
+        )
+    }
+}
+
+/// 本家の主操作ボタン（AppPrimaryButton）。青い prominent ではなく、
+/// ダークではほぼ白地に黒文字、ライトではほぼ黒地に白文字、角丸8。
+struct PrimaryActionButtonStyle: ButtonStyle {
+    let palette: TPalette
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(palette.primaryActionForeground)
+            .padding(.horizontal, 16)
+            .frame(height: 40)
+            .background(
+                palette.primaryActionBg.opacity(configuration.isPressed ? 0.82 : 1),
+                in: RoundedRectangle(cornerRadius: TLayout.controlRadius, style: .continuous)
+            )
     }
 }
 
