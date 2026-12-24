@@ -333,7 +333,7 @@ struct SiteDownloadPageView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 14, tint: palette.error.opacity(0.25))
+        .glassCard(cornerRadius: 14, tint: palette.error)
     }
 
     // MARK: - 操作

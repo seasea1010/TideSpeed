@@ -409,7 +409,7 @@ struct CreateTaskView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 14, tint: Color(hex: 0xBA1A1A).opacity(0.25))
+        .glassCard(cornerRadius: 14, tint: Color(hex: 0xBA1A1A))
     }
 
     private var footer: some View {

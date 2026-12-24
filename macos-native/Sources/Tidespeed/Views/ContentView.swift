@@ -324,7 +324,7 @@ struct ContentView: View {
                     .multilineTextAlignment(.center)
                     .frame(width: TLayout.railWidth - 8)
             }
-            .foregroundStyle(active ? palette.textPrimary : palette.textMuted)
+            .foregroundStyle(active ? palette.brand : palette.textMuted)
             .padding(.vertical, 7)
             .frame(width: TLayout.railWidth - 12)
             .glassSelection(active: active, tint: palette.brand)
@@ -390,9 +390,11 @@ struct ContentView: View {
                     .font(.system(size: 10, weight: .semibold).monospacedDigit())
                     .padding(.horizontal, 5)
                     .padding(.vertical, 2)
-                    .glassPill()
+                    // ガラス面（フィルタペイン）の上の小物は、ガラスを重ねず
+                    // 塗りと透明度で示す（WWDC25: glass on glass を避ける）。
+                    .background(palette.surfaceSoft.opacity(0.55), in: Capsule())
             }
-            .foregroundStyle(active ? palette.textPrimary : palette.textSecondary)
+            .foregroundStyle(active ? palette.brand : palette.textSecondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -418,7 +420,9 @@ struct ContentView: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 12)
-        .glassCard(cornerRadius: 6)
+        // フィルタペイン自体がガラス面なので、速度モニターは塗りで示す。
+        .background(palette.surfaceSoft.opacity(0.45),
+                    in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .animation(.easeInOut(duration: 0.3), value: state.totalSpeed)
         .animation(.easeInOut(duration: 0.3), value: state.totalUploadSpeed)
     }
@@ -511,6 +515,9 @@ struct ContentView: View {
             .keyboardShortcut("n", modifiers: .command)
             .help("タスクを作成（⌘N）")
 
+            // 近接するガラス円盤は GlassEffectContainer でまとめて描画させる
+            // （公式: 複数ガラスはコンテナに入れると性能と融合が正しくなる）。
+            GlassGroup(spacing: 4) {
             HStack(spacing: 4) {
                 topBarIconButton(systemImage: "pause", help: "一時停止",
                                  disabled: batchMode && !canPauseSelected) {
@@ -528,6 +535,7 @@ struct ContentView: View {
                                  disabled: false) {
                     toggleBatchMode()
                 }
+            }
             }
         }
         .padding(.horizontal, 32)
@@ -584,7 +592,7 @@ struct ContentView: View {
                     .font(.system(size: 16))
                     .foregroundStyle(clipboardWatch ? palette.brand : palette.textSecondary)
                     .frame(width: 38, height: 38)
-                    .glassDisc(interactive: true, tint: clipboardWatch ? palette.brand.opacity(0.22) : nil)
+                    .glassDisc(interactive: true)
             }
             .buttonStyle(.plain)
             .help("クリップボード監視")
@@ -617,10 +625,10 @@ struct ContentView: View {
                     .font(.system(size: 13, weight: selected ? .semibold : .regular))
                     .lineLimit(1)
             }
-            .foregroundStyle(selected ? palette.textPrimary : palette.textSecondary)
+            .foregroundStyle(selected ? palette.brand : palette.textSecondary)
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .glassPill(interactive: true, tint: selected ? palette.brand.opacity(0.22) : nil)
+            .glassPill(interactive: true)
         }
         .buttonStyle(.plain)
     }
@@ -750,7 +758,7 @@ struct ContentView: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: 640)
-        .glassCard(cornerRadius: 16, tint: palette.error.opacity(0.25))
+        .glassCard(cornerRadius: 16, tint: palette.error)
     }
 
     // MARK: - 操作

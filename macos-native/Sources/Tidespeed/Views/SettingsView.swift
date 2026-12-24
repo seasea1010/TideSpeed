@@ -159,7 +159,7 @@ struct SettingsPageView: View {
                             Spacer(minLength: 0)
                         }
                         .padding(12)
-                        .glassCard(cornerRadius: 14, tint: palette.error.opacity(0.25))
+                        .glassCard(cornerRadius: 14, tint: palette.error)
                     }
                 }
                 .padding(.horizontal, 24)

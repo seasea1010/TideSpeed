@@ -49,7 +49,7 @@ struct SpeedTestPageView: View {
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .glassCard(cornerRadius: 14, tint: palette.error.opacity(0.25))
+                    .glassCard(cornerRadius: 14, tint: palette.error)
                 }
 
                 if !model.serverLabel.isEmpty {
@@ -151,7 +151,7 @@ struct SpeedTestPageView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 14, tint: active ? palette.brand.opacity(0.18) : nil)
+        .glassCard(cornerRadius: 14)
     }
 
     static func formatMbps(_ value: Double) -> String {

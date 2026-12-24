@@ -10,8 +10,16 @@ import SwiftUI
 //   ガラス面が中身より小さくなる。
 // - 近くに並ぶガラス要素（ボタン群など）は GlassGroup で包む。
 //   ガラスは他のガラスをサンプルできないので、まとめて描画させるのが純正の作法。
-// - ガラスの下には AmbientBackground のような色のある背景を置く。
-//   真っ白／真っ黒の上だとガラスが板に見えてしまうため。
+// - 背景はほぼ無彩色のまま。ガラスは背後の色と光を拾う素材なので、
+//   背景自体を染めると壁紙みたいになってしまう（WWDC25「Meet Liquid Glass」:
+//   ティントは主操作だけ、色はコンテンツ層に置く）。
+// - 影・縁の光・屈折（lensing）は純正ガラスが背後に応じて自動調整する。
+//   自前で影や輪郭線を足すと二重になって板っぽく浮くので足さない。
+// - ティントは不透明度を下げた色を渡さない。色そのものを渡すと、
+//   システムが背後の明るさに合わせて色調を生成する（色付きガラスと同じ仕組み）。
+// - ガラスの上にガラスを重ねない。ペイン（レール／フィルタ）は1枚のガラス面で、
+//   その上の選択ピルだけが操作要素としてガラスになる。バッジ等の小物は
+//   塗りと透明度で示す。
 
 // MARK: - ガラスの組み立て（macOS 26 専用）
 
@@ -29,27 +37,16 @@ private func tidespeedGlass(tint: Color?, interactive: Bool) -> Glass {
 extension View {
 
     /// カード型のガラス面。タスクカード、セクション、ダイアログ風カードなど。
-    /// iPhone (iOS 26) のガラスは角丸が大きく連続的。
-    /// 呼び出し側の小さな角丸指定を、iOS寄りの大きな角丸へ寄せる。
-    private func iphoneRadius(_ cornerRadius: CGFloat) -> CGFloat {
-        switch cornerRadius {
-        case ..<8: return 16
-        case ..<12: return 18
-        case ..<16: return 22
-        case ..<20: return 26
-        default: return max(cornerRadius, 28)
-        }
-    }
-
+    /// 角丸は呼び出し側の指定をそのまま連続角丸で使う。同心円の考え方
+    /// （内側の半径 = 外側の半径 − 余白）に沿うため、勝手に膨らませない。
     @ViewBuilder
     func glassCard(cornerRadius: CGFloat = 16, interactive: Bool = false, tint: Color? = nil) -> some View {
-        let radius = iphoneRadius(cornerRadius)
+        let radius = cornerRadius
         if #available(macOS 26.0, *) {
             glassEffect(
                 tidespeedGlass(tint: tint, interactive: interactive),
-                in: .rect(cornerRadius: radius)
+                in: RoundedRectangle(cornerRadius: radius, style: .continuous)
             )
-            .shadow(color: Color.black.opacity(0.18), radius: 18, x: 0, y: 8)
         } else {
             background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .overlay { glassRim(cornerRadius: radius) }
@@ -85,7 +82,6 @@ extension View {
                 tidespeedGlass(tint: tint, interactive: interactive),
                 in: Capsule()
             )
-            .shadow(color: Color.black.opacity(0.16), radius: 10, x: 0, y: 4)
         } else {
             background(.ultraThinMaterial, in: Capsule())
                 .overlay {
@@ -103,7 +99,6 @@ extension View {
                 tidespeedGlass(tint: tint, interactive: interactive),
                 in: Circle()
             )
-            .shadow(color: Color.black.opacity(0.16), radius: 10, x: 0, y: 4)
         } else {
             background(.ultraThinMaterial, in: Circle())
                 .overlay {
@@ -112,17 +107,12 @@ extension View {
         }
     }
 
-    /// 全面のガラス背景。サイドバー、シート、設定画面の地に使う。
-    /// 中身の浮遊要素（カードやボタン）はこの上に別途ガラスで載せる。
+    /// シート等の地。背景はコンテンツ層なので Liquid Glass ではなく
+    /// 標準マテリアルにする（HIG Materials: ガラスは操作・ナビゲーション層）。
+    /// シート自体のガラスはシステムが付ける。
     @ViewBuilder
     func glassBackdrop() -> some View {
-        if #available(macOS 26.0, *) {
-            background {
-                Color.clear.glassEffect(.regular, in: Rectangle())
-            }
-        } else {
-            background(.ultraThinMaterial)
-        }
+        background(.thinMaterial)
     }
 
     /// ボタンをガラスにする。prominent は主操作（作成、再開など）用。
@@ -155,11 +145,13 @@ extension View {
     }
 
     /// 選択状態のガラスカプセル（iOSのタブバー選択ピルの質感）。
+    /// iOSの選択ピルは色付きではなく無彩色のガラスで、文字色で状態を示す。
+    /// ティントは主操作だけに使うのが公式の作法なので、ここでは付けない。
     /// active でなければ素のまま（ガラスを重ねない）。
     @ViewBuilder
     func glassSelection(active: Bool, tint: Color) -> some View {
         if active {
-            glassPill(interactive: true, tint: tint.opacity(0.18))
+            glassPill(interactive: true)
         } else {
             self
         }
@@ -214,31 +206,14 @@ struct AmbientBackground: View {
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            // 本家 AppGlassBackdrop と同じ配置・同じ濃さの色だまり
-            // （シアン／ブランド緑／濃紺／ティール）。中心は画面の外に置き、
-            // 柔らかい裾だけが見える形にする。地はほぼ無彩色のままで、
-            // ガラスがほんのり色を拾う程度に留める。背景自体を染めない。
-            pool(color: Color(hex: 0x2EC5D3), alpha: dark ? 0.20 : 0.13,
-                 x: -1.15, y: -0.85)
-            pool(color: palette.brand, alpha: dark ? 0.13 : 0.10,
-                 x: -1.25, y: 0.95)
-            pool(color: Color(hex: 0x1D4E89), alpha: dark ? 0.22 : 0.10,
-                 x: 1.20, y: -1.00)
-            pool(color: Color(hex: 0x146B7D), alpha: dark ? 0.12 : 0.07,
+            // 地は無彩色のまま染めない（Apple Music実機の質感）。
+            // ガラスは浮遊する操作要素に使い、コンテンツ面は落ち着いた無彩色。
                  x: 0.35, y: 1.25)
         }
         .clipped()
         .ignoresSafeArea()
     }
 
-    private func pool(color: Color, alpha: Double, x: Double, y: Double) -> some View {
-        RadialGradient(
-            colors: [color.opacity(alpha), color.opacity(0)],
-            center: UnitPoint(x: (x + 1) / 2, y: (y + 1) / 2),
-            startRadius: 0,
-            endRadius: 780
-        )
-    }
 }
 
 /// 主操作ボタン。ブランド色の半透明ガラスカプセル。
@@ -248,22 +223,21 @@ struct PrimaryActionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let label = configuration.label
             .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(palette.themeColor.lightForeground)
+            .foregroundStyle(palette.brand)
             .padding(.horizontal, 20)
             .frame(height: 44)
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
         if #available(macOS 26.0, *) {
-            // 色付きガラスのカプセル（iOSの主ボタン）。白／黒のベタ塗りにせず、
-            // ブランド色を半透明に透かして背景の色を拾わせる。縁の線は描かない。
+            // 主ボタンは中立グレーのガラスカプセル＋アクセント色の文字
+            // （Apple Musicの再生ボタンと同じ質感）。面を色で染めない。
             label.glassEffect(
-                .regular.tint(palette.themeColor.light.opacity(0.55)).interactive(),
+                .regular.interactive(),
                 in: Capsule()
             )
-            .shadow(color: Color.black.opacity(0.18), radius: 12, x: 0, y: 5)
         } else {
             label.background(
-                palette.themeColor.light.opacity(configuration.isPressed ? 0.45 : 0.60),
+                palette.surfaceSoft.opacity(configuration.isPressed ? 0.75 : 0.90),
                 in: Capsule()
             )
         }
@@ -322,6 +296,6 @@ struct GlassPillLabel: View {
         .foregroundStyle(tint ?? Color.primary)
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
-        .glassPill(tint: tint?.opacity(0.18))
+        .glassPill(tint: tint)
     }
 }
