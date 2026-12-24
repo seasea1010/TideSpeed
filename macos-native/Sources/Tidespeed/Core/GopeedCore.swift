@@ -145,7 +145,19 @@ final class GopeedCore {
         }
         guard let payload = object["data"] else { return Data("null".utf8) }
         if payload is NSNull { return Data("null".utf8) }
-        return try JSONSerialization.data(withJSONObject: payload)
+        // data is often a top-level fragment (task creation returns the
+        // task id string, pause/continue/delete return booleans or
+        // strings). JSONSerialization.data(withJSONObject:) raises an
+        // uncatchable NSException on fragments, which aborts the app,
+        // so fragments go through a one-element array wrapper instead.
+        if payload is [String: Any] || payload is [Any] {
+            return try JSONSerialization.data(withJSONObject: payload)
+        }
+        guard JSONSerialization.isValidJSONObject([payload]) else {
+            throw CoreError.decode("応答の形式が不正です")
+        }
+        let wrapped = try JSONSerialization.data(withJSONObject: [payload])
+        return wrapped.subdata(in: 1..<(wrapped.count - 1))
     }
 
     fileprivate func complete(requestID: UInt64, success: Bool, payload: Data) {

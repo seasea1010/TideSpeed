@@ -299,7 +299,9 @@ extension AppState {
         let data = try body.map { try JSONSerialization.data(withJSONObject: $0) }
         let payload = try await GopeedCore.shared.invoke(method: method, path: path, query: query, body: data)
         if payload.isEmpty { return nil }
-        return try JSONSerialization.jsonObject(with: payload)
+        // String/number/boolean payloads (e.g. a task id) are top-level
+        // fragments; without .fragmentsAllowed parsing them throws.
+        return try JSONSerialization.jsonObject(with: payload, options: [.fragmentsAllowed])
     }
 
     func engineInfo() async -> [String: Any] {
